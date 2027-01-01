@@ -235,7 +235,7 @@ describe('codex-behavior: 完整系统提示词与插件生命周期', () => {
     expect(darwinPrompt.endsWith(`\n\n${darwinRefSection}`)).toBe(true);
   });
 
-  it('Windows 与 POSIX 文件引用段落均包含完整协议外部 URL Markdown 链接规范且独立于开关生效', () => {
+  it('Windows 与 POSIX 资源引用段落以 Resource references 三段式组织总纲、本地文件与完整协议 URL 且独立于开关生效', () => {
     const switchCombos = [
       { subagent: true, web: true },
       { subagent: false, web: true },
@@ -243,17 +243,31 @@ describe('codex-behavior: 完整系统提示词与插件生命周期', () => {
       { subagent: false, web: false },
     ] as const;
 
+    const bulletsByPlatform = new Map<'win32' | 'linux' | 'darwin', string[]>();
+
     for (const platform of ['win32', 'linux', 'darwin'] as const) {
       const refSection = buildFileReferencesSection(platform);
+      expect(refSection.startsWith('## Resource references\n\n')).toBe(true);
+
       const bullets = refSection.split('\n').filter((line) => line.startsWith('- '));
-      const urlBullets = bullets.filter(
-        (line) =>
-          line.includes('http://') &&
-          line.includes('https://') &&
-          /\[[^\]]+\]\(https?:\/\/[^)\s]+\)/.test(line),
-      );
-      expect(urlBullets).toHaveLength(1);
-      expect(urlBullets[0]).not.toMatch(/`web_search`|`web_fetch`/);
+      expect(bullets).toHaveLength(3);
+      bulletsByPlatform.set(platform, bullets);
+
+      const [generalBullet, localFileBullet, urlBullet] = bullets;
+      expect(generalBullet).toContain('[label](destination)');
+      if (platform === 'win32') {
+        expect(localFileBullet).toMatch(/\]\([A-Za-z]:\//);
+        expect(localFileBullet).not.toMatch(/\]\(\//);
+      } else {
+        expect(localFileBullet).toMatch(/\]\(\//);
+        expect(localFileBullet).not.toMatch(/\]\([A-Za-z]:\//);
+      }
+      expect(localFileBullet).toContain('#L10');
+
+      expect(urlBullet).toContain('http://');
+      expect(urlBullet).toContain('https://');
+      expect(urlBullet).toMatch(/\[[^\]]+\]\(https?:\/\/[^)\s]+\)/);
+      expect(urlBullet).not.toMatch(/`web_search`|`web_fetch`/);
 
       for (const options of switchCombos) {
         const prompt = buildLiteCompletePrompt(platform, options);
@@ -261,14 +275,11 @@ describe('codex-behavior: 完整系统提示词与插件生命周期', () => {
       }
     }
 
-    const winUrlLine = buildFileReferencesSection('win32')
-      .split('\n')
-      .find((line) => /\[[^\]]+\]\(https?:\/\/[^)\s]+\)/.test(line));
-    const linuxUrlLine = buildFileReferencesSection('linux')
-      .split('\n')
-      .find((line) => /\[[^\]]+\]\(https?:\/\/[^)\s]+\)/.test(line));
-    expect(winUrlLine).toBeDefined();
-    expect(winUrlLine).toBe(linuxUrlLine);
+    const winBullets = bulletsByPlatform.get('win32');
+    const linuxBullets = bulletsByPlatform.get('linux');
+    expect(winBullets?.[0]).toBe(linuxBullets?.[0]);
+    expect(winBullets?.[1]).not.toBe(linuxBullets?.[1]);
+    expect(winBullets?.[2]).toBe(linuxBullets?.[2]);
   });
 
   it('Using your tools 不含 @path 条目、subagent 位于段末，并按 4 种开关组合条件省略条目', () => {
