@@ -18,6 +18,7 @@ import {
 } from './context-menu.tsx';
 import { disposeDeleteConfirm } from './delete-confirm.tsx';
 import type { createDirBrowserTabComponents } from './dir-browser-tab.tsx';
+import { installDirectoryResourceRedirect } from './dir-resource-open.ts';
 import { basenameOfPath, normalizePosixPath, sidebarDraftStore } from './draft-store.ts';
 import {
   CODE_BODY_ID,
@@ -591,6 +592,10 @@ export function installSidebarFileTools(ctx: Context): void {
           ),
         ),
       );
+
+      if (sidebarRight !== undefined) {
+        disposers.push(installDirectoryResourceRedirect(sidebarRight));
+      }
     }
 
     return () => {

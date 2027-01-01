@@ -32,12 +32,12 @@ description: "Task list for sidebar directory file-resource redirect"
 
 ### Tests for User Story 1
 
-- [ ] T003 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-sidebar-dir-resource.test.ts` 先写目录打开测试，覆盖 `ResolvedPath.absolutePath`、`ResolvedPath.kind`、`ResolvedPath.workspaceRoot` 驱动的 `DirectoryOpenPlan.kind`、`DirectoryOpenPlan.params`、`DirectoryOpenPlan.placement`，验证 `OpenPlacement.destination`、`OpenPlacement.paneId`、`OpenPlacement.replaceTab`、`OpenPlacement.openMode`、`OpenPlacement.preferNewPane`、`OpenPlacement.revealIfOpened` 透传，以及重复点击聚焦已有 Tab，运行确认测试失败
+- [X] T003 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-sidebar-dir-resource.test.ts` 先写目录打开测试，覆盖 `ResolvedPath.absolutePath`、`ResolvedPath.kind`、`ResolvedPath.workspaceRoot` 驱动的 `DirectoryOpenPlan.kind`、`DirectoryOpenPlan.params`、`DirectoryOpenPlan.placement`，验证 `OpenPlacement.destination`、`OpenPlacement.paneId`、`OpenPlacement.replaceTab`、`OpenPlacement.openMode`、`OpenPlacement.preferNewPane`、`OpenPlacement.revealIfOpened` 透传，以及重复点击聚焦已有 Tab，运行确认测试失败
 
 ### Implementation for User Story 1
 
-- [ ] T004 `[US1]` 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/dir-resource-open.ts` 实现目录打开计划与 `openResource`/`openResourceIn` 包装，调用 `apiResolvePath` 判定目录，工作区根目录打开原生 `files` Tab，其他目录打开或聚焦 `dsh-sft-dir-browser` Tab，运行 T003 测试通过
-- [ ] T005 `[US1]` 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/index.tsx` 的 `mountSidebarRightFeatures` 内安装目录资源打开重定向并在清理函数中卸载
+- [X] T004 `[US1]` 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/dir-resource-open.ts` 实现目录打开计划与 `openResource`/`openResourceIn` 包装，调用 `apiResolvePath` 判定目录，工作区根目录打开原生 `files` Tab，其他目录打开或聚焦 `dsh-sft-dir-browser` Tab，运行 T003 测试通过
+- [X] T005 `[US1]` 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/index.tsx` 的 `mountSidebarRightFeatures` 内安装目录资源打开重定向并在清理函数中卸载
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`、`pnpm format` 并提交 Phase 2，勾选 `[X]`。
 
