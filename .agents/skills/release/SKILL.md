@@ -1,56 +1,65 @@
 ---
 name: release
-description: 在 monorepo 中发布单个插件包的新版本。
+description: 通过 Changesets 检查待发布插件包状态、跟踪 Version Packages PR 与 publish.yml 批量 OIDC 发版结果。
 disable-model-invocation: true
 ---
 
 # release
 
-在 `main` 分支的主工作区执行。发布单个插件包 `<pkg>`：参数支持包目录短名（如 `lark-bridge`，对应目录 `packages/lark-bridge/`）或完整包名（如 `dsh-plugin-lark-bridge`）。下文中 `<dir>` 指目标包目录名，`<pkg-name>` 指其 `package.json` 的 `name`。
+本仓库使用 Changesets（`.changeset/`）与 `.github/workflows/publish.yml` 批量管理并发布公开插件包（私有包 `dsh-plugin-template` 自动忽略）。
 
-1. 同步代码：
+## 1. 查看待发布状态
+
+```sh
+git pull
+pnpm install --frozen-lockfile
+pnpm changeset status
+```
+
+- 如有需要补充的新变更声明（支持一次声明多个包，禁止传私有包）：
+
+  ```sh
+  node scripts/add-changeset.ts --pkg <短名|包名>:<patch|minor|major> --summary "<变更说明>"
+  ```
+
+  变更须通过 PR 合入 `main`，由 `publish.yml` 自动更新 `Version Packages` PR。
+
+## 2. 触发正式发版
+
+1. 检查仓库中由 `changesets/action` 维护的 `Version Packages` PR（标题 `chore(release): version packages`）：
 
    ```sh
-   git pull
-   pnpm i --frozen-lockfile
+   gh pr list --base main --search "chore(release): version packages"
    ```
 
-2. 确认 `packages/<dir>/CHANGELOG.md` 的 `# Changelog` 下存在待发布条目（可选 `## Unreleased` 副标题会在归档时自动剥离）。没有条目时停止，请用户补充；仅在用户明确允许空日志发布时使用 `--allow-empty-changelog`。
-3. 运行单包发布脚本（默认 `patch`，可指定 `minor`、`major` 或具体版本号；需要仅本地提交打标而不推送时可附加 `--no-push`）：
+2. 请用户审阅并合并该 PR 至 `main`（Agent 不得自行合并 PR）。合并后 `.github/workflows/publish.yml` 自动按依赖拓扑顺序（先 `dsh-plugin-meta-tools` 后 `dsh-plugin-lark-bridge`）逐包执行 `full-check`、`pnpm pack` 协议校验、OIDC `npm publish` 与 `pnpm changeset tag`。
 
-   ```sh
-   pnpm release -- <pkg> patch
-   ```
+## 3. 跟踪 CI 与 npm 上线
 
-   脚本依次完成：
-   1. `pnpm --filter <pkg-name>... full-check`（校验上游依赖与目标包）。
-   2. 升级 `packages/<dir>/package.json` 版本号。
-   3. 把 `packages/<dir>/CHANGELOG.md` 归档到 `packages/<dir>/changelogs/CHANGE.<version>.md` 并重置为 `# Changelog`。
-   4. 提交并打 `<pkg-name>@<version>` tag，推送 `main` 与该 tag 触发 `.github/workflows/publish.yml`。
-4. 跟踪 CI：
+1. 轮询 `publish.yml` 运行结果：
 
    ```sh
    gh run list --workflow publish.yml --limit 3
    node .agents/skills/release/scripts/wait-ci-run.ts <run-id>
    ```
 
-5. 等待 npm 上的版本与 `packages/<dir>/package.json` 一致（务必传入 `--pkg <pkg>`）：
+2. 同步 `main` 后，逐个核对本次发布的包在 npm registry 的版本（务必传入 `--pkg <pkg>`）：
 
    ```sh
+   git pull
    node .agents/skills/release/scripts/wait-npm-version.ts --pkg <pkg>
    ```
 
-6. 向用户汇报：
-   - 目标包名、新版本号与 tag（`<pkg-name>@<version>`）。
-   - CI 结果与链接。
-   - npm 版本核对结果。
+3. 向用户汇报：
+   - 本次发布的包名、版本号与 `<pkg-name>@<version>` tag。
+   - `publish.yml` 结果与链接。
+   - 各包 npm 版本核对结果。
 
 ## 失败处理
 
 | 现象 | 处理 |
 | --- | --- |
-| `full-check` 失败 | 停止发布，报告错误。版本号尚未改动 |
-| push 失败 | 报告错误，请用户确认远程权限后重试 `git push && git push origin <pkg-name>@<version>` |
+| `changesets/action` 报无权创建 PR | 在 GitHub 仓库 `Settings -> Actions -> General -> Workflow permissions` 开启 `Allow GitHub Actions to create and approve pull requests` 后重跑 `publish.yml` |
 | CI 的 publish 失败（报 OIDC / Trusted Publishing / E404 鉴权错误） | 检查该包在 npmjs.com 的 Trusted Publisher 绑定是否为仓库 `FanetheDivine/dsh-plugins`、工作流 `publish.yml` 且 Environment 留空；首次发布步骤见 [development.md](../../../docs/development.md#首次配置-npm-trusted-publishing) |
-| CI 的 publish 因其他原因失败 | 报告失败作业日志与链接 |
+| 多包发布中途部分成功、后续失败 | 修复问题或直接重跑 `publish.yml`（或触发 `workflow_dispatch`）；已上线版本会由 `scripts/publish-guard.ts` 自动跳过，仅续发剩余包 |
 | npm 版本轮询超时 | 报告脚本输出的最后观测版本，请用户确认 npm 发布结果 |

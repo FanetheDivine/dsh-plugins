@@ -72,12 +72,15 @@ dsh plugin add <repo>/packages/<dir>
 | `pnpm --filter ...<pkg> full-check` | 目标包及其全部下游依赖方的联动完整校验 |
 | `pnpm affected -- --base origin/main` | 按变更路径与 workspace 依赖图计算受影响包清单 |
 | `pnpm lint` / `pnpm lint:fix` / `pnpm format` | 全仓 Biome 检查、修复与格式化 |
-| `pnpm release -- <pkg> [patch\|minor\|major]` | 单包校验、升版、归档 CHANGELOG、打 `<pkg-name>@<version>` tag 并推送 |
+| `pnpm changeset:add -- --pkg <pkg>:<patch\|minor\|major> --summary "<说明>"` | 非交互新增 `.changeset/<slug>.md` 变更声明 |
+| `pnpm changeset` / `pnpm changeset status` | 交互式新增 changeset 或查看待发布版本规划 |
+| `pnpm version-packages` / `pnpm release:publish` | 汇总 `.changeset/*.md` 升版并更新各包 `CHANGELOG.md`，或按拓扑顺序批量 OIDC 发布 |
 
 ## CI 与发布
 
-- `.github/workflows/ci.yml`：PR 触发，`detect` job 运行 `scripts/affected.ts` 计算受影响范围（含上游依赖反向传导，例如改动 `meta-tools` 自动联动校验 `lark-bridge`；改动根配置、脚本、公共测试或锁文件时触发全量校验），对受影响包并行执行 `full-check`，并汇总至 `CI` 状态 job。
-- `.github/workflows/publish.yml`：推送 `dsh-plugin-*@*` tag 触发。校验 tag 与目标包 `package.json` 一致后执行 `full-check`，运行 `scripts/publish-guard.ts` 跳过已发布版本，再经 `pnpm pack` 解析 `workspace:*` 与 `catalog:` 生成 tarball，由 Node 24 自带的 `npm publish <tarball>` 通过 OIDC Trusted Publishing 发布。
+- `.github/workflows/ci.yml`：监听 `pull_request`、`push`（`main`）、`merge_group` 与 `workflow_dispatch`，声明最小权限 `contents: read`、按事件区分取消策略的 `concurrency` 及各 job `timeout-minutes`。`detect` job 运行 `scripts/affected.ts` 计算受影响范围（含上游依赖反向传导、删包目录全仓兜底与 `.changeset/` 根级校验），将受影响包与待发布 changeset 写入 `$GITHUB_STEP_SUMMARY`，并行执行受影响包的 `full-check` 并汇总至 `CI` 状态 job。
+- `.github/workflows/publish.yml`：监听 `push`（`main`）与 `workflow_dispatch`，串行 `concurrency` 执行 `changesets/action@v1`。当 `main` 存在未消费的 `.changeset/*.md` 时自动维护 `Version Packages` PR（汇总版本号、联动依赖它的下游包并更新各包 `CHANGELOG.md`）；合并该 PR 后调用 `pnpm release:publish`（`node scripts/changeset-publish.ts`），按 workspace 依赖拓扑顺序跳过已上线版本（`scripts/publish-guard.ts`），对每个待发包执行上游构建与 `full-check`，经 `pnpm pack` 解析 `workspace:*` 与 `catalog:` 并校验 tarball manifest 无残留，由 Node 24 自带的 `npm publish <tarball>` 通过 OIDC Trusted Publishing 发布，最后调用 `pnpm changeset tag` 创建 `<pkg-name>@<version>` tag 与 GitHub Release。
+- 使用 `changesets/action@v1` 自动创建 `Version Packages` PR 需在仓库 GitHub Settings 的 `Actions -> General -> Workflow permissions` 开启 `Allow GitHub Actions to create and approve pull requests`。
 
 ### 首次配置 npm Trusted Publishing
 
@@ -148,8 +151,9 @@ packages/
 ├── meta-tools/                            # 工作区与会话元工具（输出 .d.ts 供下游引用）
 ├── lark-bridge/                           # 用飞书连接 DSH（workspace:* 依赖 meta-tools）
 └── template/                              # 私有参考示例与新包脚手架
-scripts/                                   # 受影响包检测、单包发布、CHANGELOG 归档与重复发布防护
+scripts/                                   # 受影响包检测、非交互 changeset 生成、拓扑批量 OIDC 发布与重复发布防护
 tests/                                     # 根级测试套件（文档守护、依赖版本、脚本与 RDT 基础能力）
+.changeset/                                # Changesets 配置与待发布变更声明文件
 specs/<NNN>-<name>/                        # 各需求的 spec、research、plan、quickstart、tasks 与 issues
 .specify/
 ├── constitution.md                        # 变更期项目宪章
@@ -158,9 +162,9 @@ specs/<NNN>-<name>/                        # 各需求的 spec、research、plan
 └── scripts/                               # worktree 生命周期、编号校验与 PR 轮询脚本
 .agents/skills/
 ├── real-device-test/                      # 四重隔离真机端到端测试 skill、脚本与共享参考
-├── release/                               # 单包发版跟踪 skill 与轮询脚本
+├── release/                               # Changesets 发版跟踪 skill 与轮询脚本
 └── speckit-*/                             # Spec Kit 流程 skill 集合
 .github/workflows/
-├── ci.yml                                 # PR 受影响包矩阵 full-check
-└── publish.yml                            # dsh-plugin-*@* tag 触发的 OIDC 发布流程
+├── ci.yml                                 # 多事件受影响包矩阵 full-check 与 Step Summary
+└── publish.yml                            # main 分支 Changesets Release PR 与拓扑 OIDC 批量发布流程
 ```

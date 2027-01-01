@@ -27,13 +27,13 @@
 
 | 文件 | 覆盖内容 |
 | --- | --- |
-| `tests/affected.test.ts` | 受影响包计算、workspace 反向依赖传导与根级文件全量触发判定 |
+| `tests/affected.test.ts` | 受影响包计算、workspace 反向依赖传导、删包全仓兜底、`.changeset/` 触发与 GitHub Step Summary 渲染 |
 | `tests/dependency-versions.test.ts` | 根 `catalog:` 锁定版本、`packages/*` 引用一致性、`peerDependencies` 下界与 `minimumReleaseAgeExclude` 校验 |
 | `tests/package-agents-docs.test.ts` | 全仓静态 Markdown 相对链接、严格单向层级、宪章解耦、子包索引完整性与过期版本防回退校验 |
 | `tests/pr-poll.test.ts` | PR 轮询 9 类终态优先级、bot 与空审批过滤、正文编辑检测与 `BLOCKED` 防误报 |
 | `tests/rdt-isolation.test.ts` | 真机四重隔离路径重叠校验、安全清理根目录校验、根 `catalog:` 锁定宿主版本解析与 GUI 日志解析 |
 | `tests/rdt-mock-directive.test.ts` | 真机 mock 内联指令 `MOCK_TEXT:`、`MOCK_TOOL:`（单/多工具并行）、上下文隔离与响应规划边界 |
-| `tests/release-scripts.test.ts` | 单包发布脚本、重复发布防护、`wait-npm-version` 目标解析与 CHANGELOG 归档校验 |
-| `tests/script-utils.test.ts` | spec 编号解析与同号冲突判定、`release-archive` 显式日期与可选 `## Unreleased` 归档计划 |
+| `tests/release-scripts.test.ts` | 非交互式 `add-changeset`、拓扑批量发布排序/环检测/协议断言、`publish-guard` 幂等查询与 `wait-npm-version` 目标解析 |
+| `tests/script-utils.test.ts` | Windows 参数转义（`proc-lib`）与 spec 编号解析、同号冲突判定（`spec-number-lib`） |
 
 各插件包的专属测试文件位于对应子包的 `packages/<dir>/tests/`，通过 `pnpm --filter <pkg> check` 与 `pnpm --filter <pkg> full-check` 执行。

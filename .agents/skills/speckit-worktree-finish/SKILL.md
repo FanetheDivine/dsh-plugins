@@ -17,7 +17,7 @@ Deliver an accepted feature via PR and clean up its worktree, or discard it in *
 
 Require explicit user acceptance before starting, and run inside `WORKTREE_PATH`:
 
-1. Satisfy `.specify/constitution.md` Principles II and IV and fix failures (verify affected scope via `pnpm affected -- --base origin/main` and run `pnpm --filter ...<pkg> full-check` or `pnpm full-check`). Add an entry under `# Changelog` in each affected `packages/<pkg>/CHANGELOG.md` when applicable, then commit.
+1. Satisfy `.specify/constitution.md` Principles II and IV and fix failures (verify affected scope via `pnpm affected -- --base origin/main` and run `pnpm --filter ...<pkg> full-check` or `pnpm full-check`). When a public plugin package needs a release, add a changeset via `node scripts/add-changeset.ts --pkg <pkg>:<patch|minor|major> --summary "<summary>"` and verify with `pnpm changeset status`, then commit.
 2. Run `node .specify/scripts/sync-baseline.ts --json`:
    - `LOCKFILE_CHANGED=true` or root files changed with `MERGED=true`: re-run `pnpm full-check`; package-only `MERGED=true`: re-run affected packages' `full-check`.
    - Exit 3: resolve merge conflicts, commit, and rerun until exit 0.

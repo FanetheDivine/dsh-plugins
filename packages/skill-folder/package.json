@@ -64,7 +64,6 @@
     "build": "tsdown --minify --logLevel warn && pnpm test:dist --reporter=minimal --silent=passed-only",
     "check": "pnpm typecheck && pnpm lint --diagnostic-level=error && pnpm test:code --reporter=minimal --silent=passed-only",
     "full-check": "pnpm check && pnpm build",
-    "release": "node ../../scripts/release-package.ts skill-folder",
     "typecheck": "tsc -p tsconfig.host.json && tsc -p tsconfig.client.json && tsc -p tsconfig.test.json",
     "test:code": "vitest run --project code",
     "test:dist": "vitest run --project dist",

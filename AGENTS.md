@@ -19,7 +19,7 @@ DSH 插件 Monorepo，要求 Node.js >= 24.9.0，使用 pnpm workspace 与 `cata
 - 全仓检查与构建：`pnpm check`、`pnpm build`、`pnpm full-check`
 - 单包开发与验证：`pnpm --filter <pkg> dev`、`pnpm --filter <pkg> check`、`pnpm --filter <pkg> full-check`
 - 受影响包计算：`pnpm affected -- --base origin/main`
-- 单包发布：`pnpm release -- <short-or-pkg-name> [patch|minor|major]`
+- 版本变更声明：`pnpm changeset:add -- --pkg <pkg>:<patch|minor|major> --summary "<说明>"`、`pnpm changeset status`
 
 # 文档索引
 

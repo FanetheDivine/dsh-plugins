@@ -72,10 +72,10 @@ description: "Task list for 010-optimize-github-workflows (GitHub Actions harden
 **Goal**: 移除旧 `scripts/release-package.ts`、`scripts/release-archive.ts` 及 6 个子包的废弃 `"release"` script，同步更新 `tests/script-utils.test.ts`、根级文档与交付/发版 skill，消除双轨残留。
 **Independent Test**: 运行全仓 `pnpm full-check` 确认类型检查、Biome lint、根级测试（含 `tests/package-agents-docs.test.ts` 链接与层级守护）及 6 个子包 `full-check` 全部通过。
 
-- [ ] T011 [US4] 删除废弃的 `scripts/release-package.ts` 与 `scripts/release-archive.ts`，并在 `tests/script-utils.test.ts` 中移除已删 `release-archive` 测试段
-- [ ] T012 [P] [US4] 移除全部 6 个 `packages/*/package.json`（`better-mcp`、`lark-bridge`、`meta-tools`、`practical-tool-bundle`、`skill-folder`、`template`）中指向 `release-package.ts` 的废弃 `"release"` script
-- [ ] T013 [P] [US4] 同步更新 `AGENTS.md`、`docs/development.md`、`docs/scripts.md` 与 `docs/testing.md`，反映新的 CI 多事件触发、Step Summary、删包检测与 Changesets 批量发版体系
-- [ ] T014 [P] [US4] 同步更新 `.agents/skills/release/SKILL.md` 与 `.agents/skills/speckit-worktree-finish/SKILL.md`，将交付与发版流程切换为 `pnpm changeset:add` + `.changeset/*.md` + `Version Packages` PR + `publish.yml`
+- [X] T011 [US4] 删除废弃的 `scripts/release-package.ts` 与 `scripts/release-archive.ts`，并在 `tests/script-utils.test.ts` 中移除已删 `release-archive` 测试段
+- [X] T012 [P] [US4] 移除全部 6 个 `packages/*/package.json`（`better-mcp`、`lark-bridge`、`meta-tools`、`practical-tool-bundle`、`skill-folder`、`template`）中指向 `release-package.ts` 的废弃 `"release"` script
+- [X] T013 [P] [US4] 同步更新 `AGENTS.md`、`docs/development.md`、`docs/scripts.md` 与 `docs/testing.md`，反映新的 CI 多事件触发、Step Summary、删包检测与 Changesets 批量发版体系
+- [X] T014 [P] [US4] 同步更新 `.agents/skills/release/SKILL.md` 与 `.agents/skills/speckit-worktree-finish/SKILL.md`，将交付与发版流程切换为 `pnpm changeset:add` + `.changeset/*.md` + `Version Packages` PR + `publish.yml`
 
 **Checkpoint**: 执行 `pnpm format` 并提交 Phase 4（含 `[X]` 勾选）。
 
