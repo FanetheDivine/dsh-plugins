@@ -84,7 +84,7 @@
 
 ### 更好的 grep & glob
 
-Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`）在全部会话的作用域内覆盖宿主 `glob` 与 `grep`，包含 PTC 会话。移除条件见[宪章](../../../.specify/constitution.md)原则 IX。
+Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`）在全部会话的作用域内覆盖宿主 `glob` 与 `grep`，包含 PTC 会话。升级核对与移除条件见[开发文档](../../../docs/development.md#宿主-glob-与-grep-的替换)。
 
 - 搜索根目录：
   - 宿主在会话工作目录启动 ripgrep，`pattern` 与 `include` 因此相对会话工作目录匹配。

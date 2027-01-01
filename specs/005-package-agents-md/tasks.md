@@ -25,16 +25,16 @@ description: "Task list for per-package AGENTS.md and rule placement refactor"
 
 ### Tests for User Story 2
 
-- [ ] T001 [US2] Create rule-placement and stale-reference assertions in `tests/package-agents-docs.test.ts`
+- [X] T001 [US2] Create rule-placement and stale-reference assertions in `tests/package-agents-docs.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T002 [US2] Promote 「工具变更性能与引用稳定」 as Principle VIII and bump version to `6.0.0` in `.specify/constitution.md`
-- [ ] T003 [P] [US2] Add 「宿主 glob 与 grep 的替换」 upgrade check subsection under `## 依赖升级` in `docs/development.md`
-- [ ] T004 [P] [US2] Update stale `原则 IX` link to `docs/development.md` in `packages/practical-tool-bundle/docs/how-it-works.md`
-- [ ] T005 [P] [US2] Update stale `原则 IX` link to `docs/development.md` in `packages/practical-tool-bundle/docs/known-risks.md`
-- [ ] T006 [P] [US2] Update stale `原则 IX` file-header comment to reference `docs/development.md` in `packages/practical-tool-bundle/src/better-search/index.ts`
-- [ ] T007 [P] [US2] Update stale `原则 IX` comment to reference `docs/development.md` in `packages/practical-tool-bundle/rdt/browser-test.ts`
+- [X] T002 [US2] Promote 「工具变更性能与引用稳定」 as Principle VIII and bump version to `6.0.0` in `.specify/constitution.md`
+- [X] T003 [P] [US2] Add 「宿主 glob 与 grep 的替换」 upgrade check subsection under `## 依赖升级` in `docs/development.md`
+- [X] T004 [P] [US2] Update stale `原则 IX` link to `docs/development.md` in `packages/practical-tool-bundle/docs/how-it-works.md`
+- [X] T005 [P] [US2] Update stale `原则 IX` link to `docs/development.md` in `packages/practical-tool-bundle/docs/known-risks.md`
+- [X] T006 [P] [US2] Update stale `原则 IX` file-header comment to reference `docs/development.md` in `packages/practical-tool-bundle/src/better-search/index.ts`
+- [X] T007 [P] [US2] Update stale `原则 IX` comment to reference `docs/development.md` in `packages/practical-tool-bundle/rdt/browser-test.ts`
 
 **Checkpoint**: 两条规则均在唯一事实源落位，全仓业务文档与代码中不再残留「原则 IX」。
 
