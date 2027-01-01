@@ -9,13 +9,13 @@
 | `dist/index.mjs` | `dsh-plugin-practical-tool-bundle` | 根行：聚合状态路由，并拥有浏览器半部 |
 | `dist/lite-preset.mjs` | `preset-lite` | 简洁模式预设注册 |
 | `dist/agent-optimization.mjs` | `agent-optimization` | Agent 优化：精简工具 Schema、允许 Shell 并行、后台任务等待规范、pwsh 替换、`change_workdir` 与更好的 grep & glob 六个可配置能力 |
-| `dist/experience-optimization.mjs` | `experience-optimization` | 体验优化：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、非正常结束 Turn 允许 Fork 与经典 Markdown 样式七个可配置能力 |
+| `dist/experience-optimization.mjs` | `experience-optimization` | 体验优化：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、非正常结束 Turn 允许 Fork、经典 Markdown 样式与快捷继续会话八个可配置能力 |
 | `dist/widgets.mjs` | `widgets` | 小工具：重启按钮与清理会话按钮两个可配置能力 |
 | `dist/official-features.mjs` | `official-features` | 官方插件配置：上下文压缩引擎挂载与配置、官方宿主功能开关 |
 | `dist/codex-behavior.mjs` | `codex-behavior`（预设子行） | 简洁模式的完整静态系统提示词与预设作用域工具描述覆写 |
 | `dist/lite-send-message.mjs` | `lite-send-message`（预设子行） | 简洁模式的 `send_message` 工具与身份上下文 |
 | `dist/client.js` | 随根行 | 浏览器入口：字典注册、状态轮询与按需分包调度 |
-| `dist/client.*.js` | 随根行 | 28 个浏览器按需分包：各功能与配置面板、文件栏工具、编辑内核与 10 种语言包 |
+| `dist/client.*.js` | 随根行 | 29 个浏览器按需分包：各功能与配置面板、文件栏工具、编辑内核与 10 种语言包 |
 
 `assets/launcher.cjs` 由重启行以 detached 进程启动，通过 `new URL('../assets/launcher.cjs', import.meta.url)` 定位，因此必须随包发布。
 
@@ -153,7 +153,7 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 - `FiberState` 在 cordis 中是 `const enum`，运行时没有值，代码按序号 2 比较。
 - loader 不可用时全部状态字段回答 `null`；前端对 `null` 保持当前界面。
 - 前端每 10 秒轮询一次，且只在页面可见时轮询；`visibilitychange`、`focus` 与配置面板保存成功后的 `dsh-practical-tools:refresh-status` 自定义事件会立即补一次。
-- 浏览器端采用分级按需分包：首屏仅加载 `dist/client.js`；各界面块启用时通过宿主 `require.async('./client.<name>.js')` 拉取 `client.{sweeper,restart,perf-optimization,extend-turn-fork,classic-markdown,lite-preset,official-features,agent-optimization,experience-optimization,widgets,sidebar-file-tools}.js`，其中 `client.perf-optimization.js` 导出 `installDisableTransitions` 与 `installKeepTerminalMounted` 两个独立挂载器按各自开关控制 fiber，`client.extend-turn-fork.js` 包装 `conversation.chat.node` 槽位 `turn-tail` 条目组件解锁全部已渲染 Fork 按钮，`client.classic-markdown.js` 注入限定于 `MarkdownText` 容器的经典排版样式表；停用时取消在途挂载并经 `fiber.dispose()` 卸载，槽位注册、包装与样式随 fiber 回收，不需要刷新页面。
+- 浏览器端采用分级按需分包：首屏仅加载 `dist/client.js`；各界面块启用时通过宿主 `require.async('./client.<name>.js')` 拉取 `client.{sweeper,restart,perf-optimization,extend-turn-fork,classic-markdown,continue-session,lite-preset,official-features,agent-optimization,experience-optimization,widgets,sidebar-file-tools}.js`，其中 `client.perf-optimization.js` 导出 `installDisableTransitions` 与 `installKeepTerminalMounted` 两个独立挂载器按各自开关控制 fiber，`client.extend-turn-fork.js` 包装 `conversation.chat.node` 槽位 `turn-tail` 条目组件解锁全部已渲染 Fork 按钮，`client.continue-session.js` 包装 `conversation.composer.bar` 槽位内置输入框条目，`client.classic-markdown.js` 注入限定于 `MarkdownText` 容器的经典排版样式表；停用时取消在途挂载并经 `fiber.dispose()` 卸载，槽位注册、包装与样式随 fiber 回收，不需要刷新页面。
 - 重型视图继续向下拆分：配置详情页按需拉取 `client.official-config.js`，目录浏览、草稿富预览与 Markdown frontmatter 字段按需拉取 `client.sft-dir-browser.js` / `client.sft-draft-preview.js` / `client.sft-md-frontmatter.js`，正文编辑器与 Diff 视图按需拉取 `client.editor.js` 与单例核心 `client.cm-core.js`；10 个 CodeMirror 语言包拆为独立 `client.lang-*.js` 分包，编辑器以纯文本先挂载立即可交互，再异步热注入语法高亮并在加载失败时保持纯文本可用。
 
 ## 官方插件配置
@@ -236,6 +236,15 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 - 样式表全部复用宿主 `--dsw-*`、`--ds-*` 与 `--dsh-*` 令牌，覆盖标题字号与加粗字重、正文强调、蓝色链接与文件引用、浅底带边框行内代码、2px 左边框引用块、段落与列表排版及图片无描边，自动跟随明暗主题与内容字号设置；标题字重与列表项间距规则的特异性保持高于宿主 `MarkdownText` 基础规则且低于宿主轨迹页紧凑排版规则，确保系统提示词与记录预览维持宿主紧凑字号与间距。
 - 关闭「体验优化」中 `classicMarkdown` 开关或停用整行时，样式表随 fiber 释放立即从 `<head>` 移除并还原宿主默认渲染。
 
+### 快捷继续会话
+
+- 「体验优化」行的 `continueSession` 开关默认开启，控制前端分包 `client.continue-session.js` 与宿主子插件 `continue-session`。
+- 分包通过 `conversation.composer.bar` 槽位订阅定位 `module` 为 `@deepseek-ai/dsh-client-ui-conversation` 的内置条目，可逆包装其组件，保留宿主输入框原有子槽位与交互。
+- 包装层订阅当前会话事件窗口，存在至少一条 `user/message` 来源为 `user` 或 `assistant/message` 时，用内部失败序号合成 `conversationContinuation` 投影，让宿主输入框按自身空闲、草稿、附件、队列、阻止、权限与子代理规则显示继续三角。
+- 点击继续三角时实时判定事件窗口：最新用户输入后最近助手消息的最后一个内容块为非空 `text` 时，经会话公开 `prompt` 接口发送用户消息「继续」；否则在宿主给出真实失败序号时调用宿主继续回调，合成状态 POST `/api/dsh-practical-tools/continue-session` 路由。
+- 宿主继续路由在 `connection` 与 `sessionController` 就绪时注册，经 `sessionController.resolveAgent` 解析空闲会话 Agent，再用 `agent.runMaintenance` 与 `agent.followup` 提交 `content: []`、来源 `retry` 的空用户消息；运行中、存在待处理真人输入或提交失败返回 409/500。
+- 进行中的继续请求按会话防重，前端路由失败记录告警，模型请求失败由宿主会话错误提示呈现。关闭开关或停用行时释放路由、还原条目组件与描述符并刷新槽位。
+
 ### 非正常结束 Turn 允许 Fork
 
 - 前端分包 `client.extend-turn-fork.js` 通过 `ctx.slots.subscribe('conversation.chat.node', ...)` 定位 `options.key === 'turn-tail'` 的宿主条目并可逆包装其 `component`，保留宿主原有 `renderSlot` 子槽位（`conversation.chat.turnTail`、`conversation.chat.assistant-actions`）、用量面板、8 语言字典与显隐规则，不新增或删减任何 Fork 入口位置。
@@ -259,7 +268,7 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 
 ## 本包构建、依赖与本地加载
 
-- 本包包含 8 个宿主入口（见顶部包结构表）与 28 个浏览器按需分包；构建通过虚拟模块别名插件将 `./client.sft-shared.js` 与 `./client.cm-core.js` 拆分为共享单例分包，避免多处重复打包编辑器与侧栏共享模块。
+- 本包包含 8 个宿主入口（见顶部包结构表）与 29 个浏览器按需分包；构建通过虚拟模块别名插件将 `./client.sft-shared.js` 与 `./client.cm-core.js` 拆分为共享单例分包，避免多处重复打包编辑器与侧栏共享模块。
 - 前端双语字典仅打包进 `dist/client.js` 向宿主注册一次，按需子分包通过 `src/client/locale-ns.ts` 共享命名空间并调用 `ctx.locale.bind(NS)` 读取译文；字典键含 `compactionConfig.*`、`officialFeatures.*` 等前缀，路由失败回答结构化 `error` 错误码由界面映射展示。
 - `@deepseek-ai/schemastery` 及各 `@deepseek-ai/dsh-*` 由宿主提供并保持 external；`yaml` 属于插件自备依赖，打包进宿主共享块供 `dist/experience-optimization.mjs` 与 `dist/official-features.mjs` 共用。
 - 发布资产通过 `files` 声明：`dist`、`cordis.patch.yml`、`locale/*.json`、`rows`、`assets/*`、`icon.svg`、`README.md`。

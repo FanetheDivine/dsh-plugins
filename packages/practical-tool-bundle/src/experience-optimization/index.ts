@@ -1,10 +1,11 @@
 /**
- * 「体验优化」行：按配置装配侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、拓展 Turn Fork 与经典 Markdown 样式。
+ * 「体验优化」行：按配置装配侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、拓展 Turn Fork、经典 Markdown 样式与快捷继续会话。
  * 导出配置 schema、配置规范化与热切换装配入口，供宿主行与测试使用。
  */
 import z from '@deepseek-ai/schemastery';
 
 import { apply as applyClaudeSkills } from '../claude-skills/index.ts';
+import { apply as applyContinueSession } from '../continue-session/index.ts';
 import { type SettleableFiber, settleFiber } from '../fiber-settle.ts';
 import { apply as applyReasoningReset } from '../reasoning-reset/index.ts';
 import { ROW_IDS } from '../rows.ts';
@@ -59,11 +60,12 @@ export interface ResolvedExperienceOptimizationConfig {
   readonly continueSession: boolean;
 }
 
-/** 后端三个子能力的装配入口集合，测试可替换。 */
+/** 后端子能力的装配入口集合，测试可替换。 */
 export interface ExperienceOptimizationFeatureSet {
   readonly sidebarFileTools: (host: Context) => void;
   readonly claudeSkills: (host: Context) => void;
   readonly reasoningReset: (host: Context) => void;
+  readonly continueSession: (host: Context) => void;
 }
 
 /** 默认后端子能力装配入口。 */
@@ -71,6 +73,7 @@ const DEFAULT_FEATURES: ExperienceOptimizationFeatureSet = {
   sidebarFileTools: applySidebarFileTools,
   claudeSkills: applyClaudeSkills,
   reasoningReset: applyReasoningReset,
+  continueSession: applyContinueSession,
 };
 
 /** 读取配置字段：宿主 volatile 字段带 `.get()`，普通配置直接使用。 */
@@ -116,7 +119,7 @@ export function resolveExperienceOptimizationConfig(
 }
 
 /** 拥有后端子插件的能力键。 */
-type BackendFeatureKey = 'sidebarFileTools' | 'claudeSkills' | 'reasoningReset';
+type BackendFeatureKey = 'sidebarFileTools' | 'claudeSkills' | 'reasoningReset' | 'continueSession';
 
 /** 可等待、可释放的子插件 fiber 最小结构。 */
 interface MountedFeature {
@@ -157,7 +160,12 @@ export async function apply(
   features: ExperienceOptimizationFeatureSet = DEFAULT_FEATURES,
 ): Promise<void> {
   const mounted = new Map<BackendFeatureKey, MountedFeature>();
-  const keys: readonly BackendFeatureKey[] = ['sidebarFileTools', 'claudeSkills', 'reasoningReset'];
+  const keys: readonly BackendFeatureKey[] = [
+    'sidebarFileTools',
+    'claudeSkills',
+    'reasoningReset',
+    'continueSession',
+  ];
   let serial: Promise<void> = Promise.resolve();
   let disposed = false;
 

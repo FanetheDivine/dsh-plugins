@@ -99,6 +99,14 @@ async function waitForStepRelease(signal: AbortSignal | undefined): Promise<void
   rmSync(release);
 }
 
+/** 等待请求被用户中止；缺省信号或已中止时立即返回。 */
+function waitForAbort(signal: AbortSignal | undefined): Promise<void> {
+  if (signal === undefined || signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+}
+
 /** 注册 mock LLM adapter 并向测试上下文暴露调用记录。 */
 export function apply(ctx: MockHostContext): void {
   class Mock extends LlmAdapter {
@@ -186,6 +194,34 @@ export function apply(ctx: MockHostContext): void {
           },
         };
         yield { type: 'finish', reason: { kind: 'stop' } };
+        return;
+      }
+      let waitAbortActive = false;
+      for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
+        const message = messages[idx];
+        if (message?.role !== 'user') continue;
+        const text = textOf([message]).trim();
+        if (text === '' || text.startsWith('<system-reminder>')) continue;
+        waitAbortActive = text.includes('[RDT_WAIT_ABORT]');
+        break;
+      }
+      if (waitAbortActive) {
+        yield {
+          type: 'block-end',
+          index: 0,
+          block: { type: 'text', text: 'mock：等待中止' },
+        };
+        const ready = join(root, 'wait-abort.ready');
+        writeFileSync(ready, '');
+        try {
+          await waitForAbort(o.signal);
+        } finally {
+          rmSync(ready, { force: true });
+        }
+        yield {
+          type: 'finish',
+          reason: { kind: 'aborted', failure: { message: 'aborted', code: 'ABORTED' } },
+        };
         return;
       }
       let triggerIndex = -1;

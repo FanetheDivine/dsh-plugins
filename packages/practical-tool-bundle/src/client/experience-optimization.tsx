@@ -1,6 +1,6 @@
 /**
  * 「体验优化」行配置面板与客户端分包入口：在 Plugins 页行配置槽位
- * 使用宿主配置表单与 DSH 原生开关、按钮编辑七项体验与性能优化开关。
+ * 使用宿主配置表单与 DSH 原生开关、按钮编辑八项体验与性能优化开关。
  */
 import type { Context } from '@deepseek-ai/cordis';
 import type { PluginConfigViewProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client';

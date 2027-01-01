@@ -64,13 +64,13 @@
 
 **Purpose**: 同步文档、真机用例、发布声明并完成门禁
 
-- [ ] T012 `[P]` 更新 `packages/practical-tool-bundle/README.md`、`packages/practical-tool-bundle/docs/how-it-works.md` 与 `packages/practical-tool-bundle/docs/known-risks.md`，记录继续按钮行为、分包、宿主继续路由与宿主漂移风险
-- [ ] T013 `[Real-Device: DSH]` 更新 `packages/practical-tool-bundle/rdt/mock-provider.ts`、`packages/practical-tool-bundle/rdt/browser-test.ts` 与 `packages/practical-tool-bundle/rdt/cases.md`，新增继续按钮真机场景并同步 A3 与 E4 断言
-- [ ] T014 运行 `node scripts/add-changeset.ts --pkg dsh-plugin-practical-tool-bundle:minor --summary "会话空闲时发送按钮支持一键继续"` 生成 `.changeset/` 声明
-- [ ] T017 [US2] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/continue-session-route.test.ts` 与 `packages/practical-tool-bundle/tests/continue-session.test.ts` 增加宿主继续路由与前端空继续请求测试，确认测试先失败
-- [ ] T018 [US2] 实现 `packages/practical-tool-bundle/src/continue-session/index.ts` 宿主继续路由，前端非 text 合成状态改调该路由，并在「体验优化」行挂载为子插件
-- [ ] T015 运行 `pnpm format` 与 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，修复全部失败
-- [ ] T016 `[Real-Device: DSH]` 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json` 并执行隔离真机套件，保留 GUI 供验收
+- [X] T012 `[P]` 更新 `packages/practical-tool-bundle/README.md`、`packages/practical-tool-bundle/docs/how-it-works.md` 与 `packages/practical-tool-bundle/docs/known-risks.md`，记录继续按钮行为、分包、宿主继续路由与宿主漂移风险
+- [X] T013 `[Real-Device: DSH]` 更新 `packages/practical-tool-bundle/rdt/mock-provider.ts`、`packages/practical-tool-bundle/rdt/browser-test.ts` 与 `packages/practical-tool-bundle/rdt/cases.md`，新增继续按钮真机场景并同步 A3 与 E4 断言
+- [X] T014 运行 `node scripts/add-changeset.ts --pkg dsh-plugin-practical-tool-bundle:minor --summary "会话空闲时发送按钮支持一键继续"` 生成 `.changeset/` 声明
+- [X] T017 [US2] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/continue-session-route.test.ts` 与 `packages/practical-tool-bundle/tests/continue-session.test.ts` 增加宿主继续路由与前端空继续请求测试，确认测试先失败
+- [X] T018 [US2] 实现 `packages/practical-tool-bundle/src/continue-session/index.ts` 宿主继续路由，前端非 text 合成状态改调该路由，并在「体验优化」行挂载为子插件
+- [X] T015 运行 `pnpm format` 与 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，修复全部失败
+- [X] T016 `[Real-Device: DSH]` 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json` 并执行隔离真机套件，保留 GUI 供验收
 
 ## Dependencies & Execution Order
 

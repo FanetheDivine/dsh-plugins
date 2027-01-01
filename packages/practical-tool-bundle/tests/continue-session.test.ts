@@ -10,6 +10,7 @@ import {
   type ContinueSessionBindingLike,
   installComposerBarPatch,
   performContinueAction,
+  requestEmptyContinue,
   type SlotEntryLike,
   type SlotsRegistryLike,
 } from '../src/client/continue-session.tsx';
@@ -355,7 +356,7 @@ describe('performContinueAction', () => {
     expect(retry).not.toHaveBeenCalled();
   });
 
-  it('最后输出非 text 且为合成判定时提交空继续请求', async () => {
+  it('最后输出非 text 且为合成判定时通过宿主路由提交空继续请求', async () => {
     const { binding, prompt } = makeBinding([
       userEntry(),
       assistantEntry([
@@ -364,6 +365,7 @@ describe('performContinueAction', () => {
       ]),
     ]);
     const retry = vi.fn();
+    const submitEmptyContinue = vi.fn(async () => undefined);
 
     const outcome = await performContinueAction({
       sessionId: 'session-empty',
@@ -371,11 +373,44 @@ describe('performContinueAction', () => {
       retry,
       failureSeq: -1,
       synthetic: true,
+      submitEmptyContinue,
     });
 
     expect(outcome).toBe('submit-empty-continue');
-    expect(prompt).toHaveBeenCalledWith([], 'queue');
+    expect(submitEmptyContinue).toHaveBeenCalledWith('session-empty');
+    expect(prompt).not.toHaveBeenCalled();
     expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('空继续请求失败时释放防重状态并在结算后允许重试', async () => {
+    const { binding } = makeBinding([
+      userEntry(),
+      assistantEntry([{ type: 'tool-call', name: 'read' }]),
+    ]);
+    const submitEmptyContinue = vi
+      .fn<(sessionId: string) => Promise<unknown>>()
+      .mockRejectedValueOnce(new Error('route failed'))
+      .mockResolvedValue({ ok: true });
+
+    await expect(
+      performContinueAction({
+        sessionId: 'session-route-retry',
+        binding,
+        failureSeq: -1,
+        synthetic: true,
+        submitEmptyContinue,
+      }),
+    ).rejects.toThrow('route failed');
+    expect(
+      await performContinueAction({
+        sessionId: 'session-route-retry',
+        binding,
+        failureSeq: -1,
+        synthetic: true,
+        submitEmptyContinue,
+      }),
+    ).toBe('submit-empty-continue');
+    expect(submitEmptyContinue).toHaveBeenCalledTimes(2);
   });
 
   it('非 text 且宿主给出真实失败序号时沿用宿主继续', async () => {
@@ -467,5 +502,36 @@ describe('performContinueAction', () => {
       }),
     ).toBe('skipped');
     expect(empty.prompt).not.toHaveBeenCalled();
+  });
+});
+
+describe('requestEmptyContinue', () => {
+  it('向宿主继续路由提交 sessionId 并接受成功回答', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ok: true })));
+    await requestEmptyContinue('session-route', fetchImpl as unknown as typeof fetch);
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      '/api/dsh-practical-tools/continue-session',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'same-origin',
+        body: JSON.stringify({ sessionId: 'session-route' }),
+      }),
+    );
+  });
+
+  it('非成功回答抛出宿主消息或状态码文案', async () => {
+    const structured = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ ok: false, message: 'session is busy' }), { status: 409 }),
+    );
+    await expect(
+      requestEmptyContinue('session-busy', structured as unknown as typeof fetch),
+    ).rejects.toThrow('session is busy');
+
+    const plain = vi.fn(async () => new Response('not json', { status: 500 }));
+    await expect(
+      requestEmptyContinue('session-failed', plain as unknown as typeof fetch),
+    ).rejects.toThrow('continue request failed (HTTP 500)');
   });
 });

@@ -5,6 +5,8 @@
 import type { Context } from '@deepseek-ai/cordis';
 import { type ComponentType, memo, useCallback, useMemo, useSyncExternalStore } from 'react';
 
+import { CONTINUE_SESSION_PATH } from '../rows.ts';
+
 /** 宿主输入框槽位名。 */
 export const COMPOSER_BAR_SLOT = 'conversation.composer.bar';
 
@@ -161,6 +163,33 @@ export function analyzeContinueState(entries: readonly ContinueEventEntryLike[])
   return { hasMessages, lastOutputIsText: false };
 }
 
+/**
+ * 通过宿主继续路由为当前会话提交空继续请求。
+ * @param sessionId - 目标会话 ID。
+ * @param fetchImpl - 可替换的 fetch 实现，缺省使用全局 fetch。
+ */
+export async function requestEmptyContinue(
+  sessionId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const response = await fetchImpl(CONTINUE_SESSION_PATH, {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId }),
+  });
+  if (response.ok) return;
+  let message = `continue request failed (HTTP ${response.status})`;
+  try {
+    const body = (await response.json()) as { readonly message?: unknown };
+    if (typeof body.message === 'string' && body.message !== '') message = body.message;
+  } catch {
+    // 非 JSON 错误回答保留状态码文案。
+  }
+  throw new Error(message);
+}
+
 /** 继续动作参数。 */
 export interface PerformContinueActionParams {
   readonly sessionId: string;
@@ -168,6 +197,7 @@ export interface PerformContinueActionParams {
   readonly retry?: ((failureSeq: number) => void) | undefined;
   readonly failureSeq: number;
   readonly synthetic: boolean;
+  readonly submitEmptyContinue?: (sessionId: string) => Promise<unknown>;
 }
 
 /** 继续动作结果。 */
@@ -179,7 +209,7 @@ export type ContinueActionOutcome =
   | 'skipped';
 
 /**
- * 按当前事件窗口执行继续动作：text 发送「继续」用户消息，非 text 复用宿主继续或提交空继续请求。
+ * 按当前事件窗口执行继续动作：text 发送「继续」用户消息，非 text 复用宿主继续或通过宿主路由提交空继续请求。
  * @param params - 会话绑定、宿主继续回调与失败序号信息。
  * @returns 实际执行的动作或跳过原因。
  */
@@ -211,7 +241,7 @@ export async function performContinueAction(
   if (continueInFlight.has(sessionId)) return 'in-flight';
   continueInFlight.add(sessionId);
   try {
-    await binding.session.prompt([], 'queue');
+    await (params.submitEmptyContinue ?? requestEmptyContinue)(sessionId);
   } finally {
     continueInFlight.delete(sessionId);
   }
