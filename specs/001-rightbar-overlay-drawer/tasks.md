@@ -47,13 +47,13 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T010 [P] [US1] `[Unit: Function I/O]` 新建 `packages/practical-tool-bundle/tests/client-rightbar-overlay.test.ts`，覆盖 `data-model.md` 的 `Geometry Snapshot` 到 `Derived Values` 计算：`overlayActive`、`preferredWidth` 优先级、`width` 夹取、非法值回落，以及本地宽度偏好字符串解析在空串、非数字、负数下的回落
+- [X] T010 [P] [US1] `[Unit: Function I/O]` 新建 `packages/practical-tool-bundle/tests/client-rightbar-overlay.test.ts`，覆盖 `data-model.md` 的 `Geometry Snapshot` 到 `Derived Values` 计算：`overlayActive`、`preferredWidth` 优先级、`width` 夹取、非法值回落，以及本地宽度偏好字符串解析在空串、非数字、负数下的回落
 
 ### Implementation for US1
 
-- [ ] T011 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现纯函数 `resolveRightbarOverlayState`，输入 `frameWidth`、`sidebarWidth`、`rightbarFullscreen`、`narrow`、`storedWidth`、`hostWidth`，输出 `overlayActive`、`preferredWidth` 与 `width`，其中 `minWidth` 常量取 `data-model.md` 的 `minWidth`、`preferredWidth` 按 `data-model.md` 的优先级解析，并导出 `RIGHTBAR_OVERLAY_STYLE_ID`、`RIGHTBAR_OVERLAY_WIDTH_KEY` 与本地宽度偏好字符串解析函数
-- [ ] T012 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 注入 `<style id="dsh-rightbar-overlay-style">`，以 frame 属性 `data-ptb-rightbar-overlay="on"` 限定：中间列 `grid-column: 2 / -1`、面板 `--dsh-sidebar-right-panel-width: var(--ptb-rightbar-width) !important`、`[data-rightbar-col]` 设 `pointer-events: none`；停用或卸载时移除样式与属性
-- [ ] T013 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现 `installRightbarOverlay`：定位 frame、观察框架与面板挂载与 `data-rightbar-fullscreen` 变化、写入 `--ptb-rightbar-width` 与覆盖标记，宿主全屏或窄屏时不启用；首次启用读取 `hostWidth`，读不到时用 `floor(frameWidth * 0.45)` 并经本地宽度偏好解析函数读取 `dsh-practical-tools.rightbar-overlay.width` 作为 `storedWidth`
+- [X] T011 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现纯函数 `resolveRightbarOverlayState`，输入 `frameWidth`、`sidebarWidth`、`rightbarFullscreen`、`narrow`、`storedWidth`、`hostWidth`，输出 `overlayActive`、`preferredWidth` 与 `width`，其中 `minWidth` 常量取 `data-model.md` 的 `minWidth`、`preferredWidth` 按 `data-model.md` 的优先级解析，并导出 `RIGHTBAR_OVERLAY_STYLE_ID`、`RIGHTBAR_OVERLAY_WIDTH_KEY` 与本地宽度偏好字符串解析函数
+- [X] T012 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 注入 `<style id="dsh-rightbar-overlay-style">`，以 frame 属性 `data-ptb-rightbar-overlay="on"` 限定：中间列 `grid-column: 2 / -1`、面板 `--dsh-sidebar-right-panel-width: var(--ptb-rightbar-width) !important`、`[data-rightbar-col]` 设 `pointer-events: none`；停用或卸载时移除样式与属性
+- [X] T013 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现 `installRightbarOverlay`：定位 frame、观察框架与面板挂载与 `data-rightbar-fullscreen` 变化、写入 `--ptb-rightbar-width` 与覆盖标记，宿主全屏或窄屏时不启用；首次启用读取 `hostWidth`，读不到时用 `floor(frameWidth * 0.45)` 并经本地宽度偏好解析函数读取 `dsh-practical-tools.rightbar-overlay.width` 作为 `storedWidth`
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，执行 `pnpm format` 后提交 Phase 2。
 
