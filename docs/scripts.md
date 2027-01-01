@@ -48,5 +48,5 @@
   - `mock-directive.ts` / `mock-provider.ts`：确定性内联指令解析与模拟模型服务
   - `setup-env.ts`：按 `--pkg <short-name>` 搭建四重隔离宿主环境
   - `register-workspace.ts`：为隔离 profile 注册测试工作区
-  - `run-test.ts` / `gui-up.ts` / `browser-test.ts` / `gui-down.ts`：后端测试调度、隔离 GUI 启停与浏览器端到端调度
+  - `run-test.ts` / `gui-up.ts` / `sync-mock.ts` / `browser-test.ts` / `gui-down.ts`：后端测试调度、隔离 GUI 启停、mock 模型热重载与浏览器端到端调度
 - 各插件包在 `packages/<dir>/rdt/` 维护包专属入口与辅助脚本：`env-config.ts`、`run-test.ts`、`browser-test.ts`，以及按需配置的 `mock-provider.ts`（`practical-tool-bundle`、`lark-bridge`）与 `test-mcp-server.ts`（`better-mcp`）。

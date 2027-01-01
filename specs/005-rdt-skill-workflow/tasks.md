@@ -57,9 +57,9 @@ description: "Task list for real-device-test skill delivery, GUI reuse, mock HMR
 
 ### Implementation for User Story 1–4
 
-- [ ] T009 [P] [US3] 更新 `.agents/skills/real-device-test/SKILL.md`：置顶复用 GUI 与热更新硬约束及改动对照表（含 `sync-mock.ts` 仅热重载 `rdt-mock`）、明确通用内联指令构造原则（禁用包专属触发标记）、将阶段 3 改为后台启动 `browser-test.ts` 并立即交付 `guiUrl` 及人工验证指引（静态会话 + 15 秒等待中断命令）
-- [ ] T010 [P] [US1] 更新 `.agents/skills/real-device-test/references/cases.md`：统一通用内联指令构造规范并扩展「人工审查」报告模板，增加验证会话与 15 秒中断等待命令条目
-- [ ] T011 [P] [US3] 更新 `.agents/skills/real-device-test/references/pitfalls.md`：将修改 mock 的排障处理更新为 `sync-mock.ts --profile <PROFILE>` 独立热重载 `rdt-mock`
+- [X] T009 [P] [US3] 更新 `.agents/skills/real-device-test/SKILL.md`：置顶复用 GUI 与热更新硬约束及改动对照表（含 `sync-mock.ts` 仅热重载 `rdt-mock`）、明确通用内联指令构造原则（禁用包专属触发标记）、将阶段 3 改为后台启动 `browser-test.ts` 并立即交付 `guiUrl` 及人工验证指引（静态会话 + 15 秒等待中断命令）
+- [X] T010 [P] [US1] 更新 `.agents/skills/real-device-test/references/cases.md`：统一通用内联指令构造规范并扩展「人工审查」报告模板，增加验证会话与 15 秒中断等待命令条目
+- [X] T011 [P] [US3] 更新 `.agents/skills/real-device-test/references/pitfalls.md`：将修改 mock 的排障处理更新为 `sync-mock.ts --profile <PROFILE>` 独立热重载 `rdt-mock`
 
 **Checkpoint**: 运行 `pnpm test:root`、`pnpm format`，以 `[X]` 勾选提交 Phase 3。
 

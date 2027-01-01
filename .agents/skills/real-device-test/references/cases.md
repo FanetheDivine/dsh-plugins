@@ -16,16 +16,16 @@
    - 配置解析与热更新。
    - 宿主服务调用（如 `llm`、`sessions`、`tools`、`workspaceRegistry`、`mcpManager`）。
    - 前端展示（如工具卡片、插件详情页、配置表单、侧栏按钮）。
-2. 为每个交互设计模拟步骤或内联指令，覆盖成功与失败路径。
+2. 为每个交互使用通用内联指令设计测试步骤，覆盖成功与失败路径。
 3. 以会话落盘事件为依据写后端断言。
 4. 为每个用户可见界面元素编写浏览器流程，用元素断言与截图双重取证。
 
 ## 新增用例
 
 - 后端用例：在 `packages/<pkg>/rdt/run-test.ts` 中增加一个 `check('<编号> <名称>', fn)`，并同步记录到 `packages/<pkg>/rdt/cases.md`。
-- 定向回复与工具调用：优先直接使用内联控制指令 `MOCK_TEXT:`、单/多段 `MOCK_TOOL:`、`MOCK_STEP` 与 `MOCK_ERROR:`（见 [SKILL.md](../SKILL.md#控制模型响应内联指令)）。
-- 超出通用内联指令的包专属模拟行为：在 `packages/<pkg>/rdt/mock-provider.ts` 中扩展自定义规则并在 `packages/<pkg>/rdt/env-config.ts` 中挂载。
+- 通用内联构造：始终使用 `MOCK_TEXT:`、单/多段 `MOCK_TOOL:`、`MOCK_STEP` 与 `MOCK_ERROR:` 构造回复、工具调用、等待中断与错误场景（见 [SKILL.md](../SKILL.md#控制模型响应通用内联指令)），禁止在 `mock-provider.ts` 新增包专属触发标记。
 - 浏览器用例：在 `packages/<pkg>/rdt/browser-test.ts` 中增加一个 `check`，并同步记录到 `packages/<pkg>/rdt/cases.md`。
+- 人工验证会话：涉及可通过历史会话直接验证的改动时，将对应浏览器用例留在清会话用例之后或保留其会话，便于用户直接在侧栏点开验证。
 
 ## 热更新验证
 
@@ -54,7 +54,7 @@
 
 ## 报告结构
 
-全部用例通过后保留隔离 GUI 运行，并在报告中填写「人工审查」一节。
+启动或复用隔离 GUI 并将 `browser-test.ts` 放入后台运行后，立即向用户交付「人工审查」信息；后台测试完成后补齐后端与浏览器结果汇总。
 
 ```markdown
 # 真机测试报告 <pkg-name>@<版本> <commit>
@@ -70,6 +70,12 @@
 ## 人工审查
 - 隔离 GUI URL：
 - 状态文件：
+- 后台 `browser-test` 状态：运行中 / 已完成（产物路径）
+- 可直接验证的会话（适用静态会话类改动）：`<sessionKey>` 与点击验证步骤
+- 实时交互验证命令（适用过程态中断类改动）：
+  - Windows (`pwsh`)：`MOCK_TOOL:pwsh {"command":"Start-Sleep -Seconds 15"}`
+  - POSIX / Bash (`bash`)：`MOCK_TOOL:bash {"command":"sleep 15"}`
+  - 操作步骤：发送后在运行期间点击「停止生成」，再验证后续行为
 - 审查结束后清理命令：`node .agents/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean`（自定义目录使用 `--state "<STATE_FILE>"`）
 
 ## 后端用例
@@ -84,5 +90,5 @@
 ## 发现的问题
 
 ## 产物
-- results.json、browser-results.json、requests.jsonl、会话目录、截图路径
+- results.json、browser-results.json、report.md、requests.jsonl、会话目录、截图路径
 ```

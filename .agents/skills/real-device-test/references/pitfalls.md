@@ -24,7 +24,7 @@
 | mock 识别不到工具结果 | 旧版宿主把工具结果放进 `user` 消息的 `tool-result` 块 | 按消息内的 `tool-result` 块判断，忽略角色 |
 | `agent.session.snapshotEvents is not a function` | 旧版宿主只有 `session.events` 属性 | 驱动同时兼容 `snapshotEvents()` 与 `events` |
 | mock 把工具结果当普通消息，回复「mock：已收到」 | 宿主把工具结果放进 `role: 'tool'` 的消息，内容仍是 text 块 | 判断 `last.role === 'tool'`，再回退到 `tool-result` 块 |
-| 修改 mock 后 GUI 行为不变 | GUI 进程持有已加载的模块 | 运行 `node .agents/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE> --restart` 重启隔离 GUI，并在验证通过后向用户提供新的 `guiUrl` |
+| 修改 mock 后 GUI 行为不变 | 未将仓库内最新 mock 文件同步到隔离目录 `<profileDir>/rdt-mock/` | 运行 `node .agents/skills/real-device-test/scripts/sync-mock.ts --profile <PROFILE>`，由宿主 HMR 仅热重载 `rdt-mock` 模型插件，无需重启 GUI |
 | `fiber.assertActive()` 在 `apply` 抛错时仍通过 | 它只检查插件是否已卸载 | 用 `entry.fiber.state` 判断：`2` 已激活，`3` 加载失败 |
 | 工作区报 `missing or foreign unit header`，会话控制器等服务一直等待 | `workspace.json` 的 `version` 写在了顶层 | 写成 `unit: { name: 'workspace', version: 2 }` |
 | GUI 停在「正在加载工作区」 | `workspace.json` 的路径或时间戳格式错误 | Windows 下 `path` 用反斜杠绝对路径，POSIX 用原生绝对路径，时间戳用 ISO 字符串 |
