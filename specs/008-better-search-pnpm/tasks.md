@@ -41,12 +41,12 @@ description: "Task list for better-search explicit path ignore relaxation and sy
 
 ### Tests for User Story 2
 
-- [ ] T004 [US2] 在 `packages/practical-tool-bundle/tests/better-search.test.ts` 新增 `discoverSymlinkSubdirs`、`batchSearchTargets` 与显式 `path` 下 `glob`/`grep` 搜索软链子目录的边界单测（覆盖直接软链、分组软链、嵌套软链、可见入口指向隐藏存储、同可见度内部互链去重、pattern 前缀命中内部软链、循环软链、悬空软链与软链文件跳过、`grep` 尊重生效忽略规则、扫描预算与分批执行合并、缺省 `path` 不展开）
+- [X] T004 [US2] 在 `packages/practical-tool-bundle/tests/better-search.test.ts` 新增 `discoverSymlinkSubdirs`、`batchSearchTargets` 与显式 `path` 下 `glob`/`grep` 搜索软链子目录的边界单测（覆盖直接软链、分组软链、嵌套软链、可见入口指向隐藏存储、同可见度内部互链去重、pattern 前缀命中内部软链、循环软链、悬空软链与软链文件跳过、`grep` 尊重生效忽略规则、扫描预算与分批执行合并、缺省 `path` 不展开）
 
 ### Implementation for User Story 2
 
-- [ ] T005 [US2] 在 `packages/practical-tool-bundle/src/better-search/symlinks.ts` 实现两级优先有界 BFS `discoverSymlinkSubdirs`、循环/悬空/内部互链去重与 `batchSearchTargets`
-- [ ] T006 [US2] 在 `packages/practical-tool-bundle/src/better-search/tools.ts` 接入 `discoverSymlinkSubdirs` 与 `batchSearchTargets`，为显式 `path` 目录搜索构造分批 ripgrep 参数、合并去重结果并保持逻辑路径还原与 `partialDiagnostics` 语义
+- [X] T005 [US2] 在 `packages/practical-tool-bundle/src/better-search/symlinks.ts` 实现两级优先有界 BFS `discoverSymlinkSubdirs`、循环/悬空/内部互链去重与 `batchSearchTargets`
+- [X] T006 [US2] 在 `packages/practical-tool-bundle/src/better-search/tools.ts` 接入 `discoverSymlinkSubdirs` 与 `batchSearchTargets`，为显式 `path` 目录搜索构造分批 ripgrep 参数、合并去重结果并保持逻辑路径还原与 `partialDiagnostics` 语义
 
 **Checkpoint**: User Stories 1 与 2 均独立可用且全部单测通过。
 
