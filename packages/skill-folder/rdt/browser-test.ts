@@ -371,12 +371,54 @@ async function main(): Promise<void> {
       await page.waitForTimeout(400);
 
       // 6) 深色主题（跟随系统深色配色）与中英文切换核对
-      const lightColor = await btn.evaluate((node) => {
-        const win = globalThis as unknown as {
-          getComputedStyle?: (el: unknown) => { color?: string };
-        };
-        return win.getComputedStyle?.(node).color ?? '';
-      });
+      const parseRgbLuminance = (color: string): number => {
+        const match = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/.exec(color);
+        if (!match) return Number.NaN;
+        return 0.2126 * Number(match[1]) + 0.7152 * Number(match[2]) + 0.0722 * Number(match[3]);
+      };
+      const readColorSample = () =>
+        btn.evaluate((node) => {
+          const win = globalThis as unknown as {
+            document?: {
+              createElement: (tag: string) => {
+                style: { color: string; position: string; visibility: string };
+                remove: () => void;
+              };
+              body?: { appendChild: (el: unknown) => void };
+            };
+            getComputedStyle?: (el: unknown) => { color?: string };
+          };
+          const resolveToken = (token: string): string => {
+            const doc = win.document;
+            if (!doc?.body || !win.getComputedStyle) return '';
+            const probe = doc.createElement('span');
+            probe.style.position = 'fixed';
+            probe.style.visibility = 'hidden';
+            probe.style.color = `var(${token})`;
+            doc.body.appendChild(probe);
+            const resolved = win.getComputedStyle(probe).color ?? '';
+            probe.remove();
+            return resolved;
+          };
+          return {
+            buttonColor: win.getComputedStyle?.(node).color ?? '',
+            menuIconColor: resolveToken('--dsw-alias-menu-icon'),
+            secondaryColor: resolveToken('--dsw-alias-label-secondary'),
+          };
+        });
+      const lightSample = await readColorSample();
+      const lightColor = lightSample.buttonColor;
+      if (
+        lightSample.buttonColor === '' ||
+        lightSample.buttonColor !== lightSample.menuIconColor ||
+        !(
+          parseRgbLuminance(lightSample.buttonColor) < parseRgbLuminance(lightSample.secondaryColor)
+        )
+      ) {
+        throw new Error(
+          `浅色主题下按钮图标色未加深至 --dsw-alias-menu-icon：${JSON.stringify(lightSample)}`,
+        );
+      }
       const initialLang = await page.evaluate(() => {
         const doc = (
           globalThis as unknown as { document?: { documentElement?: { lang?: string } } }
@@ -391,6 +433,7 @@ async function main(): Promise<void> {
 
       let switchedAria = '';
       let darkColor = '';
+      let darkSample = { buttonColor: '', menuIconColor: '', secondaryColor: '' };
       const switchLanguage = async (label: string) => {
         const settingsDialog = await openSettingsDialog(page);
         await page.waitForTimeout(300);
@@ -432,21 +475,24 @@ async function main(): Promise<void> {
           .waitFor({ state: 'visible', timeout: 10000 });
 
         switchedAria = (await btn.getAttribute('aria-label')) ?? '';
-        darkColor = await btn.evaluate((node) => {
-          const win = globalThis as unknown as {
-            getComputedStyle?: (el: unknown) => { color?: string };
-          };
-          return win.getComputedStyle?.(node).color ?? '';
-        });
+        darkSample = await readColorSample();
+        darkColor = darkSample.buttonColor;
         await page.screenshot({ path: path.join(shots, 'c0-sidebar-dark-switched.png') });
         if (switchedAria !== expectedSwitched) {
           throw new Error(
             `切换语言后侧栏按钮无障碍名称未更新：expected=${expectedSwitched}, actual=${switchedAria}`,
           );
         }
-        if (darkColor === '' || darkColor === lightColor) {
+        if (
+          darkColor === '' ||
+          darkColor === lightColor ||
+          darkColor !== darkSample.menuIconColor ||
+          !(
+            parseRgbLuminance(darkSample.buttonColor) > parseRgbLuminance(darkSample.secondaryColor)
+          )
+        ) {
           throw new Error(
-            `深色主题下按钮图标色未跟随主题变化：light=${lightColor}, dark=${darkColor}`,
+            `深色主题下按钮图标色未按 --dsw-alias-menu-icon 自适应：light=${JSON.stringify(lightSample)}, dark=${JSON.stringify(darkSample)}`,
           );
         }
       } finally {
@@ -466,7 +512,9 @@ async function main(): Promise<void> {
         railMetrics,
         switchedAria,
         lightColor,
+        lightSample,
         darkColor,
+        darkSample,
       };
     });
 
