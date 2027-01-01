@@ -85,8 +85,8 @@ description: "Task list for 010-optimize-github-workflows (GitHub Actions harden
 
 **Purpose**: 执行全仓质量门禁与 `quickstart.md` 端到端演练，确认零遗留与零回归。
 
-- [ ] T015 按 `specs/010-optimize-github-workflows/quickstart.md` 逐项执行本地演练（含 `pnpm changeset status`、`add-changeset.ts` 临时演练与清理、`affected.ts` 删包与 Step Summary 输出、各新脚本 `--help` 与 Git `100755` 可执行位核对）
-- [ ] T016 运行 `pnpm affected -- --base origin/main` 与全仓 `pnpm full-check` 验证所有类型检查、Biome lint、根级单测及 6 个插件包构建与进出包测试全部以退出码 0 通过
+- [X] T015 按 `specs/010-optimize-github-workflows/quickstart.md` 逐项执行本地演练（含 `pnpm changeset status`、`add-changeset.ts` 临时演练与清理、`affected.ts` 删包与 Step Summary 输出、各新脚本 `--help` 与 Git `100755` 可执行位核对）
+- [X] T016 运行 `pnpm affected -- --base origin/main` 与全仓 `pnpm full-check` 验证所有类型检查、Biome lint、根级单测及 6 个插件包构建与进出包测试全部以退出码 0 通过
 
 **Checkpoint**: 确保无残留临时文件，执行 `pnpm format` 并提交 Phase 5（含 `[X]` 勾选）。
 
