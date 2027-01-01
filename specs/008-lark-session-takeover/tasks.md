@@ -88,13 +88,13 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T023 [P] [US3] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-style.test.ts` covering `managedSessionIds` selection from controller snapshots and safe session-id selector escaping without asserting CSS literals.
-- [ ] T024 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for blue bold managed titles, rename persistence, release restoration and cleanup after disabling the `lark-super-agent` row.
+- [X] T023 [P] [US3] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-style.test.ts` covering `managedSessionIds` selection from controller snapshots and safe session-id selector escaping without asserting CSS literals.
+- [X] T024 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for blue bold managed titles, rename persistence, release restoration and cleanup after disabling the `lark-super-agent` row.
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] Implement `packages/lark-bridge/src/client/lark-super-agent/session-style.ts` managing the scoped style element, selector escaping, lifecycle cleanup and active/available gating.
-- [ ] T026 [US3] Wire the style effect in `packages/lark-bridge/src/client/index.ts` so it follows controller updates and clears on dispose or row disable.
+- [X] T025 [US3] Implement `packages/lark-bridge/src/client/lark-super-agent/session-style.ts` managing the scoped style element, selector escaping, lifecycle cleanup and active/available gating.
+- [X] T026 [US3] Wire the style effect in `packages/lark-bridge/src/client/index.ts` so it follows controller updates and clears on dispose or row disable.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge full-check`, format, and commit Phase 4 with `[X]` markers.
 

@@ -23,6 +23,7 @@ import {
   type WorkspacesLike,
 } from './lark-super-agent/session-menu.ts';
 import { SessionControlController } from './lark-super-agent/session-status-controller.ts';
+import { installSessionTitleStyles } from './lark-super-agent/session-style.ts';
 import { en, NS, zh } from './locales.ts';
 import { ModelDefaults } from './model-defaults.ts';
 import { NotifyCard } from './notify-card.tsx';
@@ -73,6 +74,7 @@ export function apply(ctx: Context): void {
     typeof window.clearInterval === 'function';
   const sessionControl = new SessionControlController({ autoPoll: canPollSessionControl });
   ctx.effect(() => () => sessionControl.dispose(), `${NS}: session control`);
+  ctx.effect(() => installSessionTitleStyles(sessionControl), `${NS}: session control styles`);
 
   ctx.inject(['contextMenus' as never, 'locale'], (scoped) => {
     const contextMenus = scoped.get('contextMenus') as ContextMenusLike | undefined;
