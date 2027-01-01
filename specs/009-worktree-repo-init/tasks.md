@@ -20,7 +20,7 @@ description: "Task list for Worktree 仓库初始化指引与命令约定"
 
 ### Implementation for User Story 1
 
-- [ ] T001 [US1] 在 `.agents/skills/speckit-worktree-create/SKILL.md` 切换工作目录至 `WORKTREE_PATH` 之后、调用 `/speckit-specify` 之前新增独立的「初始化仓库」步骤，说明按项目约定（如 `AGENTS.md` 声明的仓库初始化命令）在 `WORKTREE_PATH` 完成初始化、复用已初始化 worktree（`IN_WORKTREE=true`）时跳过以及失败时报错并停止
+- [X] T001 [US1] 在 `.agents/skills/speckit-worktree-create/SKILL.md` 切换工作目录至 `WORKTREE_PATH` 之后、调用 `/speckit-specify` 之前新增独立的「初始化仓库」步骤，说明按项目约定（如 `AGENTS.md` 声明的仓库初始化命令）在 `WORKTREE_PATH` 完成初始化、复用已初始化 worktree（`IN_WORKTREE=true`）时跳过以及失败时报错并停止
 
 **Checkpoint**: Run `pnpm check:root`, `pnpm format`, and commit Phase 1 with `[X]` markers.
 
