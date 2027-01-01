@@ -13,7 +13,7 @@ Shared questioning protocol for `/speckit-specify` and `/speckit-plan`.
 ## Rules
 
 1. **Explore first**:
-   - Inspect the codebase, project docs, `research.md`, and cached `references/` before asking.
+   - Inspect the codebase, root `docs/`, affected packages' `packages/<pkg>/AGENTS.md` and `packages/<pkg>/docs/`, `research.md`, and cached `references/` before asking.
    - Adopt locally confirmed facts directly.
 
 2. **Provide context first**:

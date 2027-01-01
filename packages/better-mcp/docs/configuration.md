@@ -51,7 +51,7 @@
 | `oauth.clientName` | 可选 | 动态注册身份，默认 `Codex`；选 DSH 时为 `DeepSeek Harness (better-mcp)` |
 | `oauth.clientId` | 可选 | 固定客户端标识；留空走动态注册 |
 | `oauth.redirectUri` | 可选 | 固定回调地址，必须是 `127.0.0.1` 或 `localhost` 的 http 地址 |
-| `oauth.clientSecret` | 兼容 | 旧配置的客户端密钥；面板会把它写入凭据库 |
+| `oauth.clientSecret` | 兼容 | 兼容客户端密钥字段；面板保存时将其写入凭据库 |
 
 ## 工作区级实例
 
@@ -75,4 +75,4 @@
 - 服务器名匹配 `^[A-Za-z0-9_-]{1,32}$`。
 - DSH MCP 管理器支持的其他字段原样透传，例如超时与重连策略。
 - `servers` 保存后立即生效，插件无需重启。
-- 配置写错会让插件停用，排查方法见[已知风险](./known-risks.md#严格配置)。
+- 配置写错会让插件停用，可用 `dsh --profile <profile> --dump-config` 检查最终配置。

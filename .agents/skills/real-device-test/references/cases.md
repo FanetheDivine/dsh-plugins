@@ -1,41 +1,42 @@
 # 用例推导与报告
 
-功能会变化，用例每轮现场推导。
+功能会变化，用例每轮按目标包改动现场推导。各包现有用例清单位于对应 `packages/<pkg>/rdt/cases.md`。
 
 ## 推导方法
 
-1. 列出改动：
+1. 列出目标包自上次发布以来的改动：
 
    ```sh
-   git log <上个 tag>..HEAD --oneline
+   git log <pkg-name>@<上个版本>..HEAD --oneline -- packages/<pkg>
    ```
 
-   结合 CHANGELOG 判断每个改动是否涉及宿主交互：
+   结合 `packages/<pkg>/CHANGELOG.md` 判断每个改动是否涉及宿主交互：
    - 工具注册与执行。
    - 事件监听与中间件。
    - 配置解析与热更新。
-   - 宿主服务调用，例如 `llm`、`sessions`、`tokenMeter`。
-   - 前端展示，例如工具卡片、插件详情页、配置表单。
-2. 为每个交互设计 mock 脚本：哪一轮返回什么工具调用，注入什么错误。
-3. 以会话落盘事件为依据写断言，覆盖成功与失败两条路径。
-4. 每个用户可见的界面元素写一条浏览器流程，用元素断言和截图双重取证。
+   - 宿主服务调用（如 `llm`、`sessions`、`tools`、`workspaceRegistry`、`mcpManager`）。
+   - 前端展示（如工具卡片、插件详情页、配置表单、侧栏按钮）。
+2. 为每个交互设计模拟步骤或内联指令，覆盖成功与失败路径。
+3. 以会话落盘事件为依据写后端断言。
+4. 为每个用户可见界面元素编写浏览器流程，用元素断言与截图双重取证。
 
 ## 新增用例
 
-- 后端用例：在 `run-test.ts` 中加一个 `check('<编号> <名称>', fn)`。
-- 定向回复与工具调用：优先直接使用内联控制指令 `MOCK_TEXT:<文本>` 与单/多段 `MOCK_TOOL:<工具名> [JSON对象]`（见 [SKILL.md](../SKILL.md#控制模型响应内联指令)），在 GUI 人工审查时由用户直接输入。
-- 超出单 turn 内联控制的模型行为：在 `mock-provider.ts` 或 `mock-directive.ts` 中扩展自定义规则。
-- 浏览器用例：在 `browser-test.ts` 中加一个 `check`，并在 SKILL.md 阶段 3 的表格中加一行。
+- 后端用例：在 `packages/<pkg>/rdt/run-test.ts` 中增加一个 `check('<编号> <名称>', fn)`，并同步记录到 `packages/<pkg>/rdt/cases.md`。
+- 定向回复与工具调用：优先直接使用内联控制指令 `MOCK_TEXT:`、单/多段 `MOCK_TOOL:`、`MOCK_STEP` 与 `MOCK_ERROR:`（见 [SKILL.md](../SKILL.md#控制模型响应内联指令)）。
+- 超出通用内联指令的包专属模拟行为：在 `packages/<pkg>/rdt/mock-provider.ts` 中扩展自定义规则并在 `packages/<pkg>/rdt/env-config.ts` 中挂载。
+- 浏览器用例：在 `packages/<pkg>/rdt/browser-test.ts` 中增加一个 `check`，并同步记录到 `packages/<pkg>/rdt/cases.md`。
 
 ## 热更新验证
 
-每次真机至少做一次，步骤固定：
+每次真机至少做一次，步骤固定（各包具体验证点见 `packages/<pkg>/rdt/cases.md`）：
 
-1. 记录 GUI 进程号，确认插件已加载。
-2. 修改任一已注册工具的说明文本，例如模板中的 `src/demo-tool.ts`。
-3. 运行 `pnpm build`，等待宿主替换完成。
-4. 在 GUI 里发送 `MOCK_TOOL:demo_echo {"text":"hot"}` 并展开工具卡片。
-5. 断言：工具说明为新文本；GUI 进程号不变；会话可继续。
+1. 记录 GUI 进程号，确认目标插件已加载。
+2. 修改目标包 `packages/<pkg>/src/` 中一处工具说明或界面文案。
+3. 运行 `pnpm --filter <pkg-name> build`，等待宿主热替换完成。
+4. 在隔离 GUI 中触发对应工具或刷新配置页。
+5. 断言：输出或界面呈现新文案；GUI 进程号不变；会话可继续。
+6. 还原修改并重新构建。
 
 报告里单列一节记录结论与截图。
 
@@ -46,17 +47,20 @@
 | 插件状态 | `entry.fiber.state`：`2` 为已激活，`3` 为 `apply` 抛错 |
 | 落盘事件 | `agent.session.snapshotEvents()`，按 `type` 过滤 |
 | 工具结果 | `tool/result` 事件的 `data.message` |
+| 工具报错 | `data.message.isError === true` 或 `data.error` 存在 |
 | 模型请求 | `adapter.calls` 或 profile 目录的 `requests.jsonl` |
 | 请求携带的工具 | 请求的 `tools` 字段 |
+| 同源路由 | `app.get('webServer').getOrigin()` 加 `connection.authenticatedUrl()` 换取的会话 cookie |
 
 ## 报告结构
 
 全部用例通过后保留隔离 GUI 运行，并在报告中填写「人工审查」一节。
 
 ```markdown
-# 真机测试报告 <插件版本> <commit>
+# 真机测试报告 <pkg-name>@<版本> <commit>
 
 ## 环境
+- 目标包：
 - 宿主版本：
 - 隔离 DSH_HOME：
 - 隔离工作区：

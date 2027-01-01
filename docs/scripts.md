@@ -1,29 +1,16 @@
-# 脚本规范与维护
+# 脚本环境与清单
 
-仓库全部脚本与 skill 命令片段统一采用原生 TypeScript 编写并保持克制输出。范围包括 `.specify/scripts/`、`scripts/`、`.agents/skills/*/scripts/` 与 `.agents/skills/*/SKILL.md`。顶层原则见[宪章](../.specify/constitution.md)原则 VII。
+仓库全部自动化脚本采用可擦除语法 TypeScript（`.ts`），由 Node.js >= 24.9.0 原生直接运行。
 
-## 实现规范
+## 运行与类型检查环境
 
-- 仓库要求 Node.js >= 24，`package.json` 声明 `>=24.9.0`。全部脚本 MUST 使用 `.ts` 格式的可擦除语法 TypeScript，由 Node 原生直接运行。
-- 文档、skill 与脚本帮助/输出中的调用示例 MUST 统一写作 `node <仓库相对路径>.ts`，例如 `node .specify/scripts/sync-main.ts --json`，保证在 PowerShell、CMD、Git Bash、macOS 与 Linux 下一致可执行。
-- 可独立执行的 CLI 脚本 MUST 包含 `#!/usr/bin/env node` 首行、LF 行尾与 Git 索引 `100755` 可执行位，并提供 `-h` / `--help` 用法说明。
-- 全部脚本 MUST 纳入 `pnpm typecheck` 与 `pnpm lint` 质量门禁。`tsconfig.scripts.json` 开启 `erasableSyntaxOnly` 与 `nodenext` 模块解析，静态拦截不可擦除语法与不兼容 Node 原生 ESM 的导入写法。
-- `.specify/scripts/`、`scripts/` 与 `.agents/skills/release/scripts/` MUST 仅依赖 `node:*` 内置模块。
+- 脚本类型检查由根 `tsconfig.scripts.json` 承担，开启 `erasableSyntaxOnly` 与 `nodenext` 模块解析，覆盖 `scripts/`、`.specify/scripts/`、`.agents/skills/*/scripts/`、`packages/*/rdt/`、`packages/*/tsdown.config.ts`、`packages/*/vitest.config.ts` 与根 `vitest.config.ts`。
+- `.specify/scripts/`、`scripts/` 与 `.agents/skills/release/scripts/` 仅依赖 Node 内置模块（`node:*`），无需编译步骤。
+- 统一调用形式为 `node <仓库相对路径>.ts`，兼容 Windows PowerShell、CMD、Git Bash、macOS 与 Linux。
 
-## 输出克制
+## Worktree 与 PR 轮询脚本
 
-- 脚本 MUST 在非 TTY 管道与后台任务下安全输出。
-- 禁止在非 TTY 自动化流程中使用周期性全表刷新模式，例如 `gh pr checks --watch` 与 `gh run watch`。
-- 轮询脚本 MUST 按以下规则输出单行信息：
-  - 启动时输出 1 行等待说明，包含目标标识与轮询间隔。
-  - 观测状态变化时输出 1 行状态摘要。
-  - 状态未变化周期输出 0 行。
-  - 到达终态或连续查询失败超限时输出最终结论与链接或错误原因。
-- 安装、打包等冗长子命令 SHOULD 将详细日志写入隔离日志文件，正常执行仅输出阶段行，失败时输出关键错误或日志尾部。
-
-## Worktree 与轮询脚本清单
-
-位于 `.specify/scripts/`，配置在 `.specify/worktree-config.yml`：
+位于 `.specify/scripts/`，默认配置位于 `.specify/worktree-config.yml`：
 
 | 脚本 | 职责 |
 | --- | --- |
@@ -33,16 +20,33 @@
 | `check-spec-number.ts` | 交付前的编号唯一性校验 |
 | `create-worktree.ts` | 同步主工作区、占号并创建 worktree |
 | `sync-main.ts` | 主工作区 `main` 同步 |
-| `sync-baseline.ts` | 把 `origin/main` 合入当前分支 |
+| `sync-baseline.ts` | 将 `origin/main` 合入当前分支 |
 | `finish-worktree.ts` | 清理 worktree 与分支 |
 | `wait-pr-checks.ts` | 克制输出等待 PR CI 检查完成，并监测冲突、落后基线、Draft、关闭、基线不匹配与评审反馈 |
 | `wait-pr-merge.ts` | 克制输出等待 PR 合并，并监测关闭、冲突、落后基线、CI 失败、Draft、规则阻断、基线不匹配与评审反馈 |
 
-## 发布、受影响检测与真机测试脚本
+## 发布与受影响包脚本
 
-- `scripts/affected.ts`：按变更路径与 workspace 依赖图计算受影响包清单，供本地与 `.github/workflows/ci.yml` 矩阵调度使用。
-- `scripts/release-package.ts`：单包发布入口（`pnpm release -- <pkg> [patch|minor|major]`），校验上游依赖与目标包、升级版本、归档该包 CHANGELOG 并推送 `<pkg-name>@<version>` tag。
-- `scripts/release-archive.ts`：将目标包 `CHANGELOG.md` 归档到 `packages/<pkg>/changelogs/CHANGE.<version>.md` 并重置模板。
-- `scripts/publish-guard.ts`：查询 npm registry 是否已存在目标包的 `name@version`，供 `.github/workflows/publish.yml` 跳过重复发布。
-- `.agents/skills/release/scripts/`：`wait-ci-run.ts` 与 `wait-npm-version.ts`（支持 `--pkg`），用于发版后跟踪 CI 与 npm 上线版本。
-- `.agents/skills/real-device-test/scripts/`：`rdt-lib.ts`、`plugin-ops.ts`、`session-ops.ts`、`setup-env.ts`、`register-workspace.ts`、`mock-directive.ts`、`mock-provider.ts`、`run-test.ts`、`gui-up.ts`、`browser-test.ts`、`gui-down.ts`，全仓统一隔离环境搭建、插件安装、GUI 启停与会话操作；各包在 `packages/<pkg>/rdt/` 维护 `env-config.ts`、`run-test.ts` 与 `browser-test.ts`。
+位于 `scripts/` 与 `.agents/skills/release/scripts/`：
+
+| 脚本 | 职责 |
+| --- | --- |
+| `scripts/affected.ts` | 按变更路径与 workspace 依赖图计算受影响包清单，供本地与 `.github/workflows/ci.yml` 矩阵调度使用 |
+| `scripts/release-package.ts` | 单包发布入口（`pnpm release -- <pkg> [patch\|minor\|major]`），校验上游依赖与目标包、升版、归档 CHANGELOG 并推送 `<pkg-name>@<version>` tag |
+| `scripts/release-archive.ts` | 将目标包 `CHANGELOG.md` 归档至 `packages/<dir>/changelogs/CHANGE.<version>.md` 并重置模板 |
+| `scripts/publish-guard.ts` | 查询 npm registry 是否已存在目标包的 `name@version`，供 `.github/workflows/publish.yml` 跳过重复发布 |
+| `.agents/skills/release/scripts/wait-ci-run.ts` | 发版后克制输出轮询 GitHub Actions workflow 运行结果 |
+| `.agents/skills/release/scripts/wait-npm-version.ts` | 发版后克制输出轮询 npm registry 目标版本上线状态（通过 `--pkg` 指定子包） |
+
+## 隔离真机测试脚本
+
+- 共享底座位于 `.agents/skills/real-device-test/scripts/`：
+  - `rdt-lib.ts`：四重隔离路径、状态文件读写、锁版本解析与清理校验公共库
+  - `plugin-ops.ts`：插件安装、停启用与 `cordis.patch.yml` 维护封装
+  - `session-ops.ts`：隔离会话创建、消息发送、轮询与断言辅助
+  - `browser-ops.ts`：Playwright 浏览器启动、控制台监控、截图与页面交互封装
+  - `mock-directive.ts` / `mock-provider.ts`：确定性内联指令解析与模拟模型服务
+  - `setup-env.ts`：按 `--pkg <short-name>` 搭建四重隔离宿主环境
+  - `register-workspace.ts`：为隔离 profile 注册测试工作区
+  - `run-test.ts` / `gui-up.ts` / `browser-test.ts` / `gui-down.ts`：后端测试调度、隔离 GUI 启停与浏览器端到端调度
+- 各插件包在 `packages/<dir>/rdt/` 维护包专属入口与辅助脚本：`env-config.ts`、`run-test.ts`、`browser-test.ts`，以及按需配置的 `mock-provider.ts`（`practical-tool-bundle`、`lark-bridge`）与 `test-mcp-server.ts`（`better-mcp`）。

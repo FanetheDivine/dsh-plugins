@@ -1,14 +1,14 @@
 # 项目说明
 
-DSH 插件 Monorepo，要求 Node.js >= 24，使用 pnpm workspace + catalog 管理多包依赖，用 TypeScript 开发，用 tsdown 构建，用 biome 检查代码质量，用 vitest 运行测试。
+DSH 插件 Monorepo，要求 Node.js >= 24.9.0，使用 pnpm workspace 与 `catalog:` 管理多包依赖，用 TypeScript 开发，用 tsdown 构建，用 biome 检查代码质量，用 vitest 运行测试。
 
 ## 包含的包
 
 | 目录 | 说明 |
 | --- | --- |
 | `packages/practical-tool-bundle` | 实用工具合集 |
-| `packages/skill-folder` | 全局技能可视化分组与折叠|
-| `packages/better-mcp` | MCP 服务器可视化管理与懒加载|
+| `packages/skill-folder` | 全局技能可视化分组与折叠 |
+| `packages/better-mcp` | MCP 服务器可视化管理与懒加载 |
 | `packages/meta-tools` | 工作区与会话元工具 |
 | `packages/lark-bridge` | 用飞书连接 DSH |
 | `packages/template` | 新插件参考示例与脚手架 |
@@ -20,18 +20,16 @@ DSH 插件 Monorepo，要求 Node.js >= 24，使用 pnpm workspace + catalog 管
 - 单包开发与验证：`pnpm --filter <pkg> dev`、`pnpm --filter <pkg> check`、`pnpm --filter <pkg> full-check`
 - 受影响包计算：`pnpm affected -- --base origin/main`
 - 单包发布：`pnpm release -- <short-or-pkg-name> [patch|minor|major]`
-- 隔离真机测试：`node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <short-name> --json`
 
 # 文档索引
 
-- [README.md](./README.md)：仓库总览与各插件索引。
-- [development.md](./docs/development.md)：本地开发、命令、Spec Kit 流程与文件地图。
-- [testing.md](./docs/testing.md)：测试分层、单元测试要求、自封闭约束与真机验证约束。
-- [documentation.md](./docs/documentation.md)：文档归属、引用规则、README 规则、同步要求与代码注释规范。
-- [scripts.md](./docs/scripts.md)：TS 脚本实现规范、输出克制规则与仓库脚本清单。
-- [i18n.md](./docs/i18n.md)：插件元数据与前端字典的国际化规范。
-- [template-conversion.md](./docs/template-conversion.md)：从 `packages/template` 新增插件包的步骤。
-- 各包专属说明与技术文档位于 `packages/<pkg>/AGENTS.md`、`packages/<pkg>/README.md` 与 `packages/<pkg>/docs/`。
+- [development.md](./docs/development.md)：本地开发、热更新、前端构建、CI 发布、依赖升级与文件地图。
+- [testing.md](./docs/testing.md)：测试分层、类型检查、进出包事实与根级测试清单。
+- [documentation.md](./docs/documentation.md)：多层文档归属与单向引用结构。
+- [scripts.md](./docs/scripts.md)：脚本运行环境与仓库脚本清单。
+- [i18n.md](./docs/i18n.md)：插件元数据、行元数据、图标与前端字典架构。
+- [known-risks.md](./docs/known-risks.md)：全仓公共插件与 monorepo 已知风险。
+- [template-conversion.md](./docs/template-conversion.md)：从 `packages/template` 新增插件包的步骤与模板维护说明。
 
 # 主工作区
 

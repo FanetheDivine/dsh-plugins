@@ -10,8 +10,7 @@ DSH 插件 `dsh-plugin-practical-tool-bundle`，一个包内按顺序包含 5 �
 
 # 文档索引
 
-- [README.md](./README.md)：面向用户的功能简介。
-- [how-it-works.md](./docs/how-it-works.md)：行结构、路由与前端装卸机制。
-- [known-risks.md](./docs/known-risks.md)：已知风险与宿主限制。
-- [rdt/cases.md](./rdt/cases.md)：本包隔离真机测试用例与断言清单。
-- [rdt/pitfalls.md](./rdt/pitfalls.md)：本包真机测试排错与宿主漂移记录。
+- [how-it-works.md](./docs/how-it-works.md)：行结构、路由、构建分块与前端装卸机制。
+- [known-risks.md](./docs/known-risks.md)：本包已知风险、宿主限制与宿主搜索升级核对。
+- [rdt/cases.md](./rdt/cases.md)：本包隔离真机测试用例、触发标记与断言清单。
+- [rdt/pitfalls.md](./rdt/pitfalls.md)：本包专属真机排错与宿主漂移记录。

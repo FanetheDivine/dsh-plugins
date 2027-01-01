@@ -37,7 +37,7 @@
 
 ## Agent优化行
 
-`agent-optimization` 将精简工具 Schema、允许 Shell 并行、后台任务等待规范、pwsh 替换为 bash、`change_workdir` 工作区切换与「更好的 grep & glob」六个能力合并在一个宿主功能行中，依赖 `tools`、`agents` 与 `systemPrompt`。
+`agent-optimization` 在单个宿主功能行中提供精简工具 Schema、允许 Shell 并行、后台任务等待规范、pwsh 替换为 bash、`change_workdir` 工作区切换与「更好的 grep & glob」六个可配置能力，依赖 `tools`、`agents` 与 `systemPrompt`。
 
 - 行配置由 `@deepseek-ai/schemastery` 的 `Config` schema 定义：`slimToolSchema`、`parallelShell`、`jobBackgroundWait`、`bashInsteadOfPwsh`、`changeWorkdir`、`betterSearch` 六个布尔选项默认开启，`bashPath` 为可选 Git Bash 路径；字段均标记 `volatile` 供宿主配置表单投影。`resolveAgentOptimizationConfig` 读取并解包宿主 `Volatile` 引用，对缺省或非法开关回落开启并忽略空白路径。
 - Plugins 页行配置面板由 `client.agent-optimization.js` 分包注册到 `plugins.row.config`，使用宿主 `props.form` 与 DSH 原生 `Switch`、`Input`、`Button` 呈现六个开关（`parallelShell` 位于第 3 行 `jobBackgroundWait` 之后）与路径输入，保存时通过 `form.mutate` 按差异写入 profile。
@@ -84,7 +84,7 @@
 
 ### 更好的 grep & glob
 
-Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`）在全部会话的作用域内覆盖宿主 `glob` 与 `grep`，包含 PTC 会话。升级核对与移除条件见[开发文档](../../../docs/development.md#宿主-glob-与-grep-的替换)。
+Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`）在全部会话的作用域内覆盖宿主 `glob` 与 `grep`，包含 PTC 会话。升级核对与移除条件见 [known-risks.md](./known-risks.md#宿主-glob-与-grep-核对)。
 
 - 搜索根目录与显式 `path` 放宽：
   - 宿主在会话工作目录启动 ripgrep，`pattern` 与 `include` 因此相对会话工作目录匹配。
@@ -148,7 +148,7 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 
 前端产物属于根行：根行停用即整份浏览器半部下线，也不会再发出状态请求。
 
-- `GET /status` 每次请求读取 `ctx.get('loader')`，用 `loader.entries()` 按行 id 找到条目，判断 `disabled`、fiber 是否处于 ACTIVE 以及合并行 `fiber.effectiveConfig` / `options.config` 中的子开关状态。
+- `GET /status` 每次请求读取 `ctx.get('loader')`，用 `loader.entries()` 按行 id 找到条目，判断 `disabled`、fiber 是否处于 ACTIVE 以及多功能行 `fiber.effectiveConfig` / `options.config` 中的子开关状态。
 - 运行时条目 id 带组路径前缀，bundle 行是 `include:<行 id>`；查找先按完整 id，再按最后一段匹配。
 - `FiberState` 在 cordis 中是 `const enum`，运行时没有值，代码按序号 2 比较。
 - loader 不可用时全部状态字段回答 `null`；前端对 `null` 保持当前界面。
@@ -257,21 +257,10 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 - Shell 卡片输入与快捷键增强：`terminal-shortcuts.ts` 在文档捕获阶段拦截焦点位于 `[data-sidebar-terminal]` 内 `.xterm` 的按键事件，通过非冒泡 `copy` 事件探测 xterm 真实选区文本，借非冒泡 `mousedown` 与 `mouseup` 清除选区，以 `.xterm-helper-textarea` 的 `readOnly` 属性判定终端可写态，并由 `terminal-input-model.ts` 纯函数模型结合 `DomRenderer` 视口行（`.xterm-rows`）、光标（`.xterm-cursor`）与选区矩形（`.xterm-selection`）解析活动提示符边界、Unicode 列宽偏移与软/硬换行。Windows/Linux 下 `Ctrl+C` 有选区时复制并保留选区（按住未松键期间抑制重复事件防止误发中断、所选文本仅由点击或后续编辑清除）、无选区时放行 `^C` 中断，`Ctrl+Shift+C` 仅复制；`Ctrl+V` 与 `Ctrl+Shift+V` 在可写态（含按住产生的重复按键事件）每次按键均仅停止事件传播让浏览器原生 `paste` 直接交由 xterm 完成换行归一化与括号粘贴，若同轮宏任务未触发原生 `paste` 再降级读取 `navigator.clipboard.readText()` 派发合成 `paste`，粘贴完成后按 `planTerminalPasteCompletion` 计划派发空 `paste` 清除 readline 活动选区高亮并清空隐藏输入框残留；macOS 下 `Cmd+C`/`Cmd+V` 负责复制粘贴（`Cmd+V` 同样响应重复按键事件）并保持 `Ctrl+C` 中断。在可写非全屏命令行提示符编辑态下，支持选中当前命令文本后按 `Backspace`/`Delete` 直接删除以及键入字符或粘贴时先删选区再替换（命中历史输出或提示符前缀时仅清除选区），多行或折行命令按 `↑`/`↓` 先行内上下移动光标（保留粘性列号）并在首行/末行边界放行切换历史命令，退格到达提示符起点时阻断越界删除以防止粘贴英文或中文多字节文本后误删 `$ `，并以 `TerminalUndoStack` 配合差分序列（含换行文本走括号粘贴）提供 Windows/Linux `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`（macOS `Cmd+Z` / `Cmd+Shift+Z`）撤销重做，撤销/重做每次按键（含按住重复事件）推进一次，连续请求由 `TerminalUndoDispatcher` 基于上一请求的预期命令快照计算差分以适配终端回显滞后，新编辑、粘贴、点击、提交、中断或历史切换时清除预期；运行态与 TUI 下 `Ctrl+Z` 与方向键放行原生行为。只读或已退出终端允许复制并禁止写入，停用该行时注销全部监听与回退定时器。
 - Windows 终端 UTF-8 自动注入：`src/sidebar-file-tools/index.ts` 通过 `ctx.inject(['subprocess'], ...)` 与 `ctx.effect` 挂载 `installTerminalUtf8Bridge`，在 Windows 上包装宿主 `ctx.subprocess.spawnTerminal`；当传入环境与进程环境中 `LANG`、`LC_ALL`、`LC_CTYPE` 均未设置为有效非默认区域（或 `LANG` 为 `C`/`POSIX`）且调用方未显式声明 `LANG` 墓碑时，自动补全 `LANG=C.UTF-8`（按 Windows 环境变量名大小写无关匹配），使侧栏直接启动 Git Bash 或在默认终端内启动 `bash -i` 时启用 `readline` UTF-8 多字节退格编辑；行停用或卸载时通过引用相等校验还原宿主原实现。
 
-## 依赖复用
+## 本包构建、依赖与本地加载
 
-| 归属 | 放在 | 打包 |
-| --- | --- | --- |
-| 宿主提供 | `devDependencies` 与 `peerDependencies` | `tsdown.config.ts` 的 `neverBundle` 保持 external |
-| 插件自备 | `dependencies` | 列入 `alwaysBundle`，打进对应入口 |
-
-`@deepseek-ai/schemastery` 由宿主提供，保持 external。
-
-`yaml` 属于插件自备，打进宿主共享块，由 `dist/experience-optimization.mjs` 与 `dist/official-features.mjs` 共用。
-
-## 打包与发布
-
-- `files` 决定包内容：`dist`、`cordis.patch.yml`、`locale/*.json`、`rows`、`assets/*`、`icon.svg`、`README.md`。
-- `pnpm build` 开启 `tsdown --minify` 压缩全部宿主与浏览器脚本，并由 `scripts/prune-dist-types.ts` 仅保留 `exports` 可达类型声明；`pnpm dev` 保持未压缩输出。
-- 前端双语字典仅打包进 `dist/client.js` 向宿主注册一次，按需子分包通过宿主 `ctx.locale.bind(NS)` 读取译文。
-- `pnpm release` 依次运行 `pnpm full-check`、`pnpm version patch`、`node scripts/release-archive.ts`，然后 push 分支与 tag。
-- CI 收到 tag 后用 npm trusted publishing 发布。
+- 本包包含 8 个宿主入口（见顶部包结构表）与 28 个浏览器按需分包；构建通过虚拟模块别名插件将 `./client.sft-shared.js` 与 `./client.cm-core.js` 拆分为共享单例分包，避免多处重复打包编辑器与侧栏共享模块。
+- 前端双语字典仅打包进 `dist/client.js` 向宿主注册一次，按需子分包通过 `src/client/locale-ns.ts` 共享命名空间并调用 `ctx.locale.bind(NS)` 读取译文；字典键含 `compactionConfig.*`、`officialFeatures.*` 等前缀，路由失败回答结构化 `error` 错误码由界面映射展示。
+- `@deepseek-ai/schemastery` 及各 `@deepseek-ai/dsh-*` 由宿主提供并保持 external；`yaml` 属于插件自备依赖，打包进宿主共享块供 `dist/experience-optimization.mjs` 与 `dist/official-features.mjs` 共用。
+- 发布资产通过 `files` 声明：`dist`、`cordis.patch.yml`、`locale/*.json`、`rows`、`assets/*`、`icon.svg`、`README.md`。
+- 本地多行加载时，各插件行的 `id` 需与 `src/rows.ts` 的 `ROW_IDS` 保持一致；根行承载前端入口与聚合状态路由。

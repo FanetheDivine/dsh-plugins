@@ -17,9 +17,9 @@ Deliver an accepted feature via PR and clean up its worktree, or discard it in *
 
 Require explicit user acceptance before starting, and run inside `WORKTREE_PATH`:
 
-1. Satisfy `.specify/constitution.md` Principles II and IV and fix failures. Add an entry under `## Unreleased` in each affected `packages/<pkg>/CHANGELOG.md` when applicable, then commit.
+1. Satisfy `.specify/constitution.md` Principles II and IV and fix failures (verify affected scope via `pnpm affected -- --base origin/main` and run `pnpm --filter ...<pkg> full-check` or `pnpm full-check`). Add an entry under `# Changelog` in each affected `packages/<pkg>/CHANGELOG.md` when applicable, then commit.
 2. Run `node .specify/scripts/sync-baseline.ts --json`:
-   - `MERGED=true` or `LOCKFILE_CHANGED=true`: re-run `pnpm full-check`.
+   - `LOCKFILE_CHANGED=true` or root files changed with `MERGED=true`: re-run `pnpm full-check`; package-only `MERGED=true`: re-run affected packages' `full-check`.
    - Exit 3: resolve merge conflicts, commit, and rerun until exit 0.
    - Exit 1: report the error and stop.
 3. Run `pnpm format` and commit remaining changes, including any `pnpm-lock.yaml` update, using a Conventional Commit message.

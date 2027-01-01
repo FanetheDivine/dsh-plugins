@@ -15,7 +15,7 @@ Write strictly by appending a new phase to the end of `tasks.md`. Leave `spec.md
    - Stop and instruct the user to run `/speckit-worktree-create` when the segment fails to match `^[0-9]{3,}-`.
    - Stop and point to `/speckit-specify`, `/speckit-plan`, or `/speckit-tasks` when `FEATURE_DIR/spec.md`, `FEATURE_DIR/plan.md`, or `FEATURE_DIR/tasks.md` is missing.
 
-2. Read `spec.md`, `plan.md`, `tasks.md`, and `.specify/constitution.md` when filled. Focus on functional requirements, buildable success criteria, acceptance scenarios, edge cases, technical decisions, and named touch-points.
+2. Read `spec.md`, `plan.md`, `tasks.md`, `.specify/constitution.md`, and each affected package's `packages/<pkg>/AGENTS.md` when filled. Focus on functional requirements, `Affected Packages` (including downstream `workspace:*` dependents), buildable success criteria, acceptance scenarios, edge cases, technical decisions, and named touch-points.
 
 3. Inspect in-scope source files directly against every requirement, acceptance criterion, plan decision, existing task, and constitution principle. Verify actual code behavior regardless of existing `[X]` markers.
 

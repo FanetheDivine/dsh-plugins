@@ -20,7 +20,7 @@ Create or amend `.specify/constitution.md` exclusively. Collect any non-governan
    - **MINOR**: new principle, new section, or materially expanded guidance.
    - **PATCH**: clarifications, wording updates, or typo fixes.
 
-5. Draft the document keeping the template heading hierarchy, declarative testable principles with MUST or SHOULD rules and rationale, and an explicit Governance section.
+5. Draft the document keeping the template heading hierarchy, declarative testable principles with MUST or SHOULD rules and rationale, and an explicit Governance section. Keep `.specify/constitution.md` self-contained and limited to change-time governance: do not duplicate static facts from `docs/*.md`, do not add links to `../docs/`, and keep single-package rules in `packages/<pkg>/AGENTS.md`.
 
 6. Prepend a temporary HTML comment `Sync Impact Report` listing the version change, modified, added, or removed principles, and deferred TODOs. Remove this comment before committing.
 

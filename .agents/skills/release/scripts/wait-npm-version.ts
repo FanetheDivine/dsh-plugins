@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 // npm 版本轮询脚本：等待 npm registry 上最新版本号与目标版本一致，支持 NPM_BIN 测试桩覆盖。
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -205,6 +213,66 @@ function runNpm(
   };
 }
 
+/** 规范化脚本路径以安全判断是否作为主入口直接执行。 */
+function isMainEntry(metaUrl: string): boolean {
+  const invoked = process.argv[1];
+  if (!invoked) return false;
+  const norm = (target: string): string => {
+    let resolved: string;
+    try {
+      resolved = realpathSync.native(target);
+    } catch {
+      resolved = path.resolve(target);
+    }
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  return norm(invoked) === norm(fileURLToPath(metaUrl));
+}
+
+/** 解析轮询目标的包名与目标版本号，供 CLI 与单测共用。 */
+export function resolveWaitTarget(options: {
+  readonly rootDir: string;
+  readonly pkgSelector?: string;
+  readonly pkgName?: string;
+  readonly targetVersion?: string;
+}): { readonly pkgName: string; readonly targetVersion: string } {
+  let pkgName = options.pkgName?.trim() ?? '';
+  let targetVersion = options.targetVersion?.trim() ?? '';
+  const pkgSelector = options.pkgSelector?.trim() ?? '';
+
+  if (!pkgName || !targetVersion) {
+    const pkgDir = pkgSelector ? resolvePackageDir(options.rootDir, pkgSelector) : options.rootDir;
+    const pkgFile = path.join(pkgDir, 'package.json');
+    if (!existsSync(pkgFile)) {
+      throw new Error(`package.json not found: ${pkgFile}`);
+    }
+    let manifest: { name?: unknown; version?: unknown };
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(pkgFile, 'utf8'));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('expected JSON object');
+      }
+      manifest = parsed as { name?: unknown; version?: unknown };
+    } catch (err) {
+      const msg = String(err instanceof Error ? err.message : err);
+      throw new Error(`invalid package.json: ${msg}`);
+    }
+    if (!pkgName && typeof manifest.name === 'string') pkgName = manifest.name.trim();
+    if (!targetVersion && typeof manifest.version === 'string') {
+      targetVersion = manifest.version.trim();
+    }
+    if (!targetVersion && !pkgSelector) {
+      throw new Error(
+        'root package.json has no version; pass --pkg <dir-or-name> (or explicit --package and --version)',
+      );
+    }
+  }
+
+  if (!pkgName) throw new Error('package name is empty');
+  if (!targetVersion) throw new Error('target version is empty');
+  return { pkgName, targetVersion };
+}
+
 /** 运行 npm 版本轮询。 */
 async function main(): Promise<void> {
   const npmBin = process.env.NPM_BIN || 'npm';
@@ -258,30 +326,14 @@ async function main(): Promise<void> {
     }
   }
 
-  if (!pkgName || !targetVersion) {
-    const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-    const pkgDir = pkgSelector ? resolvePackageDir(rootDir, pkgSelector) : rootDir;
-    const pkgFile = path.join(pkgDir, 'package.json');
-    if (!existsSync(pkgFile)) die(`package.json not found: ${pkgFile}`);
-    let manifest: { name?: unknown; version?: unknown };
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(pkgFile, 'utf8'));
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('expected JSON object');
-      }
-      manifest = parsed as { name?: unknown; version?: unknown };
-    } catch (err) {
-      const msg = String(err instanceof Error ? err.message : err);
-      die(`invalid package.json: ${msg}`);
-    }
-    if (!pkgName && typeof manifest.name === 'string') pkgName = manifest.name.trim();
-    if (!targetVersion && typeof manifest.version === 'string') {
-      targetVersion = manifest.version.trim();
-    }
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+  try {
+    const resolved = resolveWaitTarget({ rootDir, pkgSelector, pkgName, targetVersion });
+    pkgName = resolved.pkgName;
+    targetVersion = resolved.targetVersion;
+  } catch (err) {
+    die(err instanceof Error ? err.message : String(err));
   }
-
-  if (!pkgName) die('package name is empty');
-  if (!targetVersion) die('target version is empty');
 
   process.stdout.write(
     `[wait-npm-version] waiting for ${pkgName}@${targetVersion} (interval=${interval}s, timeout=${timeout}s)\n`,
@@ -343,4 +395,6 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+if (isMainEntry(import.meta.url)) {
+  await main();
+}

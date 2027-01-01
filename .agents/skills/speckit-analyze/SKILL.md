@@ -13,14 +13,14 @@ Run a read-only consistency and quality check across `spec.md`, `plan.md`, `task
    - Stop and instruct the user to run `/speckit-worktree-create` when the segment fails to match `^[0-9]{3,}-`.
    - Stop and point to `/speckit-specify`, `/speckit-plan`, or `/speckit-tasks` when `FEATURE_DIR/spec.md`, `FEATURE_DIR/plan.md`, or `FEATURE_DIR/tasks.md` is missing.
 
-2. Read `spec.md`, `plan.md`, `tasks.md`, `.specify/constitution.md`, and `data-model.md` when present.
+2. Read `spec.md`, `plan.md`, `tasks.md`, `.specify/constitution.md`, each affected package's `packages/<pkg>/AGENTS.md`, and `data-model.md` when present.
 
 3. Collect up to 50 high-signal findings and summarize any overflow:
    - **Duplication**: near-duplicate requirements needing consolidation.
    - **Ambiguity**: unquantified adjectives or unresolved placeholders such as `TODO` or `???`.
    - **Underspecification**: requirements missing measurable outcomes, stories lacking acceptance criteria, or tasks referencing undefined components.
-   - **Constitution Alignment**: conflicts with any MUST principle or mandated gate. Mark every constitution conflict as **CRITICAL**.
-   - **Coverage Gaps**: requirements or buildable success criteria with zero tasks, unmapped tasks, and constrained `Entity.field` entries in `data-model.md` lacking an explicit resolving `data-model.md` plus `Entity.field` citation in at least one implementing task.
+   - **Constitution Alignment**: conflicts with any MUST principle, mandated gate, or affected package `AGENTS.md` constraint. Mark every constitution conflict as **CRITICAL**.
+   - **Coverage Gaps**: requirements, `Affected Packages` (including downstream `workspace:*` dependents), or buildable success criteria with zero tasks, missing required `full-check` / `real-device-test` / doc-sync tasks, unmapped tasks, and constrained `Entity.field` entries in `data-model.md` lacking an explicit resolving `data-model.md` plus `Entity.field` citation in at least one implementing task.
    - **Inconsistency**: terminology drift, entity mismatches across spec and plan, conflicting requirements or task order, and task-stated field constraints contradicting `data-model.md`.
 
 4. Assign severity:

@@ -1,21 +1,8 @@
 # 工作机制
 
-## 插件组成
-
-DSH 插件是一个 npm 包。宿主按约定的入口加载宿主部分，按 `package.json` 的 `dsh.client` 加载浏览器部分。
-
-| 文件 | 作用 |
-| --- | --- |
-| `package.json` | 包元数据、发布内容 `files`、展示资源与客户端声明 |
-| `cordis.patch.yml` | 插件行，`dsh plugin add` 时插入 |
-| `locale/*.json` | 插件页标题、描述与详情 |
-| `icon.svg` | 插件图标 |
-| `src/index.ts` | 唯一打包入口 |
-| `src/client/index.ts` | 浏览器入口 |
-
 ## 入口契约
 
-宿主 loader 识别 `src/index.ts` 导出的四个符号。
+宿主 loader 识别 `src/index.ts` 导出的四个符号：
 
 | 导出 | 含义 |
 | --- | --- |
@@ -140,11 +127,9 @@ DSH 插件是一个 npm 包。宿主按约定的入口加载宿主部分，按 `
 
 ## 工具契约
 
-- 十四个工具的名称、参数、说明、错误与返回 MUST 与 `tests/contract.test.ts` 保持一致。
-- 配置开关 MUST 与工具名一一对应；新增工具时 MUST 同时增加同名开关、文档与测试。
-- 唯一例外是 `session_model`：默认模型配置已占用同名键，开关使用 `session_switch_model`。
-- 修改工具契约 MUST 在 spec 中说明兼容性影响。
-- 移除或重命名工具 MUST 先获得用户确认。
+- 十四个工具的名称、参数、说明、错误与返回由 `tests/contract.test.ts` 锁定。
+- 配置开关与工具名一一对应；唯一例外是 `session_model`，因默认模型配置已占用同名键，对应开关为 `session_switch_model`。
+- 模型面向的工具契约文案保持英文，不经前端 locale 翻译。
 
 模型依赖固定的工具名与参数形成调用习惯，契约变化会影响既有会话与外部说明。
 
@@ -158,9 +143,8 @@ DSH 插件是一个 npm 包。宿主按约定的入口加载宿主部分，按 `
 | `dsh.client.inject` | 先加载的客户端包：locale、plugin-manager、renderer、settings |
 | `exports["./client"]` | 浏览器产物 `dist/client.js` |
 
-- 所有界面文案来自 `src/client/locales.ts`；中文字典是键集事实源，英文字典必须同键，组件只通过 `t(key)` 读取。
-- 元数据资源 `locale/*.json` 供宿主在插件未激活时读取标题与描述；两处的完整规范见 [i18n.md](./i18n.md)。
-- `plugins.row.config` 槽位的键是 `<包名>#<行 id>`，当前两者相同。
+- 所有界面文案来自 `src/client/locales.ts`：每个工具对应 `config.<tool>.label` 与 `config.<tool>.description`，每个分组对应 `config.group.<分组键>`（与 `src/constants.ts` 的 `TOOL_GROUPS` 保持一致）；中文字典是键集事实源，英文字典同键，组件仅通过 `t(key)` 读取。
+- `plugins.row.config` 槽位的键是 `dsh-plugin-meta-tools#dsh-plugin-meta-tools`。
 - 表单由 `SettingsFormModel` 暂存十四个开关、三个默认模型字段与一个默认预设字段，`SettingsForm` 与 `Switch` 渲染，只在保存时写一次。
 - 默认模型复用官方 `ModelSelect` 与 `ModelCatalogDirectory`；`ModelDefaults` 把目录、表单草稿与连接事件投影到同一个快照存储。
 - 默认预设由 `PresetDefaults` 读取 `ctx.remote.agentPresets`，`PresetSelect` 用官方 `Menu` 渲染触发器与浮窗；首项“跟随宿主默认”写回空值。
@@ -171,20 +155,9 @@ DSH 插件是一个 npm 包。宿主按约定的入口加载宿主部分，按 `
 - 功能名称同时作为开关的无障碍名称。
 - 控件使用 `--dsw-*` 主题令牌，随明暗主题与语言切换。
 
-## 依赖复用
-
-宿主提供 cordis、dsh-tools 与 schemastery 等实例，插件运行时使用宿主的同一份实例。依赖分为两类，新增依赖时在 plan 中声明归属：
-
-| 归属 | 放在 | 打包 |
-| --- | --- | --- |
-| 宿主提供 | `devDependencies` | 由 `tsdown.config.ts` 的 `neverBundle` 保持 external |
-| 插件自备 | `dependencies` | 列入 `tsdown.config.ts` 的 `alwaysBundle`，打进 `dist`，由 `tests/package-pack.test.ts` 回归发布内容 |
-
-宿主依赖的版本规则见[宪章](../../../.specify/constitution.md)原则 I。
-
-## 打包
+## 打包与类型声明
 
 - 宿主入口打包为 `dist/index.mjs`，`@deepseek-ai/*` 与 `schemastery` 保持 external，由宿主提供实例。
-- 浏览器入口打包为 `dist/client.js`，包成 `window.__ModuleLoader__.load({ id, factory })` 闭包工厂。
-- `files` 只发布 `dist`、`cordis.patch.yml`、`locale/*.json`、`icon.svg` 与 `README.md`。
-- 宿主经 `exports['./locale/*.json']` 读取标题与描述，插件停用时照常读取。
+- 浏览器入口打包为 `dist/client.js`，采用宿主闭包工厂格式。
+- 本包额外执行 `pnpm build:types` 生成 `dist/` 与 `dist/client/` 类型声明供下游插件引用。
+- `files` 发布 `dist`、`cordis.patch.yml`、`locale/*.json`、`icon.svg` 与 `README.md`。

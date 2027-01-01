@@ -4,7 +4,6 @@ DSH 插件 `dsh-plugin-better-mcp`：可视化管理 MCP 服务器与 OAuth 鉴�
 
 # 文档索引
 
-- [README.md](./README.md)：面向用户的插件简介与面板截图。
 - [configuration.md](./docs/configuration.md)：YAML 配置参考。
 - [how-it-works.md](./docs/how-it-works.md)：插件构造、OAuth 流程与工作区代理机制。
 - [known-risks.md](./docs/known-risks.md)：已知风险与宿主限制。

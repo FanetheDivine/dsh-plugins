@@ -2734,7 +2734,7 @@ try {
     const panel = await openConfig();
     await setSearch(panel, false);
     assert.deepEqual(await stressSyncs(3), otherSyncs);
-    // 宿主按会话工作目录匹配 pattern；此断言失败表示宿主行为已变化，按 docs/development.md 核对。
+    // 宿主按会话工作目录匹配 pattern；此断言失败表示宿主行为已变化，按 packages/practical-tool-bundle/docs/known-risks.md 核对。
     assert.equal(await globExternal('search off'), 'No files found', '关闭后未恢复宿主 glob');
 
     await setSearch(await openConfig(), true);

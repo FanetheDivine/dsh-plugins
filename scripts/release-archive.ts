@@ -27,14 +27,19 @@ export interface ArchivePlan {
   files: ArchiveFile[];
 }
 
-/** 计算归档计划：有条目时产出归档文件与重置后的 CHANGELOG.md，无条目时返回空文件列表。 */
+/** 计算归档计划：有条目时产出归档文件与重置后的 CHANGELOG.md，剥离可选的 ## Unreleased 副标题；无条目时返回空正文。 */
 export function planArchive(changelog: string, version: string, date: string): ArchivePlan {
   const lines = changelog.split(/\r?\n/);
   const firstHeading = lines.findIndex((line) => /^#+\s/.test(line.trim()));
-  const body = lines
-    .slice(firstHeading + 1)
-    .join('\n')
-    .trim();
+  let rest = lines.slice(firstHeading + 1);
+  // 跳过开头的空行与可选的 `## Unreleased` / `## [Unreleased]` 副标题，避免归档文件重复标题或把空副标题当正文。
+  let start = 0;
+  while (start < rest.length && rest[start]?.trim() === '') start += 1;
+  if (start < rest.length && /^##\s+\[?Unreleased\]?\s*$/i.test(rest[start]?.trim() ?? '')) {
+    start += 1;
+  }
+  rest = rest.slice(start);
+  const body = rest.join('\n').trim();
   const files: ArchiveFile[] = [];
   if (body) {
     files.push({

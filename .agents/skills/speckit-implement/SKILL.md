@@ -13,7 +13,7 @@ Execute all tasks in `specs/<NNN>-<name>/tasks.md` phase by phase.
    - Stop and instruct the user to run `/speckit-worktree-create` when the segment fails to match `^[0-9]{3,}-`.
    - Stop and point to `/speckit-specify`, `/speckit-plan`, or `/speckit-tasks` when `FEATURE_DIR/spec.md`, `FEATURE_DIR/plan.md`, or `FEATURE_DIR/tasks.md` is missing.
 
-2. Read `tasks.md`, `spec.md`, `plan.md`, `.specify/constitution.md`, and any existing `research.md`, `references/`, `data-model.md`, `contracts/`, and `quickstart.md` under `FEATURE_DIR`.
+2. Read `tasks.md`, `spec.md`, `plan.md`, `.specify/constitution.md`, each affected package's `packages/<pkg>/AGENTS.md`, and any existing `research.md`, `references/`, `data-model.md`, `contracts/`, and `quickstart.md` under `FEATURE_DIR`.
 
 3. Execute `tasks.md` phase by phase:
    - Follow phase order and task dependencies; tasks marked `[P]` touching different files may run in parallel.
@@ -23,6 +23,6 @@ Execute all tasks in `specs/<NNN>-<name>/tasks.md` phase by phase.
    - Commit each completed phase with its deliverables and `[X]` markers per `AGENTS.md` commit rules before starting the next phase.
    - Inspect staged files and `.gitignore` before committing; keep `.env*` environment files, private keys, API keys, tokens, and other secrets excluded and out of git commits.
 
-4. Verify all tasks are complete, tests pass, and the implementation matches `spec.md` and `plan.md`.
+4. Verify all tasks are complete, affected checks pass (`pnpm --filter ...<pkg> full-check` or `pnpm full-check` for root changes; run isolated `real-device-test` with `--pkg <pkg>` and keep GUI running when required by Constitution Principle II), and the implementation matches `spec.md` and `plan.md`.
 
 5. Report the implementation summary and pause for user acceptance before running `/speckit-worktree-finish`.

@@ -18,11 +18,13 @@ Generate `specs/<NNN>-<name>/tasks.md` organized by phase and user story from th
 3. Write `FEATURE_DIR/tasks.md` following the template:
    - Order phases as Setup, Foundational prerequisites, one independently testable phase per User Story in priority order, and final Polish.
    - Include story dependencies, parallel execution notes, and MVP scope.
-   - Format every task line as `- [ ] T001 [P?] [USn?] Description with exact file path`.
+   - Format every task line as `- [ ] T001 [P?] [USn?] Description with exact file path` using monorepo paths (`packages/<pkg>/...` or root paths).
+   - Tag verification tasks with `[Unit: Function I/O]` or `[Real-Device: DSH]` when applicable.
    - Assign sequential IDs starting at `T001`.
    - Add `[P]` only when tasks touch different files and have all prerequisites satisfied.
    - Add `[USn]` strictly on tasks inside User Story phases.
    - Place test tasks before their corresponding implementation tasks in accordance with `.specify/constitution.md` Principle II.
+   - Include affected package `full-check` (including downstream dependents via `pnpm --filter ...<pkg> full-check` or `pnpm full-check` for root changes) and isolated `real-device-test` (`--pkg <pkg>`) tasks in the final phase when applicable.
    - Cite `data-model.md` and each exact `Entity.field` in at least one implementing task whenever `data-model.md` defines constrained fields. State additional task-specific narrowing only when it extends the canonical rule consistently.
    - Verify every task has an exact file path and every constrained-field citation resolves.
 

@@ -75,24 +75,30 @@ describe('spec-number-lib 纯逻辑', () => {
 });
 
 describe('release-archive planArchive 纯逻辑', () => {
-  it('存在条目时生成归档文件与重置后的 CHANGELOG.md', () => {
-    const input = '# Changelog\n\n## Unreleased\n\n- 新增脚本迁移\n- 升级 TS 7\n';
-    const plan = planArchive(input, '0.0.6', '2026-12-28');
-    expect(plan.body).toContain('- 新增脚本迁移');
+  it('存在条目时生成归档文件与重置后的 CHANGELOG.md，并剥离可选的 ## Unreleased 副标题', () => {
+    const withUnreleased = '# Changelog\n\n## Unreleased\n\n- 新增脚本迁移\n- 升级 TS 7\n';
+    const plan = planArchive(withUnreleased, '0.0.6', '2026-12-28');
+    expect(plan.body).toBe('- 新增脚本迁移\n- 升级 TS 7');
     expect(plan.files).toEqual([
       {
         rel: 'changelogs/CHANGE.0.0.6.md',
-        content:
-          '# Changelog\n\n## [0.0.6] - 2026-12-28\n\n## Unreleased\n\n- 新增脚本迁移\n- 升级 TS 7\n',
+        content: '# Changelog\n\n## [0.0.6] - 2026-12-28\n\n- 新增脚本迁移\n- 升级 TS 7\n',
       },
       {
         rel: 'CHANGELOG.md',
         content: '# Changelog\n',
       },
     ]);
+
+    const directEntries = '# Changelog\n\n- 直接写在顶层下的条目\n';
+    const directPlan = planArchive(directEntries, '0.0.6', '2026-12-28');
+    expect(directPlan.body).toBe('- 直接写在顶层下的条目');
+    expect(directPlan.files[0]?.content).toBe(
+      '# Changelog\n\n## [0.0.6] - 2026-12-28\n\n- 直接写在顶层下的条目\n',
+    );
   });
 
-  it('模板原文与含 CRLF 空白时返回空计划；非模板无条目时仅重置 CHANGELOG.md；无标题时把全文作正文', () => {
+  it('模板原文与含 CRLF 空白时返回空计划；仅含空 ## Unreleased 或其他无条目文本时仅重置 CHANGELOG.md；无标题时把全文作正文', () => {
     expect(planArchive('# Changelog\n', '0.0.6', '2026-12-28')).toEqual({ body: '', files: [] });
 
     const crlfEmpty = planArchive('# Changelog\r\n\r\n   \r\n', '0.0.6', '2026-12-28');
@@ -111,8 +117,12 @@ describe('release-archive planArchive 纯逻辑', () => {
     expect(noHeading.body).toBe('- 条目 A\n- 条目 B');
     expect(noHeading.files).toHaveLength(2);
 
-    const extraHeading = planArchive('# Changelog\r\n\r\n## Unreleased\r\n', '0.0.6', '2026-12-28');
-    expect(extraHeading.body).toBe('## Unreleased');
-    expect(extraHeading.files).toHaveLength(2);
+    const emptyUnreleased = planArchive(
+      '# Changelog\r\n\r\n## Unreleased\r\n',
+      '0.0.6',
+      '2026-12-28',
+    );
+    expect(emptyUnreleased.body).toBe('');
+    expect(emptyUnreleased.files).toEqual([{ rel: 'CHANGELOG.md', content: '# Changelog\n' }]);
   });
 });
