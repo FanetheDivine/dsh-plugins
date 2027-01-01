@@ -61,8 +61,8 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 **Purpose**: 运行根级质量门禁与受影响包完整检查，确认零回归并保留最终隔离 GUI 供用户审查。
 
-- [ ] T010 运行 `pnpm check:root` 及三个受影响包的 `full-check`，确认类型检查、Biome Lint、单测与产物检查全通 in package.json and tsconfig.scripts.json
-- [ ] T011 按 `specs/003-rdt-cases/quickstart.md` 核对三个受影响包的隔离真机结果与运行中的隔离 GUI 状态，整理最终验收信息 in specs/003-rdt-cases/quickstart.md
+- [X] T010 运行 `pnpm check:root` 及三个受影响包的 `full-check`，确认类型检查、Biome Lint、单测与产物检查全通 in package.json and tsconfig.scripts.json
+- [X] T011 按 `specs/003-rdt-cases/quickstart.md` 核对三个受影响包的隔离真机结果与运行中的隔离 GUI 状态，整理最终验收信息 in specs/003-rdt-cases/quickstart.md
 
 ---
 
