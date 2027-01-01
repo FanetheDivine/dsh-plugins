@@ -26,13 +26,13 @@ Check every applicable principle in `.specify/constitution.md` (I–VIII) and ea
 
 | Gate | Status | Notes |
 | --- | --- | --- |
-| Principle I (依赖与构建归属) | PASS / N/A | |
-| Principle II (测试与验收) | PASS / N/A | |
-| Principle III (代码质量与契约) | PASS / N/A | |
-| Principle IV (文档同步与归属) | PASS / N/A | |
-| Principle V (公开引用与安全) | PASS / N/A | |
-| Principle VI (工具与脚本约定) | PASS / N/A | |
-| Principle VII (依赖变更同步) | PASS / N/A | |
+| Principle I (宿主依赖版本) | PASS / N/A | |
+| Principle II (测试原则) | PASS / N/A | |
+| Principle III (文档结构与规范) | PASS / N/A | |
+| Principle IV (质量门禁) | PASS / N/A | |
+| Principle V (公开引用与敏感信息) | PASS / N/A | |
+| Principle VI (前端 UI 与国际化) | PASS / N/A | |
+| Principle VII (脚本规范与输出克制) | PASS / N/A | |
 | Principle VIII (工具变更性能与引用稳定) | PASS / N/A | |
 | Package `AGENTS.md` Constraints | PASS / N/A | |
 

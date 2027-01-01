@@ -19,6 +19,7 @@
 | Node 直接请求 `/api/dsh-practical-tools/*` 返回 401 | 路由位于宿主 `/api` 认证围栏内 | 在已登录页面内用同源 `fetch` 访问 |
 | 清理路由返回 503 | Workspace registry 尚未就绪 | 等待 GUI 完成加载后再执行 B2 |
 | 清理路由删除范围超出预期 | 清理会归档未置顶会话并永久删除已归档日志 | 仅在隔离 profile 中执行 |
+| `restart/info` 缺少 `runtime` | 宿主版本早于运行形态字段 | 按 `web` 处理，或先升级本地宿主 |
 
 ## 浏览器选择器与样式
 

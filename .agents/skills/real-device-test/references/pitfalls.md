@@ -52,7 +52,10 @@
 | 发送按钮 | `getByRole('button', { name: '发送消息' })` 或英文 `Send message` |
 | 本轮折叠行 | 文本匹配 `已完成` 或英文 `Completed` |
 | 工具分组 | `getByRole('button', { name: '已调用工具' })` 或英文 `Called tools` |
-| 插件启用开关 | 卡片 `[data-plugin-package="<包名>"]` 内的 `getByRole('switch')`，状态读 `aria-checked` |
+| 插件卡片与启用开关 | 卡片 `[data-plugin-package="<包名>"]` 内的 `getByRole('switch')`，状态读 `aria-checked` |
+| 包详情入口 | `getByRole('button', { name: '查看 <显示名>' })` |
+| 行配置入口 | `getByRole('button', { name: '配置 <行标题>' })`，行标题取元数据标题，缺失时为行 id |
+| 行配置页 | `[data-plugin-config]` |
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |

@@ -107,9 +107,9 @@ description: "Task list for 006 unify docs, constitution, speckit and skills"
 
 **Purpose**: 固化全仓文档结构自动化门禁，运行全仓 `pnpm full-check`，并分批派发 subagent（每批最多 2 个）重新检查全部四项标准，修复复检发现的任何遗漏。
 
-- [ ] T027 [US2] 升级 `tests/package-agents-docs.test.ts`：覆盖全仓 45+ 份静态 Markdown 与 `.specify/constitution.md` 的相对链接解析（0 死链）、严格单向层级（0 反向引用、0 循环引用）、宪章零 `docs/` 链接与零单包路径、6 包 `rdt/cases.md` 与文档索引 100% 覆盖、0 旧独立仓库 URL、0 过期版本号（`0.4.0-rc.1`、`0.2.2-rc.5`）与 0 Windows 盘符路径
-- [ ] T028 运行 `pnpm check:root` 与全仓 `pnpm full-check`，确认全部检查、类型检查、单测、构建与 `test:dist` 退出码均为 0
-- [ ] T029 分批派发 subagent（每批最多 2 个）按用户四项标准重新全面审查修改后的仓库，修复复检报告中的全部问题并再次验证 `pnpm full-check` 退出码为 0
+- [X] T027 [US2] 升级 `tests/package-agents-docs.test.ts`：覆盖全仓 45+ 份静态 Markdown 与 `.specify/constitution.md` 的相对链接解析（0 死链）、严格单向层级（0 反向引用、0 循环引用）、宪章零 `docs/` 链接与零单包路径、6 包 `rdt/cases.md` 与文档索引 100% 覆盖、0 旧独立仓库 URL、0 过期版本号（`0.4.0-rc.1`、`0.2.2-rc.5`）与 0 Windows 盘符路径
+- [X] T028 运行 `pnpm check:root` 与全仓 `pnpm full-check`，确认全部检查、类型检查、单测、构建与 `test:dist` 退出码均为 0
+- [X] T029 分批派发 subagent（每批最多 2 个）按用户四项标准重新全面审查修改后的仓库，修复复检报告中的全部问题并再次验证 `pnpm full-check` 退出码为 0
 
 ---
 

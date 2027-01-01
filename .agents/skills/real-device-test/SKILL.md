@@ -5,7 +5,7 @@ description: 在真实 DSH 宿主上端到端测试 monorepo 中指定插件包�
 
 # real-device-test
 
-测试分层与四重隔离硬约束见 [testing.md](../../../docs/testing.md)。本 skill 统一提供隔离环境搭建、GUI 启停、插件安装与会话操作基础能力；各包在 `packages/<pkg>/rdt/` 独立维护环境定制与具体测试操作，并通过每轮独立的状态文件 `<RDT_RUN_ROOT>/rdt-state.json` 串联各阶段脚本与并发执行。
+测试分层见 [testing.md](../../../docs/testing.md)，四重隔离硬约束见 `.specify/constitution.md` 原则 II。本 skill 统一提供隔离环境搭建、GUI 启停、插件安装与会话操作基础能力；各包在 `packages/<pkg>/rdt/` 独立维护环境定制与具体测试操作，并通过每轮独立的状态文件 `<RDT_RUN_ROOT>/rdt-state.json` 串联各阶段脚本与并发执行。
 
 ## 基础脚本与包专属脚本分工
 

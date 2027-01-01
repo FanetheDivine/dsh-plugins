@@ -47,8 +47,10 @@
 | 插件状态 | `entry.fiber.state`：`2` 为已激活，`3` 为 `apply` 抛错 |
 | 落盘事件 | `agent.session.snapshotEvents()`，按 `type` 过滤 |
 | 工具结果 | `tool/result` 事件的 `data.message` |
+| 工具报错 | `data.message.isError === true` 或 `data.error` 存在 |
 | 模型请求 | `adapter.calls` 或 profile 目录的 `requests.jsonl` |
 | 请求携带的工具 | 请求的 `tools` 字段 |
+| 同源路由 | `app.get('webServer').getOrigin()` 加 `connection.authenticatedUrl()` 换取的会话 cookie |
 
 ## 报告结构
 
