@@ -172,8 +172,13 @@ function scheduleFileResourceOpen(
   openOriginal: () => void,
 ): void {
   void (async () => {
-    const input = target.path.trim() === '' ? '.' : target.path;
-    const resolved = await resolvePath(target.sessionId, input);
+    let resolved: ResolvedPath | undefined;
+    try {
+      const input = target.path.trim() === '' ? '.' : target.path;
+      resolved = await resolvePath(target.sessionId, input);
+    } catch {
+      resolved = undefined;
+    }
     if (resolved !== undefined && resolved.kind === 'directory') {
       openResolvedDirectory(sidebarRight, target.sessionId, resolved, options);
       return;
@@ -241,9 +246,10 @@ function patchSidebarMethod(
  * 非文件资源地址同步交给宿主原方法，本地文件资源地址异步判定目录类型后改道或原样打开。
  */
 export function installDirectoryResourceRedirect(
-  sidebarRight: DirResourceSidebarRight,
+  sidebarRight: DirResourceSidebarRight | undefined,
   deps: DirectoryResourceRedirectDeps = {},
 ): () => void {
+  if (typeof sidebarRight !== 'object' || sidebarRight === null) return () => undefined;
   const resolvePath = deps.resolvePath ?? defaultResolvePath;
   const restores: Array<() => void> = [];
 
@@ -255,7 +261,7 @@ export function installDirectoryResourceRedirect(
       options?: DirResourceOpenOptions,
     ): void {
       const target = parseLocalFileResourceTarget(address, readMountedSessionId(sidebarRight));
-      if (target === undefined) {
+      if (target === undefined || target.remote) {
         original.call(sidebarRight, address, options);
         return;
       }
@@ -276,7 +282,7 @@ export function installDirectoryResourceRedirect(
       options?: DirResourceOpenOptions,
     ): void {
       const target = parseLocalFileResourceTarget(address, sessionId);
-      if (target === undefined) {
+      if (target === undefined || target.remote) {
         original.call(sidebarRight, sessionId, address, options);
         return;
       }

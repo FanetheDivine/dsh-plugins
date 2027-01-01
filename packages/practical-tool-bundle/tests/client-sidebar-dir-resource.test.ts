@@ -235,3 +235,154 @@ describe('目录打开计划与侧栏重定向', () => {
     dispose();
   });
 });
+
+describe('文件与非目录目标回退与卸载还原', () => {
+  it('非文件资源地址同步交给宿主原方法且不触发目录解析', () => {
+    const fake = makeFakeSidebar({ mountedSessionId: 's1' });
+    const resolvePath = fixedResolver({
+      absolutePath: 'D:/Repo/docs',
+      kind: 'directory',
+      workspaceRoot: 'D:/repo',
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+    const options = { revealIfOpened: true };
+
+    fake.sidebar.openResource?.('https://example.com/docs', options);
+
+    expect(fake.openResource).toHaveBeenCalledWith('https://example.com/docs', options);
+    expect(resolvePath).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it('解析为文件时异步交回宿主原方法并保留原参数', async () => {
+    const fake = makeFakeSidebar({ mountedSessionId: 's1' });
+    const resolvePath = fixedResolver({
+      absolutePath: 'D:/Repo/README.md',
+      kind: 'file',
+      workspaceRoot: 'D:/repo',
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+    const options = { params: { line: 12 }, revealIfOpened: true };
+    const address = 'dsh-resource://file/session/s1/D:/Repo/README.md';
+
+    fake.sidebar.openResource?.(address, options);
+    await flushMicrotasks();
+
+    expect(resolvePath).toHaveBeenCalledWith('s1', 'D:/Repo/README.md');
+    expect(fake.openResource).toHaveBeenCalledWith(address, options);
+    expect(fake.openTabIn).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it('路径解析抛错时回退宿主原方法且不产生未处理异常', async () => {
+    const fake = makeFakeSidebar();
+    const resolvePath = vi.fn(async (): Promise<ResolvedPath | undefined> => {
+      throw new Error('resolve failed');
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+    const address = 'dsh-resource://file/absolute/D:/Repo/README.md';
+    const options = { paneId: 'pane-1' };
+
+    fake.sidebar.openResourceIn?.('s1', address, options);
+    await flushMicrotasks();
+
+    expect(fake.openResourceIn).toHaveBeenCalledWith('s1', address, options);
+    expect(fake.openTabIn).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it('远程 host 地址跳过目录解析并同步交给宿主原方法', () => {
+    const fake = makeFakeSidebar({ mountedSessionId: 's1' });
+    const resolvePath = fixedResolver({
+      absolutePath: 'D:/Repo/docs',
+      kind: 'directory',
+      workspaceRoot: 'D:/repo',
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+    const address = 'dsh-resource://file/session/s1/D:/Repo/docs?host=remote-1';
+
+    fake.sidebar.openResource?.(address);
+
+    expect(fake.openResource).toHaveBeenCalledWith(address, undefined);
+    expect(resolvePath).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it('宿主原方法异步抛错不产生未处理异常', async () => {
+    const fake = makeFakeSidebar({ mountedSessionId: 's1' });
+    const resolvePath = fixedResolver({
+      absolutePath: 'D:/Repo/README.md',
+      kind: 'file',
+      workspaceRoot: 'D:/repo',
+    });
+    fake.openResource.mockImplementation(() => {
+      throw new Error('host failed');
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+
+    fake.sidebar.openResource?.('dsh-resource://file/session/s1/D:/Repo/README.md');
+    await flushMicrotasks();
+
+    expect(fake.openResource).toHaveBeenCalledTimes(1);
+    dispose();
+  });
+
+  it('absolute 地址使用当前挂载会话作为回退会话', async () => {
+    const fake = makeFakeSidebar({ mountedSessionId: 'mounted-1' });
+    const resolvePath = fixedResolver({
+      absolutePath: 'D:/Repo/docs',
+      kind: 'directory',
+      workspaceRoot: 'D:/repo',
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+
+    fake.sidebar.openResource?.('dsh-resource://file/absolute/D:/Repo/docs');
+    await flushMicrotasks();
+
+    expect(resolvePath).toHaveBeenCalledWith('mounted-1', 'D:/Repo/docs');
+    expect(fake.openTabIn).toHaveBeenCalledWith('mounted-1', 'dsh-sft-dir-browser', {
+      params: { dir: 'D:/Repo/docs' },
+    });
+    dispose();
+  });
+
+  it('无 sidebarRight 或缺少待包装方法时安全返回，卸载后恢复原方法并直通', async () => {
+    expect(installDirectoryResourceRedirect(undefined)).toBeTypeOf('function');
+    const noMethodsDispose = installDirectoryResourceRedirect({});
+    expect(() => noMethodsDispose()).not.toThrow();
+
+    const fake = makeFakeSidebar({ mountedSessionId: 's1' });
+    const originalOpenResource = fake.sidebar.openResource;
+    const resolvePath = fixedResolver({
+      absolutePath: 'D:/Repo/docs',
+      kind: 'directory',
+      workspaceRoot: 'D:/repo',
+    });
+    const dispose = installDirectoryResourceRedirect(fake.sidebar, { resolvePath });
+    expect(fake.sidebar.openResource).not.toBe(originalOpenResource);
+
+    dispose();
+    dispose();
+    expect(fake.sidebar.openResource).toBe(originalOpenResource);
+
+    fake.sidebar.openResource?.('dsh-resource://file/session/s1/D:/Repo/docs');
+    await flushMicrotasks();
+    expect(fake.openResource).toHaveBeenCalledTimes(1);
+    expect(resolvePath).not.toHaveBeenCalled();
+  });
+
+  it('原型上的宿主方法包装后卸载删除自有属性', () => {
+    const originalOpenResource = vi.fn();
+    const prototype = { openResource: originalOpenResource };
+    const sidebar = Object.assign(Object.create(prototype), {
+      mounted: { getSnapshot: () => 's1' },
+    }) as DirResourceSidebarRight;
+    const dispose = installDirectoryResourceRedirect(sidebar, {
+      resolvePath: fixedResolver(undefined),
+    });
+    expect(Object.hasOwn(sidebar, 'openResource')).toBe(true);
+    dispose();
+    expect(Object.hasOwn(sidebar, 'openResource')).toBe(false);
+    expect(sidebar.openResource).toBe(originalOpenResource);
+  });
+});

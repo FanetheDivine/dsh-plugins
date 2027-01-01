@@ -50,11 +50,11 @@ description: "Task list for sidebar directory file-resource redirect"
 
 ### Tests for User Story 2
 
-- [ ] T006 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-sidebar-dir-resource.test.ts` 先写回退测试，覆盖非文件资源同步直通、`ResolvedPath.kind === 'file'` 原参数委托、解析失败与异常回退、`FileResourceTarget.remote === true` 跳过、无原方法时不安装与卸载还原原方法，运行确认失败
+- [X] T006 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-sidebar-dir-resource.test.ts` 先写回退测试，覆盖非文件资源同步直通、`ResolvedPath.kind === 'file'` 原参数委托、解析失败与异常回退、`FileResourceTarget.remote === true` 跳过、无原方法时不安装与卸载还原原方法，运行确认失败
 
 ### Implementation for User Story 2
 
-- [ ] T007 `[US2]` 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/dir-resource-open.ts` 补齐远程跳过、解析异常捕获、非目录原参数委托与幂等卸载还原，运行 T006 测试通过
+- [X] T007 `[US2]` 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/dir-resource-open.ts` 补齐远程跳过、解析异常捕获、非目录原参数委托与幂等卸载还原，运行 T006 测试通过
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`、`pnpm format` 并提交 Phase 3，勾选 `[X]`。
 
