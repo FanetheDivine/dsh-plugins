@@ -23,7 +23,7 @@ description: "Task list for simplifying speckit-worktree-finish SKILL.md"
 
 ### Implementation for User Story 1
 
-- [ ] T001 [US1] 精简 `.agents/skills/speckit-worktree-finish/SKILL.md`：移除未使用的 `FEATURE_DIR` 变量与 Cleanup 中重复的 `MAIN_WORKTREE` 解释，将 `wait-pr-checks.ts` 与 `wait-pr-merge.ts` 的令牌处理合并为共享表格，将 `CHANGELOG.md` 对齐为受影响包的 `packages/<pkg>/CHANGELOG.md`，并保持全部 6 个 `node .specify/scripts/<name>.ts` 调用、退出码分支与安全禁令完整
+- [X] T001 [US1] 精简 `.agents/skills/speckit-worktree-finish/SKILL.md`：移除未使用的 `FEATURE_DIR` 变量与 Cleanup 中重复的 `MAIN_WORKTREE` 解释，将 `wait-pr-checks.ts` 与 `wait-pr-merge.ts` 的令牌处理合并为共享表格，将 `CHANGELOG.md` 对齐为受影响包的 `packages/<pkg>/CHANGELOG.md`，并保持全部 6 个 `node .specify/scripts/<name>.ts` 调用、退出码分支与安全禁令完整
 
 **Checkpoint**: `.agents/skills/speckit-worktree-finish/SKILL.md` 精简完成并满足全部功能需求。
 
