@@ -64,7 +64,7 @@ describe('experience-optimization', () => {
     expect(Config).toBeDefined();
   });
 
-  it('resolveExperienceOptimizationConfig 默认开启全部 8 项并解包 Volatile 与非法值', () => {
+  it('resolveExperienceOptimizationConfig 默认开启全部 9 项并解包 Volatile 与非法值', () => {
     expect(resolveExperienceOptimizationConfig(undefined)).toEqual({
       sidebarFileTools: true,
       keepTerminalMounted: true,
@@ -73,6 +73,7 @@ describe('experience-optimization', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: true,
       continueSession: true,
     });
     expect(resolveExperienceOptimizationConfig('not-an-object')).toEqual({
@@ -83,6 +84,7 @@ describe('experience-optimization', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: true,
       continueSession: true,
     });
     expect(
@@ -98,6 +100,7 @@ describe('experience-optimization', () => {
         },
         extendTurnFork: makeVolatile(false),
         classicMarkdown: makeVolatile(false),
+        rightbarOverlay: makeVolatile(false),
         continueSession: makeVolatile(false),
       }),
     ).toEqual({
@@ -108,8 +111,15 @@ describe('experience-optimization', () => {
       reasoningReset: true,
       extendTurnFork: false,
       classicMarkdown: false,
+      rightbarOverlay: false,
       continueSession: false,
     });
+    expect(
+      resolveExperienceOptimizationConfig({ rightbarOverlay: 'invalid' }).rightbarOverlay,
+    ).toBe(true);
+    expect(
+      resolveExperienceOptimizationConfig({ continueSession: 'invalid' }).continueSession,
+    ).toBe(true);
   });
 
   it('按开关装配后端子插件并声明各自所需服务注入', async () => {

@@ -75,6 +75,7 @@ export type RowName =
   | 'reasoningReset'
   | 'extendTurnFork'
   | 'classicMarkdown'
+  | 'rightbarOverlay'
   | 'continueSession'
   | 'restart'
   | 'sweeper';

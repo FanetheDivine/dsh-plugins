@@ -1,6 +1,6 @@
 /**
  * 「体验优化」行配置面板与客户端分包入口：在 Plugins 页行配置槽位
- * 使用宿主配置表单与 DSH 原生开关、按钮编辑八项体验与性能优化开关。
+ * 使用宿主配置表单与 DSH 原生开关、按钮编辑九项体验与性能优化开关。
  */
 import type { Context } from '@deepseek-ai/cordis';
 import type { PluginConfigViewProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
@@ -24,6 +24,7 @@ export interface ExperienceOptimizationConfigDraft {
   readonly reasoningReset: boolean;
   readonly extendTurnFork: boolean;
   readonly classicMarkdown: boolean;
+  readonly rightbarOverlay: boolean;
   readonly continueSession: boolean;
 }
 
@@ -34,7 +35,7 @@ export interface ExperienceOptimizationConfigOp {
   readonly value: boolean;
 }
 
-/** 默认配置草稿：八项开关全部开启。 */
+/** 默认配置草稿：九项开关全部开启。 */
 export const DEFAULT_EXPERIENCE_OPTIMIZATION_DRAFT: ExperienceOptimizationConfigDraft = {
   sidebarFileTools: true,
   keepTerminalMounted: true,
@@ -43,12 +44,14 @@ export const DEFAULT_EXPERIENCE_OPTIMIZATION_DRAFT: ExperienceOptimizationConfig
   reasoningReset: true,
   extendTurnFork: true,
   classicMarkdown: true,
+  rightbarOverlay: true,
   continueSession: true,
 };
 
 /** 开关字段顺序。 */
 const SWITCH_FIELDS = [
   'sidebarFileTools',
+  'rightbarOverlay',
   'keepTerminalMounted',
   'disableTransitions',
   'claudeSkills',
@@ -80,6 +83,7 @@ export function experienceOptimizationDraftFromConfig(
     reasoningReset: value.reasoningReset !== false,
     extendTurnFork: value.extendTurnFork !== false,
     classicMarkdown: value.classicMarkdown !== false,
+    rightbarOverlay: value.rightbarOverlay !== false,
     continueSession: value.continueSession !== false,
   };
 }
@@ -135,7 +139,7 @@ interface ExperienceOptimizationConfigFormProps {
   readonly t: TranslateNS<typeof NS>;
 }
 
-/** 七个体验优化开关的宿主配置表单。 */
+/** 九个体验优化开关的宿主配置表单。 */
 function ExperienceOptimizationConfigForm({ form, t }: ExperienceOptimizationConfigFormProps) {
   const snapshot = form.state;
   const [draft, setDraft] = useState<ExperienceOptimizationConfigDraft>(() =>
