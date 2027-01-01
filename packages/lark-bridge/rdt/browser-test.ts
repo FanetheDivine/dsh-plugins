@@ -405,7 +405,7 @@ async function main(): Promise<void> {
       }
 
       await row.click({ button: 'right' });
-      const rowTake = page.getByRole('menuitem', { name: '接管此会话', exact: true });
+      const rowTake = page.getByRole('menuitem', { name: '接管会话', exact: true });
       await rowTake.waitFor({ state: 'visible', timeout: 15000 });
       await rowTake.click();
       await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
@@ -419,7 +419,7 @@ async function main(): Promise<void> {
       const more = headerMoreButton();
       await more.waitFor({ state: 'visible', timeout: 15000 });
       await more.click();
-      const headerTake = page.getByRole('menuitem', { name: '接管此会话', exact: true });
+      const headerTake = page.getByRole('menuitem', { name: '接管会话', exact: true });
       await headerTake.waitFor({ state: 'visible', timeout: 15000 });
       await headerTake.click();
       await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
@@ -437,12 +437,16 @@ async function main(): Promise<void> {
       const box = composer(page);
       await box.click();
       await box.fill('/');
-      await page
-        .getByText('接管或取消接管', { exact: true })
-        .first()
-        .waitFor({ state: 'visible', timeout: 15000 });
-      if ((await page.getByText('接管或取消接管', { exact: true }).count()) !== 1) {
-        throw new Error('命令菜单应只显示一个「接管或取消接管」命令');
+      const commandLabel = page.getByText('接管', { exact: true });
+      const commandDescription = page.getByText('由调度会话接管此会话，或取消接管', {
+        exact: true,
+      });
+      await commandLabel.first().waitFor({ state: 'visible', timeout: 15000 });
+      await commandDescription.first().waitFor({ state: 'visible', timeout: 15000 });
+      if ((await commandLabel.count()) !== 1 || (await commandDescription.count()) !== 1) {
+        throw new Error(
+          '命令菜单应只显示一个名称为「接管」、描述为「由调度会话接管此会话，或取消接管」的命令',
+        );
       }
       await box.fill('/manage');
       await box.press('Enter');
@@ -460,7 +464,7 @@ async function main(): Promise<void> {
       await page.getByText('已取消接管', { exact: true }).last().waitFor({ timeout: 15000 });
       await row.click({ button: 'right' });
       await page
-        .getByRole('menuitem', { name: '接管此会话', exact: true })
+        .getByRole('menuitem', { name: '接管会话', exact: true })
         .waitFor({ state: 'visible', timeout: 15000 });
       await page.keyboard.press('Escape');
       return { singleCommand: true, toggled: true };
@@ -474,7 +478,7 @@ async function main(): Promise<void> {
       const linkColor = await linkColorOf(row);
 
       await row.click({ button: 'right' });
-      const take = page.getByRole('menuitem', { name: '接管此会话', exact: true });
+      const take = page.getByRole('menuitem', { name: '接管会话', exact: true });
       await take.waitFor({ state: 'visible', timeout: 15000 });
       await take.click();
       await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
@@ -539,7 +543,7 @@ async function main(): Promise<void> {
       await targetSessionRow().click({ button: 'right' });
       await page.waitForTimeout(500);
       if (
-        (await page.getByRole('menuitem', { name: '接管此会话', exact: true }).count()) > 0 ||
+        (await page.getByRole('menuitem', { name: '接管会话', exact: true }).count()) > 0 ||
         (await page.getByRole('menuitem', { name: '取消接管', exact: true }).count()) > 0
       ) {
         throw new Error('停用 lark-super-agent 行后会话菜单仍显示接管动作');
@@ -549,7 +553,10 @@ async function main(): Promise<void> {
       await composerBox.click();
       await composerBox.fill('/');
       await page.waitForTimeout(800);
-      if ((await page.getByText('接管或取消接管', { exact: true }).count()) > 0) {
+      if (
+        (await page.getByText('接管', { exact: true }).count()) > 0 ||
+        (await page.getByText('由调度会话接管此会话，或取消接管', { exact: true }).count()) > 0
+      ) {
         throw new Error('停用 lark-super-agent 行后 /manage 命令仍然出现');
       }
       await page.keyboard.press('Escape');
@@ -564,7 +571,7 @@ async function main(): Promise<void> {
       await openSessionConversation();
       await targetSessionRow().click({ button: 'right' });
       await page
-        .getByRole('menuitem', { name: '接管此会话', exact: true })
+        .getByRole('menuitem', { name: '接管会话', exact: true })
         .waitFor({ state: 'visible', timeout: 15000 });
       await page.keyboard.press('Escape');
       return {

@@ -111,6 +111,14 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 - [X] T031 `[Real-Device: DSH]` Run isolated `real-device-test` with `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json`, `run-test.ts` and `browser-test.ts`; keep the GUI running for user review when all checks pass.
 - [X] T032 Run `pnpm format`, `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-lark-bridge full-check`; fix any failures and mark all tasks `[X]` before the final phase commit.
 
+## Phase 6: Issue Follow-up - 会话接管文案调整
+
+**Purpose**: 按 I-004 与 I-005 调整会话菜单与 `/manage` 命令文案
+
+- [X] T033 [P] `[Real-Device: DSH]` Update `packages/lark-bridge/rdt/browser-test.ts` and `packages/lark-bridge/rdt/cases.md` to expect menu label「接管会话」and `/manage` label「接管」/ description「由调度会话接管此会话，或取消接管」.
+- [X] T034 Update `packages/lark-bridge/src/client/locales.ts` zh/en keys and `packages/lark-bridge/docs/how-it-works.md` for the new menu and command copy.
+- [X] T035 Run `pnpm format`, `pnpm affected -- --base origin/main`, `pnpm --filter dsh-plugin-lark-bridge full-check` and isolated `real-device-test`; mark `I-004` and `I-005` `Resolved` and commit.
+
 ## Dependencies & Execution Order
 
 - Phase 1 establishes the contract, service methods, routes, change-log injection, client controller and locale keys; all user-story phases depend on it.
