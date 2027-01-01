@@ -1,6 +1,6 @@
 /**
  * 「更好的 grep & glob」能力：在每个会话作用域内用重新实现的 `glob` 与 `grep` 覆盖宿主定义，
- * 停用时恢复宿主工具。由 Agent 优化行按 `betterSearch` 选项装卸，移除条件见宪章原则 IX。
+ * 停用时恢复宿主工具。由 Agent 优化行按 `betterSearch` 选项装卸，升级核对与移除条件见 `docs/development.md`。
  */
 import { importFromInstall } from '../host-modules.ts';
 import {

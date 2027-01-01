@@ -53,7 +53,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传
 - 合并后不再声明旧三行的独立行 id、导出子路径与元数据，已有 profile 中残留的旧行覆写或禁用条目需用户手动清理。
 - 精简工具 Schema 在所有原生会话中按权限模式无条件清理沙箱提权参数、`bash`/`pwsh` 的 `description` 与 `workdir` 参数、对应顶层描述引导句及运行期残留入参；该能力依赖 `@deepseek-ai/dsh` `0.4.0-alpha.1` 及以上版本解除 `dsh-tool-bash`/`dsh-tool-pwsh` 内部闭包必填校验并在 `dsh-client-ui-tool` 通过 `block.meta.cwd` 识别一次性终端卡片，同时依赖 `agent/created`、`agent/disposed`、`tools/change`、`tools.getRegistration()`、`agent.ctx.tools.register()` 的作用域覆盖与同步复用语义，以及与 `bashInsteadOfPwsh` 共享的 `WeakMap` 可逆原地补丁（未变更底层定义时在单次同步调用栈内复注册原影子实例，依赖宿主 `ToolStep`、预设工具根与 `exec-host-policy` 的对象引用 `WeakMap` 缓存）；宿主升级调整上述契约时需同步核对。
 - 精简工具 Schema 通过匹配模块名 `/tool-(?:executor|registry)-(?!native\b)/` 跳过 PTC 等自定义执行器预设；第三方自定义执行器不遵循该命名规则时可能被误识别为 native。
-- Agent 优化中的「更好的 grep & glob」能力依赖宿主 `@deepseek-ai/dsh-tool-fs-search` 的导出函数、`runRipgrep` 读取 `workingDirectory.ensure()` 的方式，以及 `paths`、`matches` 与 `origin` 契约。宿主升级时按[宪章](../../../.specify/constitution.md)原则 IX 核对。
+- Agent 优化中的「更好的 grep & glob」能力依赖宿主 `@deepseek-ai/dsh-tool-fs-search` 的导出函数、`runRipgrep` 读取 `workingDirectory.ensure()` 的方式，以及 `paths`、`matches` 与 `origin` 契约。宿主升级时按[开发文档](../../../docs/development.md#宿主-glob-与-grep-的替换)核对。
 - Agent 优化中的「更好的 grep & glob」在远程执行主机上使用宿主实现，`pattern` 与 `include` 相对该主机的会话工作目录匹配。
 - Agent 优化中的「更好的 grep & glob」的 `grep` 沿用 ripgrep 的忽略规则，跳过隐藏文件与 `.gitignore` 排除的文件。两个工具都不进入符号链接目录。
 - 后台任务等待规范按段名 `tool:jobs` 定位宿主提示，判定依赖装配上下文的 `toolStep.declarations` 与 PTC 会话的 `tools:sdk` 段工具声明（含 `tools.<name>:` 签名行）；宿主升级改段名、绑定声明格式或旁路装配契约时需同步核对。

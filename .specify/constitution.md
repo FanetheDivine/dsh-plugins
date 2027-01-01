@@ -65,11 +65,16 @@
 
 仓库全部脚本与 skill 命令片段的实现规范与输出克制要求 MUST 遵循 [scripts.md](../docs/scripts.md)。
 
-### VIII. 包专属约束
+### VIII. 工具变更性能与引用稳定
 
-各插件包可在 `packages/<pkg>/AGENTS.md` 声明仅适用于该包的补充约束。涉及对应包变更时 MUST 一并核对：
+在会话作用域注册工具影子、调整工具限制或包装工具定义的能力 MUST 满足：
 
-- `dsh-plugin-practical-tool-bundle`：见 [packages/practical-tool-bundle/AGENTS.md](../packages/practical-tool-bundle/AGENTS.md)（工具变更性能与引用稳定、宿主 `glob`/`grep` 替换核对）。
+- 事件合批：在会话作用域监听 `tools/change` 时合批刷新，同一批事件中每项能力最多全量同步一次，同步次数与事件数无关。
+- 自写入屏蔽：注册、释放影子与调整限制在自写入屏蔽区间内执行，由此产生的事件不触发任何能力重同步。
+- 引用稳定：底层工具定义与影子选项未变化时，重同步后复用同一影子对象；根注册表的包装对象按底层对象引用缓存。
+- 快照完整：影子读取或包装的宿主字段全部列入源快照，字段变化时重建影子。
+- 原始定义：通过宿主底层注册接口读取原始工具定义。
+- 验证覆盖：新增受管工具或包装字段时，同步补充引用稳定单测与隔离真机回归验证（`dsh-plugin-practical-tool-bundle` 通过 `src/tool-change-coordinator.ts`、`src/tool-shadow-reuse.ts` 落地，并覆盖真机用例 E1 与 E9）。
 
 ## Governance
 
@@ -81,17 +86,17 @@
   - MAJOR：删除或重新定义原则。
   - MINOR：新增原则或实质扩展。
   - PATCH：结构拆分或措辞澄清。
-- `/speckit-plan` 与 `/speckit-analyze` MUST 逐条核对本宪章、包专属 `AGENTS.md` 与链接细则文档。
+- `/speckit-plan` 与 `/speckit-analyze` MUST 逐条核对本宪章、对应子包 `AGENTS.md` 与链接细则文档。
 
 Spec 阶段门禁：
 
 | 阶段 | 强制检查项 |
 | --- | --- |
 | `specify` / `clarify` | 标明涉及的包；验收场景区分 `[Unit: Function I/O]` 与 `[Real-Device: DSH]`；需求符合原则 II |
-| `plan` | 逐条核对原则 II、VII 与受影响包专属约束；列出函数边界清单与隔离真机场景 |
+| `plan` | 逐条核对原则 II、VII、VIII 与受影响包 `AGENTS.md`；列出函数边界清单与隔离真机场景 |
 | `tasks` | 行为变更 Story 绑定函数边界单测；涉及前端或通信时绑定隔离真机任务；收尾含对应包 `full-check` |
-| `analyze` / `converge` | 对照原则 II、IV、VII 与包专属约束审查测试与脚本；违规或缺失验证判 `CRITICAL` |
+| `analyze` / `converge` | 对照原则 II、IV、VII、VIII 与受影响包 `AGENTS.md` 审查测试与脚本；违规或缺失验证判 `CRITICAL` |
 | `implement` | 单测随实现同步完成；受影响包 `full-check` 退出码为 0；涉及前端或通信时完成隔离真机验证 |
 | `worktree-finish` | 交付前通过受影响范围 `full-check`；涉及前端或通信时确认隔离真机结论 |
 
-**Version**: 5.0.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2027-01-01
+**Version**: 6.0.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2027-01-01
