@@ -1,12 +1,12 @@
 ---
 name: release
-description: 通过 Changesets 检查待发布插件包状态、跟踪 Version Packages PR 与 publish.yml 批量 OIDC 发版结果。
+description: 通过 Changesets 检查待发布插件包状态、触发 Version Packages PR 校验并跟踪 publish.yml 批量 OIDC 发版与 npm 上线结果。
 disable-model-invocation: true
 ---
 
 # release
 
-本仓库使用 Changesets（`.changeset/`）与 `.github/workflows/publish.yml` 批量管理并发布公开插件包（私有包 `dsh-plugin-template` 自动忽略）。
+本仓库使用 Changesets（`.changeset/`）与 `.github/workflows/publish.yml` 批量管理并发布公开插件包（不创建 git tag 与 GitHub Release，私有包 `dsh-plugin-template` 自动忽略）。
 
 ## 1. 查看待发布状态
 
@@ -24,17 +24,26 @@ pnpm changeset status
 
   变更须通过 PR 合入 `main`，由 `publish.yml` 自动更新 `Version Packages` PR。
 
-## 2. 触发正式发版
+## 2. 触发校验并合并 `Version Packages` PR
 
-1. 检查仓库中由 `changesets/action` 维护的 `Version Packages` PR（标题 `chore(release): version packages`）：
+1. 查找由 `changesets/action` 维护的 `Version Packages` PR（标题 `chore(release): version packages`）：
 
    ```sh
-   gh pr list --base main --search "chore(release): version packages"
+   gh pr list --base main --search "chore(release): version packages" --json number,url,statusCheckRollup
    ```
 
-2. 请用户审阅并合并该 PR 至 `main`（Agent 不得自行合并 PR）。合并后 `.github/workflows/publish.yml` 自动按依赖拓扑顺序（先 `dsh-plugin-meta-tools` 后 `dsh-plugin-lark-bridge`）逐包执行 `full-check`、`pnpm pack` 协议校验、OIDC `npm publish` 与 `pnpm changeset tag`。
+2. 若该 PR 尚未触发 `CI` 检查（`GITHUB_TOKEN` 创建的 PR 不会自动触发 `pull_request` 工作流），关闭并重开该 PR 触发校验，再等待 CI 通过：
 
-## 3. 跟踪 CI 与 npm 上线
+   ```sh
+   gh pr close <pr-number> && gh pr reopen <pr-number>
+   node .specify/scripts/wait-pr-checks.ts --base-branch main "<pr-number>"
+   ```
+
+3. CI 通过后，请用户审阅并合并该 PR 至 `main`（除非用户明确指示自行合并）。合并后 `.github/workflows/publish.yml` 按依赖拓扑顺序（先 `dsh-plugin-meta-tools` 后 `dsh-plugin-lark-bridge`）逐包执行 `full-check`、`pnpm pack` 协议校验与 OIDC `npm publish`。
+
+## 3. 跟踪 CI 与 npm 真正可见
+
+PR 合并仅代表版本号进入 `main` 并触发 `publish.yml`，必须依次确认两段异步完成：
 
 1. 轮询 `publish.yml` 运行结果：
 
@@ -43,16 +52,16 @@ pnpm changeset status
    node .agents/skills/release/scripts/wait-ci-run.ts <run-id>
    ```
 
-2. 同步 `main` 后，逐个核对本次发布的包在 npm registry 的版本（务必传入 `--pkg <pkg>`）：
+2. 同步 `main` 后，逐个轮询 npm registry 确认新版本已对外可见（npm 异步处理通常需 10 秒至 2 分钟，务必传入 `--pkg <pkg>`）：
 
    ```sh
    git pull
-   node .agents/skills/release/scripts/wait-npm-version.ts --pkg <pkg>
+   node .agents/skills/release/scripts/wait-npm-version.ts --pkg <pkg> --timeout 180
    ```
 
 3. 向用户汇报：
-   - 本次发布的包名、版本号与 `<pkg-name>@<version>` tag。
-   - `publish.yml` 结果与链接。
+   - 本次发布的包名与新版本号。
+   - `publish.yml` 运行结果与链接。
    - 各包 npm 版本核对结果。
 
 ## 失败处理

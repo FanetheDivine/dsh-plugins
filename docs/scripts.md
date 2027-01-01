@@ -33,7 +33,7 @@
 | --- | --- |
 | `scripts/affected.ts` | 按变更路径与 workspace 依赖图计算受影响包清单（含删包全仓兜底与包路径解析）并生成 GitHub Step Summary，供本地与 `.github/workflows/ci.yml` 矩阵调度使用 |
 | `scripts/add-changeset.ts` | 非交互式生成 `.changeset/<slug>.md`（`pnpm changeset:add`），校验公开包名与升级级别 |
-| `scripts/changeset-publish.ts` | Changesets 拓扑批量发布入口（`pnpm release:publish`），过滤已上线版本、逐包校验打包、断言无未解析协议、经 OIDC 发布并执行 `pnpm changeset tag` |
+| `scripts/changeset-publish.ts` | Changesets 拓扑批量发布入口（`pnpm release:publish`），过滤已上线版本、逐包校验打包、断言无未解析协议并经 OIDC 发布至 npm |
 | `scripts/publish-guard.ts` | 查询 npm registry 是否已存在目标包的 `name@version`，供 `scripts/changeset-publish.ts` 跳过重复发布 |
 | `.agents/skills/release/scripts/wait-ci-run.ts` | 发版后克制输出轮询 GitHub Actions workflow 运行结果 |
 | `.agents/skills/release/scripts/wait-npm-version.ts` | 发版后克制输出轮询 npm registry 目标版本上线状态（通过 `--pkg` 指定子包） |

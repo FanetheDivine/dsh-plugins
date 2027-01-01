@@ -79,7 +79,7 @@ dsh plugin add <repo>/packages/<dir>
 ## CI 与发布
 
 - `.github/workflows/ci.yml`：监听 `pull_request`、`push`（`main`）、`merge_group` 与 `workflow_dispatch`，声明最小权限 `contents: read`、按事件区分取消策略的 `concurrency` 及各 job `timeout-minutes`。`detect` job 运行 `scripts/affected.ts` 计算受影响范围（含上游依赖反向传导、删包目录全仓兜底与 `.changeset/` 根级校验），将受影响包与待发布 changeset 写入 `$GITHUB_STEP_SUMMARY`，并行执行受影响包的 `full-check` 并汇总至 `CI` 状态 job。
-- `.github/workflows/publish.yml`：监听 `push`（`main`）与 `workflow_dispatch`，串行 `concurrency` 执行 `changesets/action@v1`。当 `main` 存在未消费的 `.changeset/*.md` 时自动维护 `Version Packages` PR（汇总版本号、联动依赖它的下游包并更新各包 `CHANGELOG.md`）；合并该 PR 后调用 `pnpm release:publish`（`node scripts/changeset-publish.ts`），按 workspace 依赖拓扑顺序跳过已上线版本（`scripts/publish-guard.ts`），对每个待发包执行上游构建与 `full-check`，经 `pnpm pack` 解析 `workspace:*` 与 `catalog:` 并校验 tarball manifest 无残留，由 Node 24 自带的 `npm publish <tarball>` 通过 OIDC Trusted Publishing 发布，最后调用 `pnpm changeset tag` 创建 `<pkg-name>@<version>` tag 与 GitHub Release。
+- `.github/workflows/publish.yml`：监听 `push`（`main`）与 `workflow_dispatch`，串行 `concurrency` 执行 `changesets/action@v1`（`createGithubReleases: false`，不创建 git tag 或 GitHub Release）。当 `main` 存在未消费的 `.changeset/*.md` 时自动维护 `Version Packages` PR（汇总版本号、联动依赖它的下游包并更新各包 `CHANGELOG.md`）；合并该 PR 后调用 `pnpm release:publish`（`node scripts/changeset-publish.ts`），按 workspace 依赖拓扑顺序跳过已上线版本（`scripts/publish-guard.ts`），对每个待发包执行上游构建与 `full-check`，经 `pnpm pack` 解析 `workspace:*` 与 `catalog:` 并校验 tarball manifest 无残留，由 Node 24 自带的 `npm publish <tarball>` 通过 OIDC Trusted Publishing 发布。
 - 使用 `changesets/action@v1` 自动创建 `Version Packages` PR 需在仓库 GitHub Settings 的 `Actions -> General -> Workflow permissions` 开启 `Allow GitHub Actions to create and approve pull requests`。
 
 ### 首次配置 npm Trusted Publishing

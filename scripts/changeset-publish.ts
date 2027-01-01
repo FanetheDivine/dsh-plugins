@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Changesets 拓扑批量发布脚本：按 workspace 依赖顺序过滤已发布版本、执行 full-check、pnpm pack 协议校验、OIDC npm publish 与 changeset tag。
+// Changesets 拓扑批量发布脚本：按 workspace 依赖顺序过滤已发布版本、执行 full-check、pnpm pack 协议校验与 OIDC npm publish。
 import { type StdioOptions, spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +31,7 @@ const DEP_FIELDS = [
 ] as const;
 
 const HELP = [
-  '按 workspace 依赖拓扑顺序批量校验、打包并通过 npm OIDC 发布未上线版本，随后执行 changeset tag。',
+  '按 workspace 依赖拓扑顺序批量校验、打包并通过 npm OIDC 发布未上线版本。',
   '用法:',
   '  node scripts/changeset-publish.ts [--dry-run] [-h | --help]',
 ].join('\n');
@@ -289,11 +289,6 @@ async function main(): Promise<void> {
       `[changeset-publish] ${i + 1}/${toPublish.length} 校验并打包 ${pkg.name}@${pkg.version}...\n`,
     );
     verifyPackAndPublish(repoRoot, pkg, dryRun);
-  }
-
-  if (!dryRun) {
-    // 透传 changeset tag 输出，供 changesets/action 解析 "New tag:" 并创建 GitHub Release
-    runCommand('pnpm', ['changeset', 'tag'], repoRoot, { inheritStdio: true });
   }
 }
 
