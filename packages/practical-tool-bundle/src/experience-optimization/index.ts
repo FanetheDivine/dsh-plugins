@@ -1,5 +1,5 @@
 /**
- * 「体验优化」行：按配置装配侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、拓展 Turn Fork 与经典 Markdown 样式。
+ * 「体验优化」行：按配置装配右栏能力增强、更宽的右栏、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、拓展 Turn Fork 与经典 Markdown 样式。
  * 导出配置 schema、配置规范化与热切换装配入口，供宿主行与测试使用。
  */
 import z from '@deepseek-ai/schemastery';
@@ -31,6 +31,8 @@ export interface ExperienceOptimizationConfig {
   readonly extendTurnFork?: boolean;
   /** 启用经典 Markdown 渲染样式，默认开启。 */
   readonly classicMarkdown?: boolean;
+  /** 右侧栏以无遮罩覆盖层呈现且不挤压对话区，默认开启。 */
+  readonly rightbarOverlay?: boolean;
 }
 
 /** 宿主配置表单只展示 volatile 字段；保存后通过 `loader/volatile-update` 实时生效。 */
@@ -42,6 +44,7 @@ export const Config = z.object({
   reasoningReset: z.boolean().default(true).volatile(),
   extendTurnFork: z.boolean().default(true).volatile(),
   classicMarkdown: z.boolean().default(true).volatile(),
+  rightbarOverlay: z.boolean().default(true).volatile(),
 });
 
 /** 规范化后的配置。 */
@@ -53,6 +56,7 @@ export interface ResolvedExperienceOptimizationConfig {
   readonly reasoningReset: boolean;
   readonly extendTurnFork: boolean;
   readonly classicMarkdown: boolean;
+  readonly rightbarOverlay: boolean;
 }
 
 /** 后端三个子能力的装配入口集合，测试可替换。 */
@@ -91,7 +95,7 @@ function booleanOption(value: unknown): boolean {
 }
 
 /**
- * 规范化原始行配置：七项开关均默认开启。
+ * 规范化原始行配置：八项开关均默认开启。
  * @param raw - 宿主传入的原始配置。
  * @returns 规范化后的配置。
  */
@@ -107,6 +111,7 @@ export function resolveExperienceOptimizationConfig(
     reasoningReset: booleanOption(record.reasoningReset),
     extendTurnFork: booleanOption(record.extendTurnFork),
     classicMarkdown: booleanOption(record.classicMarkdown),
+    rightbarOverlay: booleanOption(record.rightbarOverlay),
   };
 }
 

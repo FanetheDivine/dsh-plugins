@@ -64,6 +64,7 @@ describe('readRowStatus', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: true,
       restart: true,
       sweeper: true,
     });
@@ -82,12 +83,14 @@ describe('readRowStatus', () => {
             reasoningReset: volatile(false),
             extendTurnFork: volatile(false),
             classicMarkdown: volatile(false),
+            rightbarOverlay: volatile(false),
           },
           rawConfig: {
             sidebarFileTools: true,
             disableTransitions: true,
             extendTurnFork: true,
             classicMarkdown: true,
+            rightbarOverlay: true,
           },
         }),
         entry('widgets', {
@@ -107,6 +110,7 @@ describe('readRowStatus', () => {
     expect(status.reasoningReset).toBe(false);
     expect(status.extendTurnFork).toBe(false);
     expect(status.classicMarkdown).toBe(false);
+    expect(status.rightbarOverlay).toBe(false);
     expect(status.widgets).toBe(true);
     expect(status.restart).toBe(false);
     expect(status.sweeper).toBe(true);
@@ -122,6 +126,7 @@ describe('readRowStatus', () => {
             keepTerminalMounted: false,
             disableTransitions: null,
             classicMarkdown: 'invalid',
+            rightbarOverlay: 'invalid',
           },
         }),
         entry('widgets', {
@@ -140,6 +145,7 @@ describe('readRowStatus', () => {
     expect(status.reasoningReset).toBe(true);
     expect(status.extendTurnFork).toBe(true);
     expect(status.classicMarkdown).toBe(true);
+    expect(status.rightbarOverlay).toBe(true);
     expect(status.restart).toBe(true);
     expect(status.sweeper).toBe(false);
   });
@@ -194,6 +200,7 @@ describe('readRowStatus', () => {
       reasoningReset: false,
       extendTurnFork: false,
       classicMarkdown: false,
+      rightbarOverlay: false,
       restart: false,
       sweeper: false,
     });
@@ -213,6 +220,7 @@ describe('readRowStatus', () => {
       reasoningReset: null,
       extendTurnFork: null,
       classicMarkdown: null,
+      rightbarOverlay: null,
       restart: null,
       sweeper: null,
     });

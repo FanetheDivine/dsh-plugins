@@ -309,6 +309,10 @@ const CLIENT_CHUNKS: readonly ClientChunkSpec[] = [
     entry: 'src/client/classic-markdown.ts',
   },
   {
+    fileName: 'client.rightbar-overlay.js',
+    entry: 'src/client/rightbar-overlay.ts',
+  },
+  {
     fileName: 'client.lite-preset.js',
     entry: 'src/client/lite-preset.tsx',
   },

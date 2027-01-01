@@ -27,6 +27,7 @@ import {
 /** 浏览器回调最小 DOM 类型声明（仅用于 `page.evaluate`/`page.waitForFunction` 静态检查，不向 `tsconfig.scripts.json` 引入 `dom` 库）。 */
 interface BrowserRect {
   readonly top: number;
+  readonly left: number;
   readonly right: number;
   readonly height: number;
   readonly width: number;
@@ -36,6 +37,7 @@ interface BrowserDomElement {
   readonly innerText: string;
   readonly textContent: string | null;
   readonly lastElementChild: BrowserDomElement | null;
+  readonly previousElementSibling: BrowserDomElement | null;
   readonly children: ArrayLike<BrowserDomElement>;
   readonly style: Record<string, string>;
   readonly complete?: boolean;
@@ -80,6 +82,7 @@ declare const document: {
   querySelector(selector: string): BrowserDomElement | null;
   querySelectorAll(selector: string): Iterable<BrowserDomElement> & ArrayLike<BrowserDomElement>;
   createElement(tagName: string): BrowserDomElement;
+  elementFromPoint(x: number, y: number): BrowserDomElement | null;
 };
 
 declare function getComputedStyle(
@@ -342,12 +345,47 @@ async function selectWorkspaceDraft() {
   await placeholder.waitFor({ state: 'visible', timeout: 15000 });
 }
 
-/** 在输入框中键入文本并发送。 */
+/** 读取覆盖模式下展开的右侧栏面板左缘；未覆盖或面板收起时返回 null。 */
+async function overlayCoverLeft(targetPage: Page): Promise<number | null> {
+  return targetPage.evaluate(() => {
+    const frame = document.querySelector('div:has(> [data-rightbar-col])');
+    if (frame === null || frame.getAttribute('data-ptb-rightbar-overlay') !== 'on') return null;
+    const panel = document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]');
+    if (panel === null) return null;
+    return panel.getBoundingClientRect().left;
+  });
+}
+
+/** 计算输入框可见区域中不落在引用芯片上的点击点，避开覆盖右侧栏遮挡的区域。 */
+async function composerClickPoint(page: Page): Promise<{ x: number; y: number } | null> {
+  return page.evaluate(() => {
+    const input = document.querySelector('[data-composer-input]');
+    if (input === null) return null;
+    const box = input.getBoundingClientRect();
+    const frame = document.querySelector('div:has(> [data-rightbar-col])');
+    const panel =
+      frame !== null && frame.getAttribute('data-ptb-rightbar-overlay') === 'on'
+        ? document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]')
+        : null;
+    const coverLeft = panel === null ? null : panel.getBoundingClientRect().left;
+    const maxX = coverLeft === null ? box.right - 12 : Math.min(box.right - 12, coverLeft - 16);
+    const y = box.top + box.height / 2;
+    for (let x = maxX; x > box.left + 12; x -= 12) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit === null) continue;
+      if (hit.closest('[data-composer-chip]') !== null) continue;
+      if (hit === input || hit.closest('[data-composer-input]') !== null) return { x, y };
+    }
+    return { x: maxX, y };
+  });
+}
+
+/** 在输入框中键入文本并发送；发送按钮被覆盖右侧栏遮挡时改用回车发送。 */
 async function submitPrompt(text: string): Promise<void> {
-  const composer = page.locator('[data-composer-input]');
-  const box = await composer.boundingBox();
-  if (box === null) throw new Error('输入框不可见');
-  await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
+  const point = await composerClickPoint(page);
+  if (point === null) throw new Error('输入框不可见');
+  const coverLeft = await overlayCoverLeft(page);
+  await page.mouse.click(point.x, point.y);
   const lines = text.split('\n');
   for (let index = 0; index < lines.length; index += 1) {
     if (index > 0) await page.keyboard.press('Shift+Enter');
@@ -356,7 +394,8 @@ async function submitPrompt(text: string): Promise<void> {
   }
   const send = page.getByRole('button', { name: '发送消息' });
   assert.equal(await send.isEnabled(), true, '发送按钮不可用');
-  await send.click();
+  if (coverLeft !== null) await page.keyboard.press('Enter');
+  else await send.click();
 }
 
 /** 从携带指定工具调用的最后一次请求读取工具结果文本与系统提示词。 */
@@ -628,12 +667,11 @@ async function openFilesPanel(page: Page): Promise<void> {
     .waitFor({ state: 'attached', timeout: 15000 });
 }
 
-/** 点击输入框右侧空白处聚焦，避免点到引用芯片触发打开文件。 */
+/** 点击输入框可见空白处聚焦，避免点到引用芯片或被覆盖的右侧栏遮挡。 */
 async function clickComposer(page: Page): Promise<void> {
-  const composer = page.locator('[data-composer-input]');
-  const box = await composer.boundingBox();
-  if (box === null) throw new Error('输入框不可见');
-  await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
+  const point = await composerClickPoint(page);
+  if (point === null) throw new Error('输入框不可见');
+  await page.mouse.click(point.x, point.y);
 }
 
 /** 清空输入框草稿。 */
@@ -751,6 +789,7 @@ try {
       'reasoningReset',
       'extendTurnFork',
       'classicMarkdown',
+      'rightbarOverlay',
       'restart',
       'sweeper',
     ];
@@ -1555,7 +1594,7 @@ try {
     };
   });
 
-  await check('E4 体验优化配置页展示七项开关并即时切换过渡动画', async () => {
+  await check('E4 体验优化配置页展示八项开关并即时切换过渡动画', async () => {
     const back = page.getByRole('button', { name: 'DSH 实用工具组合包' }).first();
     if (await back.isVisible().catch(() => false)) {
       await back.click();
@@ -1570,9 +1609,10 @@ try {
     const panel = page.locator('[data-experience-optimization-config="true"]');
     await panel.waitFor({ state: 'visible', timeout: 20000 });
     const switches = panel.locator('[role="switch"]');
-    assert.equal(await switches.count(), 7, '体验优化配置面板开关数量不是 7');
+    assert.equal(await switches.count(), 8, '体验优化配置面板开关数量不是 8');
     for (const label of [
-      '侧栏能力增强',
+      '右栏能力增强',
+      '更宽的右栏',
       'Shell 保持连接',
       '禁止过渡动画',
       '加载项目 Claude 技能',
@@ -1606,7 +1646,7 @@ try {
       true,
       '关闭过渡动画影响了 Shell 保持连接',
     );
-    assert.equal(statusOff.body?.rows?.sidebarFileTools, true, '关闭过渡动画影响了侧栏能力增强');
+    assert.equal(statusOff.body?.rows?.sidebarFileTools, true, '关闭过渡动画影响了右栏能力增强');
     const afterOff = await page.evaluate(() => {
       const wideEl = document.querySelector(
         'div:has(> [data-rightbar-col]) > div:has([data-sidebar-toggle]) [class*="wide"]',
@@ -2968,6 +3008,232 @@ try {
       .last()
       .waitFor({ state: 'visible', timeout: 30000 });
     return { multiTool: true, blocked: 'missing_tool' };
+  });
+
+  await check('E16 更宽的右栏不挤压对话区并按左侧栏边界拖拽', async () => {
+    /** 读取 frame、左侧栏、中间列、右侧栏面板与覆盖标记的几何快照。 */
+    const readGeometry = () =>
+      page.evaluate(() => {
+        const frame = document.querySelector('div:has(> [data-rightbar-col])');
+        const rightbarCol = document.querySelector('[data-rightbar-col]');
+        const center = rightbarCol ? rightbarCol.previousElementSibling : null;
+        const sidebar = center ? center.previousElementSibling : null;
+        const panel = document.querySelector('[data-sidebar-right-panel]');
+        const frameRect = frame ? frame.getBoundingClientRect() : null;
+        const centerRect = center ? center.getBoundingClientRect() : null;
+        const sidebarRect = sidebar ? sidebar.getBoundingClientRect() : null;
+        const panelRect = panel ? panel.getBoundingClientRect() : null;
+        return {
+          frameLeft: frameRect ? frameRect.left : 0,
+          frameRight: frameRect ? frameRect.right : 0,
+          frameWidth: frameRect ? frameRect.width : 0,
+          centerLeft: centerRect ? centerRect.left : 0,
+          centerTop: centerRect ? centerRect.top : 0,
+          centerWidth: centerRect ? centerRect.width : 0,
+          centerHeight: centerRect ? centerRect.height : 0,
+          sidebarRight: sidebarRect ? sidebarRect.right : 0,
+          sidebarWidth: sidebarRect ? sidebarRect.width : 0,
+          panelLeft: panelRect ? panelRect.left : 0,
+          panelWidth: panelRect ? panelRect.width : 0,
+          overlay: frame ? frame.getAttribute('data-ptb-rightbar-overlay') : null,
+          sidebarCollapsed: frame ? frame.hasAttribute('data-sidebar-collapsed') : false,
+          masks: document.querySelectorAll('[data-sidebar-mask]').length,
+          stylePresent: document.getElementById('dsh-rightbar-overlay-style') !== null,
+          panelOpen:
+            document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]') !== null,
+        };
+      });
+    /** 等待右侧栏完成收起。 */
+    const waitPanelClosed = () =>
+      page.waitForFunction(
+        () =>
+          document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]') === null,
+        undefined,
+        { timeout: 10000 },
+      );
+    const toggleOverlay = async (expectEnabled: boolean) => {
+      await page.getByRole('button', { name: '插件', exact: true }).click();
+      const bundle = page.getByRole('button', { name: 'DSH 实用工具组合包', exact: true }).first();
+      await bundle.waitFor({ state: 'visible', timeout: 20000 });
+      await bundle.click();
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: '配置 体验优化' }).click();
+      const panel = page.locator('[data-experience-optimization-config="true"]');
+      await panel.waitFor({ state: 'visible', timeout: 20000 });
+      await page.getByRole('switch', { name: '更宽的右栏' }).click();
+      await page.getByRole('button', { name: '保存', exact: true }).click();
+      await panel
+        .getByText('已保存并生效。', { exact: true })
+        .waitFor({ state: 'visible', timeout: 10000 });
+      await page.waitForFunction(
+        (expected) => (document.getElementById('dsh-rightbar-overlay-style') !== null) === expected,
+        expectEnabled,
+        { timeout: 15000 },
+      );
+      await page.waitForFunction(
+        (expected) =>
+          (document
+            .querySelector('div:has(> [data-rightbar-col])')
+            ?.getAttribute('data-ptb-rightbar-overlay') ===
+            'on') ===
+          expected,
+        expectEnabled,
+        { timeout: 15000 },
+      );
+    };
+    /** 从插件页回到最近的会话。 */
+    const backToConversation = async () => {
+      await page.locator('[data-row-key^="session:"]').first().click();
+      await page.waitForTimeout(800);
+    };
+
+    // 展开左侧栏并收起右侧栏，取基线几何。
+    const initial = await readGeometry();
+    if (initial.sidebarCollapsed) {
+      await page.locator('button[data-sidebar-toggle]').first().click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('div:has(> [data-rightbar-col])')
+            ?.hasAttribute('data-sidebar-collapsed') === false,
+        undefined,
+        { timeout: 10000 },
+      );
+      await page.waitForTimeout(300);
+    }
+    if ((await page.locator('[data-sidebar-right-panel][data-sidebar-right-open]').count()) > 0) {
+      await page.locator('[data-sidebar-right-toggle]').first().click();
+      await waitPanelClosed();
+      await page.waitForTimeout(300);
+    }
+    const baseline = await readGeometry();
+    assert.equal(baseline.stylePresent, true, '更宽的右栏样式表未注入');
+
+    // 展开右侧栏：对话区宽度不变、无遮罩。
+    await page.locator('[data-sidebar-right-expand]').first().click();
+    await page
+      .locator('[data-sidebar-right-panel][data-sidebar-right-open]')
+      .first()
+      .waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(400);
+    const opened = await readGeometry();
+    assert.equal(opened.overlay, 'on', '展开右侧栏后覆盖标记未生效');
+    assert.ok(
+      Math.abs(opened.centerWidth - baseline.centerWidth) <= 1,
+      `展开右侧栏挤压了对话区：${baseline.centerWidth} -> ${opened.centerWidth}`,
+    );
+    assert.equal(opened.masks, 0, '右侧栏覆盖不应出现遮罩');
+
+    // 点击对话区空白处，右侧栏保持展开。
+    await page.mouse.click(
+      opened.centerLeft + 30,
+      opened.centerTop + Math.min(200, opened.centerHeight / 2),
+    );
+    await page.waitForTimeout(300);
+    const afterClick = await readGeometry();
+    assert.equal(afterClick.panelOpen, true, '点击对话区后右侧栏被收起');
+    assert.equal(afterClick.masks, 0, '点击对话区后出现了遮罩');
+
+    // 拖拽右侧栏手柄到最宽：左缘停在左侧栏右缘，对话区宽度不变。
+    const rightHandle = page.locator('[data-side="rightbar"]').first();
+    await rightHandle.waitFor({ state: 'visible', timeout: 10000 });
+    const rightHandleBox = await rightHandle.boundingBox();
+    assert(rightHandleBox !== null, '找不到右侧栏拖拽手柄');
+    const dragY = rightHandleBox.y + rightHandleBox.height / 2;
+    await page.mouse.move(rightHandleBox.x + rightHandleBox.width / 2, dragY);
+    await page.mouse.down();
+    await page.mouse.move(Math.max(0, opened.sidebarRight - 60), dragY, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const maxed = await readGeometry();
+    assert.ok(
+      Math.abs(maxed.panelLeft - maxed.sidebarRight) <= 2,
+      `右侧栏左缘未停在左侧栏右缘：panelLeft=${maxed.panelLeft}, sidebarRight=${maxed.sidebarRight}`,
+    );
+    assert.ok(
+      Math.abs(maxed.panelWidth - (maxed.frameRight - maxed.sidebarRight)) <= 3,
+      `右侧栏未撑满对话区：panelWidth=${maxed.panelWidth}, available=${maxed.frameRight - maxed.sidebarRight}`,
+    );
+    assert.ok(
+      Math.abs(maxed.centerWidth - baseline.centerWidth) <= 1,
+      `拖宽右侧栏挤压了对话区：${baseline.centerWidth} -> ${maxed.centerWidth}`,
+    );
+    await page.screenshot({ path: join(shots, 'e16-rightbar-overlay-on.png'), fullPage: true });
+
+    // 拖宽左侧栏：右侧栏即时收缩且不覆盖左侧栏。
+    const sidebarHandle = page.locator('[data-side="sidebar"]').first();
+    const sidebarHandleBox = await sidebarHandle.boundingBox();
+    assert(sidebarHandleBox !== null, '找不到左侧栏拖拽手柄');
+    const sidebarY = sidebarHandleBox.y + sidebarHandleBox.height / 2;
+    await page.mouse.move(sidebarHandleBox.x + sidebarHandleBox.width / 2, sidebarY);
+    await page.mouse.down();
+    await page.mouse.move(sidebarHandleBox.x + sidebarHandleBox.width / 2 + 80, sidebarY, {
+      steps: 8,
+    });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const resized = await readGeometry();
+    assert.ok(
+      resized.sidebarWidth > maxed.sidebarWidth + 40,
+      `左侧栏未变宽：${maxed.sidebarWidth} -> ${resized.sidebarWidth}`,
+    );
+    assert.ok(
+      resized.panelLeft >= resized.sidebarRight - 1,
+      `左侧栏变宽后右侧栏覆盖了左侧栏：panelLeft=${resized.panelLeft}, sidebarRight=${resized.sidebarRight}`,
+    );
+    assert.ok(resized.panelWidth < maxed.panelWidth, '左侧栏变宽后右侧栏未收缩');
+
+    // 收起右侧栏，记录覆盖模式下的完整对话区宽度。
+    await page.locator('[data-sidebar-right-toggle]').first().click();
+    await waitPanelClosed();
+    await page.waitForTimeout(300);
+    const centerFull = (await readGeometry()).centerWidth;
+
+    // 关闭开关：样式与标记移除，右侧栏恢复挤压对话区。
+    await toggleOverlay(false);
+    const statusOff = await api('/api/dsh-practical-tools/status');
+    assert.equal(statusOff.body?.rows?.rightbarOverlay, false, '状态路由未反映更宽的右栏关闭');
+    assert.equal(statusOff.body?.rows?.classicMarkdown, true, '关闭更宽的右栏影响了同行开关');
+    await backToConversation();
+    await page.locator('[data-sidebar-right-expand]').first().click();
+    await page
+      .locator('[data-sidebar-right-panel][data-sidebar-right-open]')
+      .first()
+      .waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(400);
+    const offOpened = await readGeometry();
+    assert.equal(offOpened.overlay, null, '关闭后覆盖标记未移除');
+    assert.equal(offOpened.stylePresent, false, '关闭后覆盖样式表未移除');
+    assert.ok(
+      offOpened.centerWidth < centerFull - 100,
+      `关闭后右侧栏未挤占对话区：${centerFull} -> ${offOpened.centerWidth}`,
+    );
+    await page.screenshot({ path: join(shots, 'e16-rightbar-overlay-off.png'), fullPage: true });
+
+    // 重新开启开关：恢复不挤压表现。
+    await toggleOverlay(true);
+    await backToConversation();
+    const onAgain = await readGeometry();
+    assert.equal(onAgain.overlay, 'on', '重新开启后覆盖标记未恢复');
+    assert.ok(
+      Math.abs(onAgain.centerWidth - centerFull) <= 1,
+      `重新开启后未恢复不挤压：${centerFull} -> ${onAgain.centerWidth}`,
+    );
+
+    // 收尾：闭合右侧栏，避免影响后续用例。
+    if (onAgain.panelOpen) {
+      await page.locator('[data-sidebar-right-toggle]').first().click();
+      await waitPanelClosed();
+      await page.waitForTimeout(300);
+    }
+    return {
+      baselineCenter: baseline.centerWidth,
+      openedCenter: opened.centerWidth,
+      maxedWidth: maxed.panelWidth,
+      resizedWidth: resized.panelWidth,
+      squeezedCenter: offOpened.centerWidth,
+      restoredCenter: onAgain.centerWidth,
+    };
   });
 
   await check('C4 控制台无 error', async () => {

@@ -71,7 +71,7 @@ describe('状态路由', () => {
         {
           id: 'experience-optimization',
           disabled: false,
-          options: { config: { disableTransitions: false } },
+          options: { config: { disableTransitions: false, rightbarOverlay: false } },
           fiber: { state: 2 },
         },
         { id: 'official-features', disabled: true, fiber: { state: 2 } },
@@ -101,6 +101,7 @@ describe('状态路由', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: false,
       restart: false,
       sweeper: true,
     });
@@ -139,6 +140,7 @@ describe('状态路由', () => {
       reasoningReset: null,
       extendTurnFork: null,
       classicMarkdown: null,
+      rightbarOverlay: null,
       restart: null,
       sweeper: null,
     });

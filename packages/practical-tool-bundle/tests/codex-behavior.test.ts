@@ -235,6 +235,53 @@ describe('codex-behavior: 完整系统提示词与插件生命周期', () => {
     expect(darwinPrompt.endsWith(`\n\n${darwinRefSection}`)).toBe(true);
   });
 
+  it('Windows 与 POSIX 资源引用段落以 Resource references 三段式组织总纲、本地文件与完整协议 URL 且独立于开关生效', () => {
+    const switchCombos = [
+      { subagent: true, web: true },
+      { subagent: false, web: true },
+      { subagent: true, web: false },
+      { subagent: false, web: false },
+    ] as const;
+
+    const bulletsByPlatform = new Map<'win32' | 'linux' | 'darwin', string[]>();
+
+    for (const platform of ['win32', 'linux', 'darwin'] as const) {
+      const refSection = buildFileReferencesSection(platform);
+      expect(refSection.startsWith('## Resource references\n\n')).toBe(true);
+
+      const bullets = refSection.split('\n').filter((line) => line.startsWith('- '));
+      expect(bullets).toHaveLength(3);
+      bulletsByPlatform.set(platform, bullets);
+
+      const [generalBullet, localFileBullet, urlBullet] = bullets;
+      expect(generalBullet).toContain('[label](destination)');
+      if (platform === 'win32') {
+        expect(localFileBullet).toMatch(/\]\([A-Za-z]:\//);
+        expect(localFileBullet).not.toMatch(/\]\(\//);
+      } else {
+        expect(localFileBullet).toMatch(/\]\(\//);
+        expect(localFileBullet).not.toMatch(/\]\([A-Za-z]:\//);
+      }
+      expect(localFileBullet).toContain('#L10');
+
+      expect(urlBullet).toContain('http://');
+      expect(urlBullet).toContain('https://');
+      expect(urlBullet).toMatch(/\[[^\]]+\]\(https?:\/\/[^)\s]+\)/);
+      expect(urlBullet).not.toMatch(/`web_search`|`web_fetch`/);
+
+      for (const options of switchCombos) {
+        const prompt = buildLiteCompletePrompt(platform, options);
+        expect(prompt.endsWith(`\n\n${refSection}`)).toBe(true);
+      }
+    }
+
+    const winBullets = bulletsByPlatform.get('win32');
+    const linuxBullets = bulletsByPlatform.get('linux');
+    expect(winBullets?.[0]).toBe(linuxBullets?.[0]);
+    expect(winBullets?.[1]).not.toBe(linuxBullets?.[1]);
+    expect(winBullets?.[2]).toBe(linuxBullets?.[2]);
+  });
+
   it('Using your tools 不含 @path 条目、subagent 位于段末，并按 4 种开关组合条件省略条目', () => {
     /** 提取 Using your tools 段的顶层 `- ` 条目列表。 */
     const topItemsOf = (section: string): string[] =>

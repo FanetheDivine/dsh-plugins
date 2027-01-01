@@ -91,7 +91,7 @@
         bashInsteadOfPwsh: true
         changeWorkdir: true
         betterSearch: true
-    # 体验优化：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能与推理报错自动重试。
+    # 体验优化：右栏能力增强、更宽的右栏、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能与推理报错自动重试。
     - id: experience-optimization
       name: dsh-plugin-practical-tool-bundle/experience-optimization
       config:
