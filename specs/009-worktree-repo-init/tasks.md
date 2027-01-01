@@ -33,7 +33,7 @@ description: "Task list for Worktree 仓库初始化指引与命令约定"
 
 ### Implementation for User Story 2
 
-- [ ] T002 [US2] 在 `AGENTS.md` 的 `## 常用命令` 节首位添加 `- 仓库初始化：\`pnpm i\``，与其余条目格式一致且不新增指向 `.agents/skills/` 的链接
+- [X] T002 [US2] 在 `AGENTS.md` 的 `## 常用命令` 节首位添加 `- 仓库初始化：\`pnpm i\``，与其余条目格式一致且不新增指向 `.agents/skills/` 的链接
 
 **Checkpoint**: Run `pnpm check:root`, `pnpm format`, and commit Phase 2 with `[X]` markers.
 
