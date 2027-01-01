@@ -7,6 +7,7 @@ import { stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { isRecord } from '../utils.ts';
+import { shouldDisableParentIgnore } from './ignore.ts';
 
 /** 重新实现的工具名。 */
 export const SEARCH_TOOL_NAMES = ['glob', 'grep'] as const;
@@ -199,6 +200,13 @@ function partialDiagnostics(
   return run.stderr;
 }
 
+/** 在 `--` 之前插入一个 ripgrep 选项，无 `--` 时追加在末尾。 */
+function insertFlagBeforeSeparator(argv: readonly string[], flag: string): string[] {
+  const sepIndex = argv.indexOf('--');
+  if (sepIndex === -1) return [...argv, flag];
+  return [...argv.slice(0, sepIndex), flag, ...argv.slice(sepIndex)];
+}
+
 /** 在本地执行一次搜索，返回宿主输出 Schema 对应的规范结果值。 */
 async function search(
   toolName: string,
@@ -211,8 +219,11 @@ async function search(
   const input = isGlob ? host.parseGlobArgs(args) : host.parseGrepArgs(args);
   const workdir = await deps.workdirOf(exec.agent, exec.signal);
   const target = await resolveTarget(toolName, workdir, input.path);
+  const explicitDir = input.path !== undefined && target.file === undefined;
+  const noIgnoreParent =
+    !isGlob && explicitDir && (await shouldDisableParentIgnore(target.root, deps.platform));
   // grep 显式传入搜索目标：缺省时 ripgrep 会把没有可搜索文件的目录报告为错误。
-  const argv = isGlob
+  const baseArgv = isGlob
     ? host.buildGlobCommand({ pattern: normalizeGlob('pattern', input.pattern, deps.platform) })
     : host.buildGrepCommand({
         pattern: input.pattern,
@@ -221,6 +232,9 @@ async function search(
           ? { include: normalizeGlob('include', input.include, deps.platform) }
           : {}),
       });
+  const argv = noIgnoreParent
+    ? insertFlagBeforeSeparator(baseArgv, '--no-ignore-parent')
+    : baseArgv;
   // 宿主 runRipgrep 从上下文读取工作目录，这里替换为搜索根目录。
   const run = await host.runRipgrep(
     { subprocess: deps.subprocess, workingDirectory: { ensure: async () => target.root } },

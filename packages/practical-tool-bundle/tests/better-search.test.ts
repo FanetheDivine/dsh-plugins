@@ -1,9 +1,13 @@
 // 更好的 grep & glob 测试：搜索根目录与参数映射、结果路径还原、错误写法、宿主回退、影子稳定与停用恢复。
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import {
+  loadDirectoryIgnoreRules,
+  shouldDisableParentIgnore,
+} from '../src/better-search/ignore.ts';
 import {
   apply,
   hostSearchModuleOf,
@@ -17,7 +21,10 @@ import {
   normalizeGlob,
   type SearchToolDefinition,
 } from '../src/better-search/tools.ts';
+import { matchGitignoreRules } from '../src/sidebar-file-tools/dir-search.ts';
 import type { Context } from '../src/types.ts';
+
+const DIR_LINK_TYPE = process.platform === 'win32' ? 'junction' : 'dir';
 
 let workdir = '';
 
@@ -356,5 +363,154 @@ describe('apply', () => {
     expect(t.get('glob', t.agents[0])?.origin).toBe(t.base.get('glob'));
     for (const cleanup of t.cleanups) cleanup();
     expect(t.get('glob', t.agents[0])).toBe(t.base.get('glob'));
+  });
+});
+
+describe('ignore rules & parent-ignore relaxation (US1)', () => {
+  it('按祖先 .gitignore / .ignore / .rgignore / .git/info/exclude 判定显式目录是否应屏蔽祖先忽略', async () => {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'dsh-better-search-ign-'));
+    try {
+      const repo = path.join(tmp, 'repo');
+      mkdirSync(path.join(repo, '.git', 'info'), { recursive: true });
+      mkdirSync(path.join(repo, 'packages', 'app', 'src'), { recursive: true });
+      mkdirSync(path.join(repo, 'packages', 'app', 'dist', 'nested'), { recursive: true });
+      mkdirSync(path.join(repo, 'deps', 'pkg', 'dist'), { recursive: true });
+      mkdirSync(path.join(repo, 'node_modules', '.pnpm', 'pkg@1', 'node_modules', 'pkg'), {
+        recursive: true,
+      });
+      mkdirSync(path.join(repo, 'build', 'keep'), { recursive: true });
+      mkdirSync(path.join(repo, 'build', 'drop'), { recursive: true });
+      mkdirSync(path.join(repo, 'excluded-by-info', 'sub'), { recursive: true });
+      mkdirSync(path.join(repo, 'worktrees', 'sub', '.git'), { recursive: true });
+      mkdirSync(path.join(repo, 'worktrees', 'sub', 'local_ignored'), { recursive: true });
+      writeFileSync(
+        path.join(repo, '.gitignore'),
+        ['node_modules/', 'deps/', '**/dist/', 'build/*', '!build/keep/', 'worktrees/'].join('\n'),
+      );
+      writeFileSync(path.join(repo, '.git', 'info', 'exclude'), 'excluded-by-info/\n');
+      writeFileSync(path.join(repo, 'worktrees', 'sub', '.gitignore'), 'local_ignored/\n');
+
+      // 常规受追踪目录与否定规则保留的目录不屏蔽祖先忽略
+      expect(await shouldDisableParentIgnore(repo)).toBe(false);
+      expect(await shouldDisableParentIgnore(path.join(repo, 'packages', 'app'))).toBe(false);
+      expect(await shouldDisableParentIgnore(path.join(repo, 'build', 'keep'))).toBe(false);
+
+      // 被 .gitignore 或 .git/info/exclude 排除的目录及其任意深层子目录均屏蔽祖先忽略
+      expect(await shouldDisableParentIgnore(path.join(repo, 'deps', 'pkg'))).toBe(true);
+      expect(await shouldDisableParentIgnore(path.join(repo, 'packages', 'app', 'dist'))).toBe(
+        true,
+      );
+      expect(
+        await shouldDisableParentIgnore(path.join(repo, 'packages', 'app', 'dist', 'nested')),
+      ).toBe(true);
+      expect(await shouldDisableParentIgnore(path.join(repo, 'node_modules', '.pnpm'))).toBe(true);
+      expect(await shouldDisableParentIgnore(path.join(repo, 'build', 'drop'))).toBe(true);
+      expect(await shouldDisableParentIgnore(path.join(repo, 'excluded-by-info', 'sub'))).toBe(
+        true,
+      );
+
+      // 外部目录经由仓库内软链接入时，跨越仓库边界应屏蔽外层祖先忽略
+      const external = path.join(tmp, 'external-lib');
+      mkdirSync(path.join(external, 'dist'), { recursive: true });
+      const extLink = path.join(repo, 'ext-link');
+      symlinkSync(external, extLink, DIR_LINK_TYPE);
+      expect(await shouldDisableParentIgnore(extLink)).toBe(true);
+
+      // 非 Git 目录的 .ignore 与 .rgignore 同样生效
+      const nonGit = path.join(tmp, 'non-git');
+      mkdirSync(path.join(nonGit, 'cache', 'items'), { recursive: true });
+      mkdirSync(path.join(nonGit, 'rg-out', 'sub'), { recursive: true });
+      mkdirSync(path.join(nonGit, 'plain'), { recursive: true });
+      writeFileSync(path.join(nonGit, '.ignore'), 'cache/\n');
+      writeFileSync(path.join(nonGit, '.rgignore'), 'rg-out/\n');
+      expect(await shouldDisableParentIgnore(path.join(nonGit, 'plain'))).toBe(false);
+      expect(await shouldDisableParentIgnore(path.join(nonGit, 'cache', 'items'))).toBe(true);
+      expect(await shouldDisableParentIgnore(path.join(nonGit, 'rg-out', 'sub'))).toBe(true);
+
+      // git worktree（.git 为文件指向 gitdir 与 commondir）能正确读取 info/exclude
+      const commonGit = path.join(tmp, 'common-git');
+      const wtGitDir = path.join(commonGit, 'worktrees', 'wt1');
+      mkdirSync(path.join(commonGit, 'info'), { recursive: true });
+      mkdirSync(wtGitDir, { recursive: true });
+      writeFileSync(path.join(commonGit, 'info', 'exclude'), 'wt-secret/\n');
+      writeFileSync(path.join(wtGitDir, 'commondir'), '../..\n');
+      const wtRoot = path.join(tmp, 'wt1');
+      mkdirSync(path.join(wtRoot, 'wt-secret', 'inner'), { recursive: true });
+      mkdirSync(path.join(wtRoot, 'src'), { recursive: true });
+      writeFileSync(path.join(wtRoot, '.git'), `gitdir: ${wtGitDir}\n`);
+      expect(await shouldDisableParentIgnore(path.join(wtRoot, 'src'))).toBe(false);
+      expect(await shouldDisableParentIgnore(path.join(wtRoot, 'wt-secret', 'inner'))).toBe(true);
+
+      // loadDirectoryIgnoreRules：关闭祖先继承时仅遵守目录自身规则，开启时继承父规则
+      const ownOnly = await loadDirectoryIgnoreRules(path.join(repo, 'worktrees', 'sub'), false);
+      expect(matchGitignoreRules(ownOnly.rules, 'local_ignored', true)).toBe(true);
+      expect(matchGitignoreRules(ownOnly.rules, 'dist', true)).toBe(false);
+
+      const withAncestors = await loadDirectoryIgnoreRules(
+        path.join(repo, 'packages', 'app'),
+        true,
+      );
+      expect(matchGitignoreRules(withAncestors.rules, 'node_modules', true)).toBe(true);
+      expect(matchGitignoreRules(withAncestors.rules, 'dist', true)).toBe(true);
+      expect(matchGitignoreRules(withAncestors.rules, 'src', true)).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('grep 仅在显式 path 命中祖先忽略时注入 --no-ignore-parent，缺省 path、常规目录与单文件不注入', async () => {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'dsh-better-search-grep-ign-'));
+    try {
+      mkdirSync(path.join(tmp, '.git'), { recursive: true });
+      mkdirSync(path.join(tmp, 'src'), { recursive: true });
+      mkdirSync(path.join(tmp, 'deps', 'pkg', 'dist'), { recursive: true });
+      writeFileSync(path.join(tmp, '.gitignore'), 'deps/\n**/dist/\n');
+      writeFileSync(path.join(tmp, 'deps', 'pkg', 'dist', 'a.js'), 'needle\n');
+
+      const runs: RunRecord[] = [];
+      const base = makeModule({ stdout: 'dist/a.js\n' });
+      const module: HostSearchModule = {
+        ...base.module,
+        buildGrepCommand: (input) => [
+          '--json',
+          `--regexp=${input.pattern}`,
+          ...(input.include !== undefined ? [`--glob=${input.include}`] : []),
+          '--',
+          input.path ?? '.',
+        ],
+        runRipgrep: async (ctx, _exec, _name, argv) => {
+          const { workingDirectory } = ctx as {
+            workingDirectory: { ensure(): Promise<string> };
+          };
+          runs.push({ cwd: await workingDirectory.ensure(), argv });
+          return { stdout: '', exitCode: 0, stderr: '' };
+        },
+      };
+      const grep = createSearchTool(makeTool('grep'), {
+        host: module,
+        subprocess: {},
+        workdirOf: async () => tmp,
+        platform: process.platform,
+      });
+      if (grep?.execute === undefined) throw new Error('未生成 grep 工具');
+
+      // 缺省 path：不注入
+      await grep.execute({ pattern: 'needle' }, exec);
+      // 常规受追踪目录：不注入
+      await grep.execute({ pattern: 'needle', path: 'src' }, exec);
+      // 显式被忽略目录：在 -- 前注入 --no-ignore-parent
+      await grep.execute({ pattern: 'needle', path: 'deps/pkg' }, exec);
+      // 单文件 path：不注入
+      await grep.execute({ pattern: 'needle', path: 'deps/pkg/dist/a.js' }, exec);
+
+      expect(runs.map((run) => run.argv)).toEqual([
+        ['--json', '--regexp=needle', '--', '.'],
+        ['--json', '--regexp=needle', '--', '.'],
+        ['--json', '--regexp=needle', '--no-ignore-parent', '--', '.'],
+        ['--json', '--regexp=needle', '--', 'a.js'],
+      ]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

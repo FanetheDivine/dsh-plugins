@@ -22,12 +22,12 @@ description: "Task list for better-search explicit path ignore relaxation and sy
 
 ### Tests for User Story 1
 
-- [ ] T001 [US1] 在 `packages/practical-tool-bundle/tests/better-search.test.ts` 新增 `shouldDisableParentIgnore`、`loadDirectoryIgnoreRules` 与 `grep` 显式 `path` 注入 `--no-ignore-parent` 的函数边界单测（覆盖常规目录、`.gitignore` 排除目录及子目录、否定规则、`.git/info/exclude`、git worktree `.git` 文件、非 Git 目录 `.ignore`/`.rgignore`、跨仓库软链与单文件 `path`）
+- [X] T001 [US1] 在 `packages/practical-tool-bundle/tests/better-search.test.ts` 新增 `shouldDisableParentIgnore`、`loadDirectoryIgnoreRules` 与 `grep` 显式 `path` 注入 `--no-ignore-parent` 的函数边界单测（覆盖常规目录、`.gitignore` 排除目录及子目录、否定规则、`.git/info/exclude`、git worktree `.git` 文件、非 Git 目录 `.ignore`/`.rgignore`、跨仓库软链与单文件 `path`）
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] 在 `packages/practical-tool-bundle/src/better-search/ignore.ts` 实现 `shouldDisableParentIgnore` 与 `loadDirectoryIgnoreRules`，复用 `packages/practical-tool-bundle/src/sidebar-file-tools/dir-search.ts` 的 `parseGitignoreFile` 与 `matchGitignoreRules`
-- [ ] T003 [US1] 在 `packages/practical-tool-bundle/src/better-search/tools.ts` 接入 `shouldDisableParentIgnore`，在显式 `path` 指向目录且需屏蔽祖先忽略时于 `--` 前插入 `--no-ignore-parent`
+- [X] T002 [US1] 在 `packages/practical-tool-bundle/src/better-search/ignore.ts` 实现 `shouldDisableParentIgnore` 与 `loadDirectoryIgnoreRules`，复用 `packages/practical-tool-bundle/src/sidebar-file-tools/dir-search.ts` 的 `parseGitignoreFile` 与 `matchGitignoreRules`
+- [X] T003 [US1] 在 `packages/practical-tool-bundle/src/better-search/tools.ts` 接入 `shouldDisableParentIgnore`，在显式 `path` 指向目录且需屏蔽祖先忽略时于 `--` 前插入 `--no-ignore-parent`
 
 **Checkpoint**: User Story 1 独立可测且通过。
 
