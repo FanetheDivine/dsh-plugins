@@ -417,4 +417,32 @@ describe('startRowWatch', () => {
     expect(mounted[1]?.disposed).toBe(false);
     stop();
   });
+
+  it('按需装卸 continueSession 分包并在重新开启后恢复挂载', async () => {
+    const mock = makeWatchEnv({ continueSession: true });
+    const spy = vi.spyOn(chunkLoader, 'loadClientChunk').mockResolvedValue({
+      installContinueSession: () => undefined,
+    });
+    const { ctx, mounted } = makeWatchCtx();
+
+    const stop = startRowWatch(ctx, mock.env);
+    await flushMicrotasks();
+
+    expect(mounted.map((item) => item.name)).toEqual([
+      'dsh-plugin-practical-tool-bundle/continueSession',
+    ]);
+    expect(spy).toHaveBeenCalledWith('client.continue-session.js', expect.any(Function));
+
+    mock.setRows({ continueSession: false });
+    mock.emit(ROW_STATUS_REFRESH_EVENT);
+    await flushMicrotasks();
+    expect(mounted[0]?.disposed).toBe(true);
+
+    mock.setRows({ continueSession: true });
+    mock.emit(ROW_STATUS_REFRESH_EVENT);
+    await flushMicrotasks();
+    expect(mounted).toHaveLength(2);
+    expect(mounted[1]?.disposed).toBe(false);
+    stop();
+  });
 });

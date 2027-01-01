@@ -102,6 +102,7 @@ describe('状态路由', () => {
       extendTurnFork: true,
       classicMarkdown: true,
       rightbarOverlay: false,
+      continueSession: true,
       restart: false,
       sweeper: true,
     });
@@ -141,6 +142,7 @@ describe('状态路由', () => {
       extendTurnFork: null,
       classicMarkdown: null,
       rightbarOverlay: null,
+      continueSession: null,
       restart: null,
       sweeper: null,
     });

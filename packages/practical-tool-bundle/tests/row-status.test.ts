@@ -65,6 +65,7 @@ describe('readRowStatus', () => {
       extendTurnFork: true,
       classicMarkdown: true,
       rightbarOverlay: true,
+      continueSession: true,
       restart: true,
       sweeper: true,
     });
@@ -84,6 +85,7 @@ describe('readRowStatus', () => {
             extendTurnFork: volatile(false),
             classicMarkdown: volatile(false),
             rightbarOverlay: volatile(false),
+            continueSession: volatile(false),
           },
           rawConfig: {
             sidebarFileTools: true,
@@ -111,6 +113,7 @@ describe('readRowStatus', () => {
     expect(status.extendTurnFork).toBe(false);
     expect(status.classicMarkdown).toBe(false);
     expect(status.rightbarOverlay).toBe(false);
+    expect(status.continueSession).toBe(false);
     expect(status.widgets).toBe(true);
     expect(status.restart).toBe(false);
     expect(status.sweeper).toBe(true);
@@ -146,6 +149,7 @@ describe('readRowStatus', () => {
     expect(status.extendTurnFork).toBe(true);
     expect(status.classicMarkdown).toBe(true);
     expect(status.rightbarOverlay).toBe(true);
+    expect(status.continueSession).toBe(true);
     expect(status.restart).toBe(true);
     expect(status.sweeper).toBe(false);
   });
@@ -201,6 +205,7 @@ describe('readRowStatus', () => {
       extendTurnFork: false,
       classicMarkdown: false,
       rightbarOverlay: false,
+      continueSession: false,
       restart: false,
       sweeper: false,
     });
@@ -221,6 +226,7 @@ describe('readRowStatus', () => {
       extendTurnFork: null,
       classicMarkdown: null,
       rightbarOverlay: null,
+      continueSession: null,
       restart: null,
       sweeper: null,
     });
