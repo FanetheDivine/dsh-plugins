@@ -40,6 +40,8 @@ import { registerWorkspace } from './register-workspace.ts';
 export interface RdtEnvCustomization {
   readonly profileMode?: 'minimal' | 'web';
   readonly preserveExistingPatch?: boolean;
+  readonly defaultPreset?: string;
+  readonly legacyPresetsEnabled?: boolean;
   readonly extraPlugins?: readonly string[];
   readonly cordisPatchLines?: readonly string[];
   readonly extraHmrRoots?: readonly string[];
@@ -377,6 +379,10 @@ async function main(): Promise<void> {
     hmrRoots,
     welcome,
     ...(custom.cordisPatchLines ? { pluginLines: custom.cordisPatchLines } : {}),
+    ...(custom.defaultPreset ? { defaultPreset: custom.defaultPreset } : {}),
+    ...(custom.legacyPresetsEnabled !== undefined
+      ? { legacyPresetsEnabled: custom.legacyPresetsEnabled }
+      : {}),
     ...(custom.preserveExistingPatch ? { preserveExisting: true } : {}),
   });
 
