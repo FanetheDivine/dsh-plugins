@@ -28,8 +28,8 @@
 
 - 本行通过宿主 `pluginManager.setPluginEnabled` 直接修改当前 profile 的 `cordis.patch.yml`；无 profile 或未挂载 `pluginManager` 的运行模式退化为只读查看。
 - 停用本行或卸载本包不会自动回滚已写入 `cordis.patch.yml` 的禁用条目，用户需通过面板重新打开或手动编辑 profile 补丁恢复。
-- `plan`（`ui-plan`）与 `present`（`deliverable-file-references`）只停用宿主层行，改不了 `standard`/`ptc`/`cordis` 预设声明中直接挂载的 `/plan`、`exit_plan_mode` 与 `present` 工具。
-- `goal` 宿主行被官方预设强依赖，实测停用会导致 `standard`/`ptc`/`cordis` 三个预设 `broken`，因此不纳入受管清单。
+- `plan`（`ui-plan`）与 `present`（`deliverable-file-references`）只停用宿主层行，改不了 `standard`/`ptc` 预设声明中直接挂载的 `/plan`、`exit_plan_mode` 与 `present` 工具。
+- `goal` 宿主行被官方预设强依赖，实测停用会导致 `standard`/`ptc` 官方预设 `broken`，因此不纳入受管清单。
 - `workspace-dependencies` 在 bundle 层使用 `!!js` 条件表达式，本行在恢复启用时通过删除 profile 覆写避免误写 `disabled: false`；若用户在外部手写了 `disabled: false`，需手动清理。
 - 未开启 HMR 的 profile 在切换后需重启 DSH 生效；高优先级覆盖层（home patch 或 `--patch`）优先于 profile 补丁。
 
@@ -74,7 +74,7 @@
 ## 右侧文件栏增强
 
 - 隐藏项默认开启通过 `ctx.slots.entries('sidebar.right.pane.tab')` 读取宿主 `ui-sidebar-files` 注册项并调用 `setSearchPreferences` 直接同步；宿主调整内部注册项结构时静默跳过，不做 DOM 兜底同步。
-- 文本直接编辑通过 `sidebar.right.tab.document` 槽位以 `priority: -2` 覆盖宿主的 `code` 与 `text` 两个正文键，并借助 `[data-document-viewer-menu]` 与 `[role="menu"]` 收敛为二态；观察器收敛于 `[data-rightbar-col]`、其父容器浅层及 `document.body` 直接子节点浅层，宿主调整正文键名或更高优先级时需同步核对。
+- 文本直接编辑通过 `sidebar.right.tab.document` 槽位以 `priority: -2` 覆盖宿主的 `code` 正文键，并借助 `[data-document-viewer-menu]` 与 `[role="menu"]` 收敛为二态；观察器收敛于 `[data-rightbar-col]`、其父容器浅层及 `document.body` 直接子节点浅层，宿主调整正文键名或更高优先级时需同步核对。
 - 单文件编辑上限固定为 `4 MiB`，二进制文件与非普通文件拒绝编辑；外部同时修改同一文件时返回 `409` 冲突由用户选择重新加载或覆盖保存。
 - 字号持久化依赖宿主 `configEditor.edit()` 写入当前 profile；无 `configEditor` 的只读运行环境仅支持查看当前配置。
 - 悬停 `@` 引用通过纯 CSS 伪元素挂载于宿主文件树行主操作元素末尾（`li[data-files-entry][data-files-path] > div:not([data-dsh-sft-inline-host]):hover > button|span:first-child::after`），不向文件树注入按钮 DOM 也不注册 `MutationObserver`；悬停变绿与点击拦截基于名称末尾元素几何坐标计算，依赖宿主文件树 `data-files-entry`、`data-files-path`、主操作元素内部末子节点为名称容器、`[data-sidebar-right-session]` 与 `--dsw-*` 主题令牌。
@@ -103,7 +103,7 @@
 
 - 清理会先归档未置顶会话并永久删除已归档会话日志目录，无法撤销。
 - 打开中的会话（`keepIds`）、运行中的会话（`WorkspaceActiveSessionError`）会被跳过；请求开始时或删除阶段仍由 `ctx.sessions` 持有的会话会计入 `deferred` 并保留日志，重启 DSH 释放内存后可删。
-- 日志目录删除面向默认 JSONL 目录布局（`<DSH home>/sessions/<project key>/<session id>`），不经由宿主 `workspaceRegistry.deleteSession`。
+- 日志目录删除面向默认 JSONL 目录布局（`<DSH home>/sessions/<project key>/<session id>`），通过单次目录索引批量删除，不逐个调用宿主 `workspaceRegistry.deleteSession`：宿主当前仅提供单会话串行删除接口，每次调用都会全量扫描磁盘会话头并多次重写状态文件，批量清理场景下耗时显著偏高。
 - 打开状态只覆盖当前客户端：同一会话在另一个浏览器窗口或客户端打开时仍会被清理。
 - 读不到界面持有信息时按无打开会话继续清理，打开中的会话可能被归档。
 - 已归档集合中仍有条目但日志已消失的会话不再出现在计数里。

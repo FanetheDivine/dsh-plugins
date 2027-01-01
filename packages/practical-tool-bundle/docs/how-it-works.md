@@ -78,7 +78,7 @@
 
 ### 工作区目录切换工具
 
-- 在宿主 `ctx.tools.register()` 注册 `change_workdir`，除显式收紧工具白名单的 `chat` 预设外，对 `standard`、`ptc`、`cordis`、`lite`、`minimal` 与自定义预设均可用。
+- 在宿主 `ctx.tools.register()` 注册 `change_workdir`，除显式收紧工具白名单的 `chat` 预设外，对 `standard`、`ptc`、`lite`、`minimal` 与自定义预设均可用。
 - 目标目录须为会话初始工作区根目录（`agent.session.header.cwd ?? workingDirectory.defaultDirectory`）或其子目录：省略、`undefined`、空串与空白串复位至工作区根目录；其余输入先尝试解析为绝对路径（Windows 盘符、UNC、MSYS `/c/...` 与 POSIX 绝对路径），再尝试基于当前 `workingDirectory`（`workingDirectory.get(session)`）解析为相对路径（正/反斜杠、`.`、`..`），经规范真实路径校验拦截越界、外指符号链接与非目录目标，再由 `workingDirectory.set()` 提交。解析目标与调用前当前目录一致时返回 `"You are still in <cwd>. The workspace root is <workspace>."`；切至其他子目录返回 `"Working directory changed"`，回到工作区根目录返回 `"Working directory reset to workspace root"`（失败提示 `"The workspace root is <workspaceRoot>. New working directory must ..."`）。
 - `bash` 与 `pwsh` 的 `workdir` 参数裁剪归属「精简工具 Schema」，本能力只负责 `change_workdir` 工具的注册、注销与工作区目录切换。
 

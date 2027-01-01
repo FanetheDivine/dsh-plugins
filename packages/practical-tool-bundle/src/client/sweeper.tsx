@@ -119,7 +119,6 @@ interface WorkspaceViewLike {
 /** Workspace 列表快照的最小结构。 */
 interface WorkspaceSnapshotLike {
   phase?: string;
-  state?: string;
   pinnedSessionIds: readonly string[];
   archivedSessionIds: readonly string[];
   items: readonly WorkspaceViewLike[];
@@ -146,9 +145,9 @@ function workspacesOf(ctx: Context): WorkspacesServiceLike {
   return (ctx as Context & { workspaces: WorkspacesServiceLike }).workspaces;
 }
 
-/** 列表首个快照是否就绪；0.2.2 客户端用 phase，更早的版本用 state。 */
+/** 列表首个快照是否就绪。 */
 function listReady(snapshot: WorkspaceSnapshotLike): boolean {
-  return snapshot.phase === 'ready' || snapshot.state === 'ready';
+  return snapshot.phase === 'ready';
 }
 
 /** 把清理结果或请求失败组合成一行文案。 */
