@@ -33,7 +33,7 @@ description: "Task list for simplifying speckit-worktree-finish SKILL.md"
 
 **Purpose**: 按 `quickstart.md` 执行行数、内容清单、受影响范围与根级门禁验证。
 
-- [ ] T002 按 `specs/002-simplify-worktree-finish/quickstart.md` 核对 `.agents/skills/speckit-worktree-finish/SKILL.md` 行数、6 个脚本调用、10 类轮询令牌与安全禁令，运行 `pnpm affected -- --base origin/main` 与 `pnpm check:root` 确认退出码为 0
+- [X] T002 按 `specs/002-simplify-worktree-finish/quickstart.md` 核对 `.agents/skills/speckit-worktree-finish/SKILL.md` 行数、6 个脚本调用、10 类轮询令牌与安全禁令，运行 `pnpm affected -- --base origin/main` 与 `pnpm check:root` 确认退出码为 0
 
 ---
 
