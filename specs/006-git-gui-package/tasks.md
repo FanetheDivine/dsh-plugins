@@ -18,12 +18,12 @@ description: "Task list for adding dsh-plugin-git-gui placeholder package and pu
 
 **Purpose**: Create package manifest, build/type/test configuration, and bundle patch for `packages/git-gui`.
 
-- [ ] T001 [P] Create public package manifest (`name: "dsh-plugin-git-gui"`, `version: "0.1.0"`, `catalog:` devDependencies, no `private`) in `packages/git-gui/package.json`
-- [ ] T002 [P] Create Cordis bundle patch inserting `dsh-plugin-git-gui` in `packages/git-gui/cordis.patch.yml`
-- [ ] T003 [P] Create TypeScript project configs in `packages/git-gui/tsconfig.json`, `packages/git-gui/tsconfig.host.json`, `packages/git-gui/tsconfig.client.json`, and `packages/git-gui/tsconfig.test.json`
-- [ ] T004 [P] Create host + browser dual build config (`tsdown --minify`, no `.d.ts`, `CLIENT_ID = 'dsh-plugin-git-gui'`) in `packages/git-gui/tsdown.config.ts`
-- [ ] T005 [P] Create Vitest `code` and `dist` project config in `packages/git-gui/vitest.config.ts`
-- [ ] T006 Run `pnpm install` to register `packages/git-gui` in `pnpm-lock.yaml`
+- [X] T001 [P] Create public package manifest (`name: "dsh-plugin-git-gui"`, `version: "0.1.0"`, `catalog:` devDependencies, no `private`) in `packages/git-gui/package.json`
+- [X] T002 [P] Create Cordis bundle patch inserting `dsh-plugin-git-gui` in `packages/git-gui/cordis.patch.yml`
+- [X] T003 [P] Create TypeScript project configs in `packages/git-gui/tsconfig.json`, `packages/git-gui/tsconfig.host.json`, `packages/git-gui/tsconfig.client.json`, and `packages/git-gui/tsconfig.test.json`
+- [X] T004 [P] Create host + browser dual build config (`tsdown --minify`, no `.d.ts`, `CLIENT_ID = 'dsh-plugin-git-gui'`) in `packages/git-gui/tsdown.config.ts`
+- [X] T005 [P] Create Vitest `code` and `dist` project config in `packages/git-gui/vitest.config.ts`
+- [X] T006 Run `pnpm install` to register `packages/git-gui` in `pnpm-lock.yaml`
 
 **Checkpoint**: Commit Phase 1 after `pnpm format` with `[X]` markers.
 
