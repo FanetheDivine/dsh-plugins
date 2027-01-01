@@ -67,3 +67,36 @@
   - 宪章原则 II、III、VII 当前为空壳单行跳转，真正的变更期 `MUST`/`禁止` 门禁散落在静态文档 `docs/testing.md`、`docs/documentation.md`、`docs/scripts.md`、`docs/i18n.md` 与 `docs/development.md:49` 中。
   - 反之，宪章原则 I、IV、VIII 混入了静态拓扑、日常 `check` 命令、包名硬编码（`dsh-plugin-meta-tools`、`dsh-plugin-lark-bridge`、`dsh-plugin-practical-tool-bundle` 的内部源码路径与 `E1`/`E9`），而 `docs/development.md` 又复述了宪章原则 I、IV、VI 及 `AGENTS.md` 的 Spec Kit 流程表，宪章治理表又第三次复述各 Spec Kit 阶段检查项。
   - `tests/package-agents-docs.test.ts` 当前固化了 `docs/development.md` 承载「宿主 glob 与 grep 的替换」及 `packages/template/AGENTS.md` 反向链接 `../../docs/template-conversion.md` 的旧结构，需要随新规范同步升级为全仓文档层级、零死链、零反向引用与零循环引用守护测试。
+
+## Technical Decisions
+
+### Decision 1: 静态文档严格单向层级与公共风险收口
+
+- **Decision**: 建立四层静态文档有向无环图（L0 根 `AGENTS.md` → L1a 根 `docs/*.md` 与 L1b `packages/*/AGENTS.md`；L1b → L2 `packages/*/README.md`、`packages/*/docs/*.md`、`packages/*/rdt/*.md`），新增根 `docs/known-risks.md` 统一承载全仓公共插件与 monorepo 风险，全部 6 个子包的 `docs/known-risks.md` 与 `docs/how-it-works.md` 只保留包专属内容。
+- **Rationale**: 宿主在访问子包时保证上层 `AGENTS.md` 已在会话上下文中；下层零反向引用彻底消除冗余与死链；独立 `docs/known-risks.md` 与各子包命名对齐，避免膨胀 `docs/development.md`。
+- **Alternatives considered**: 将公共风险塞入 `docs/development.md` 或保留在各子包 `known-risks.md` 中——前者使开发指南臃肿失焦，后者违反六仓相同内容抽离原则。
+
+### Decision 2: 自包含宪章 v7.0.0 与静态文档零重复解耦
+
+- **Decision**: 将全部变更期 `MUST`/`禁止`/`SHOULD` 约束集中收口到自包含的 `.specify/constitution.md`（版本号按 MAJOR 递增至 `7.0.0`），删除宪章对 `docs/*.md` 的链接、单包内部路径硬编码与重复的 6 行 Spec 阶段明细表；根 `docs/*.md` 仅保留静态事实、目录地图、命令清单与运行机制参考，删除所有指向 `.specify/constitution.md`、`AGENTS.md` 与 `.agents/skills/` 的链接。
+- **Rationale**: 消除宪章与 `docs/{testing,documentation,scripts}.md` 之间的 3 组循环引用，并满足「静态文档只写静态事实、宪章只在变更时查看且零重复」。
+- **Alternatives considered**: 保留宪章指向 `docs/*.md` 的跳转——无法消除循环引用，且会导致静态文档继续承载变更期硬门禁。
+
+### Decision 3: 单包专属升级核对与契约归位子包
+
+- **Decision**: 将 `practical-tool-bundle` 的「宿主 `glob` 与 `grep` 核对」迁入 `packages/practical-tool-bundle/docs/known-risks.md`（并同步更新同包 `how-it-works.md`、`src/better-search/index.ts` 与 `rdt/browser-test.ts` 的引用/注释）；将 `template` 的 `z.toJSONSchema` 升级核对迁入 `packages/template/docs/known-risks.md`；删除单仓残留 `packages/lark-bridge/docs/change-categories.md`。
+- **Rationale**: 单包专属约束归位对应子包后，子包内文档间仅存在同层平级引用，消除所有向根文档的反向引用。
+- **Alternatives considered**: 将各包专属升级检查堆叠在根 `docs/development.md`——违反单一归属与公共/专属分离原则。
+
+### Decision 4: `CHANGELOG.md` 归档脚本与发版流程一致化
+
+- **Decision**: 在 `scripts/release-archive.ts` 的 `planArchive()` 中兼容剥离可选前导 `## Unreleased` 标题，使空 `## Unreleased` 返回空正文并避免归档文件嵌套 `## Unreleased`；同时统一 `release/SKILL.md` 与 `speckit-worktree-finish/SKILL.md` 约定在 `# Changelog` 下直接记录条目；改进 `.agents/skills/release/scripts/wait-npm-version.ts` 在缺少 `--pkg` 时的报错引导。
+- **Rationale**: 既与当前全部 6 个 `packages/*/CHANGELOG.md` 的 `# Changelog` 初始模板一致，又向后兼容手动写入 `## Unreleased` 的场景。
+- **Alternatives considered**: 强制重写全部 `CHANGELOG.md` 模板为包含 `## Unreleased`——修改成本更高且仍需在归档脚本剥离标题。
+
+### Decision 5: 全仓静态文档单测自动化守护
+
+- **Decision**: 升级 `tests/package-agents-docs.test.ts` 覆盖全仓静态 Markdown 文档的相对链接解析、单向层级约束、零循环引用、零旧独立仓库 URL、零过期版本号、6 包 `rdt/cases.md` 完整性及索引 100% 覆盖；并在 `tsconfig.scripts.json` 中纳入 `packages/*/tsdown.config.ts` 与 `packages/*/vitest.config.ts`。
+- **Rationale**: 通过 `pnpm check:root` 自动化门禁防止未来提交重新引入死链、反向引用或模板残留。
+- **Alternatives considered**: 仅人工审查不写守护单测——后续变更容易回退。
+
