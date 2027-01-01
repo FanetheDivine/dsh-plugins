@@ -11,4 +11,5 @@ DeepSeek Harness 插件集合 Monorepo。
 | [packages/better-mcp](./packages/better-mcp) | [dsh-plugin-better-mcp](https://www.npmjs.com/package/dsh-plugin-better-mcp) |
 | [packages/meta-tools](./packages/meta-tools) | [dsh-plugin-meta-tools](https://www.npmjs.com/package/dsh-plugin-meta-tools) |
 | [packages/lark-bridge](./packages/lark-bridge) | [dsh-plugin-lark-bridge](https://www.npmjs.com/package/dsh-plugin-lark-bridge) |
+| [packages/git-gui](./packages/git-gui) | [dsh-plugin-git-gui](https://www.npmjs.com/package/dsh-plugin-git-gui) |
 | [packages/template](./packages/template) | 无 |
