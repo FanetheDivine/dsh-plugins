@@ -241,7 +241,7 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 - 「体验优化」行的 `continueSession` 开关默认开启，控制前端分包 `client.continue-session.js` 与宿主子插件 `continue-session`。
 - 分包通过 `conversation.composer.bar` 槽位订阅定位 `module` 为 `@deepseek-ai/dsh-client-ui-conversation` 的内置条目，可逆包装其组件，保留宿主输入框原有子槽位与交互。
 - 包装层订阅当前会话事件窗口，存在至少一条 `user/message` 来源为 `user` 或 `assistant/message` 时，用内部失败序号合成 `conversationContinuation` 投影，让宿主输入框按自身空闲、草稿、附件、队列、阻止、权限与子代理规则显示继续三角。
-- 点击继续三角时实时判定事件窗口：最新用户输入后最近助手消息的最后一个内容块为非空 `text` 时，经会话公开 `prompt` 接口发送用户消息 `continue your work`；否则在宿主给出真实失败序号时调用宿主继续回调，合成状态 POST `/api/dsh-practical-tools/continue-session` 路由。
+- 点击继续三角时实时判定事件窗口：最新用户输入后最近助手消息的最后一个内容块为非空 `text` 时，经会话公开 `prompt` 接口发送用户消息 `continue`；否则在宿主给出真实失败序号时调用宿主继续回调，合成状态 POST `/api/dsh-practical-tools/continue-session` 路由。
 - 宿主继续路由在 `connection` 与 `sessionController` 就绪时注册，经 `sessionController.resolveAgent` 解析空闲会话 Agent，再用 `agent.runMaintenance` 与 `agent.followup` 提交 `content: []`、来源 `retry` 的空用户消息；运行中、存在待处理真人输入或提交失败返回 409/500。
 - 进行中的继续请求按会话防重，前端路由失败记录告警，模型请求失败由宿主会话错误提示呈现。关闭开关或停用行时释放路由、还原条目组件与描述符并刷新槽位。
 

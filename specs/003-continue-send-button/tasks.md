@@ -79,6 +79,13 @@
 - [X] T019 `[Unit: Function I/O]` 删除「体验优化」开关说明中的继续方式描述，将文本继续消息改为 `continue your work`，同步单测、文档与发布声明
 - [X] T020 `[Real-Device: DSH]` 更新真机用例断言并重跑包级 `full-check` 与隔离真机套件
 
+## Phase 7: Acceptance Adjustment - Final Continue Prompt
+
+**Purpose**: 将文本继续消息精简为 `continue`
+
+- [X] T021 将文本继续消息改为 `continue`，同步单测、文档与发布声明
+- [X] T022 `[Real-Device: DSH]` 更新真机断言并重跑包级 `full-check` 与隔离真机套件
+
 ## Dependencies & Execution Order
 
 - Phase 1 的配置与状态键是 Phase 2 与 Phase 4 的前置。

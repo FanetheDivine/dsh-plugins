@@ -29,9 +29,9 @@
 
 ### Decision 3: 继续动作与公开接口
 
-- **Decision**: 事件窗口纯函数判定「有消息」与「最后模型输出是否非空 text」，动作在点击时实时计算。text 场景通过 `Session.prompt([{ type: 'text', text: 'continue your work' }], 'queue')` 发送用户消息；非 text 场景在宿主已给真实失败序号时调用宿主原 `retry`，否则经宿主继续路由提交空继续请求。
+- **Decision**: 事件窗口纯函数判定「有消息」与「最后模型输出是否非空 text」，动作在点击时实时计算。text 场景通过 `Session.prompt([{ type: 'text', text: 'continue' }], 'queue')` 发送用户消息；非 text 场景在宿主已给真实失败序号时调用宿主原 `retry`，否则经宿主继续路由提交空继续请求。
 - **Rationale**: 复用宿主公开会话接口与现有错误继续路径，兼容宿主手动继续的空请求语义；点击时实时读取事件窗口避免渲染闭包过期。
-- **Alternatives considered**: 通过输入框草稿与 `submit()` 模拟发送需要写草稿并依赖内部提交流程；始终发送文本 `continue your work` 不符合非 text 场景保持上下文不变的要求。
+- **Alternatives considered**: 通过输入框草稿与 `submit()` 模拟发送需要写草稿并依赖内部提交流程；始终发送文本 `continue` 不符合非 text 场景保持上下文不变的要求。
 
 ### Decision 4: 配置与分包
 

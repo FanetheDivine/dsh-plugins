@@ -4,7 +4,7 @@
 
 ## Summary
 
-在「体验优化」行新增默认开启的 `continueSession` 开关，前端按需分包通过可逆包装宿主 `conversation.composer.bar` 槽位条目组件，复用宿主继续三角，并在点击时按事件窗口判定发送 `continue your work` 用户消息或提交空继续请求。宿主公开 `session.prompt` 只接受可继续报错会话的空请求，其它非 text 状态由本包宿主路由解析会话 Agent 并提交空 retry 用户消息。
+在「体验优化」行新增默认开启的 `continueSession` 开关，前端按需分包通过可逆包装宿主 `conversation.composer.bar` 槽位条目组件，复用宿主继续三角，并在点击时按事件窗口判定发送 `continue` 用户消息或提交空继续请求。宿主公开 `session.prompt` 只接受可继续报错会话的空请求，其它非 text 状态由本包宿主路由解析会话 Agent 并提交空 retry 用户消息。
 
 ## Technical Context
 
@@ -71,7 +71,7 @@ packages/practical-tool-bundle/
 ## Function Boundaries & Testability
 
 - `[Unit: Function I/O]` `analyzeContinueState(entries)`：纯函数返回 `hasMessages` 与 `lastOutputIsText`，覆盖空窗口、注入消息、失败尝试、非 text 最后块、文本最后块与最新用户输入边界。
-- `[Unit: Function I/O]` `performContinueAction(...)`：接收事件窗口、宿主 `retry` 与假会话 `prompt`，断言文本行动作发送 `continue your work`、真实失败序号调用宿主继续、合成状态调用宿主继续路由、在途防重。
+- `[Unit: Function I/O]` `performContinueAction(...)`：接收事件窗口、宿主 `retry` 与假会话 `prompt`，断言文本行动作发送 `continue`、真实失败序号调用宿主继续、合成状态调用宿主继续路由、在途防重。
 - `[Unit: Function I/O]` `registerContinueSessionRoute(connection, resolveAgent)`：断言空闲有消息会话调用 `followup` 提交空 retry 用户消息，运行中、有待处理输入、会话缺失与非法请求返回对应错误。
 - `[Unit: Function I/O]` `installComposerBarPatch(slots, wrapper, warn)`：假槽位注册表断言定位宿主条目、可逆包装、刷新槽位版本与还原原组件描述符。
 - `[Unit: Function I/O]` 行配置与状态：沿用现有配置规范化、配置面板差异写入与状态路由单测补新字段断言。

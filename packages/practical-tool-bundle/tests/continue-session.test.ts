@@ -348,7 +348,7 @@ function deferred<T>() {
 }
 
 describe('performContinueAction', () => {
-  it('最后模型输出为 text 时发送 continue your work 用户消息', async () => {
+  it('最后模型输出为 text 时发送 continue 用户消息', async () => {
     const { binding, prompt } = makeBinding([
       userEntry(),
       assistantEntry([{ type: 'text', text: '回答' }]),
@@ -363,9 +363,9 @@ describe('performContinueAction', () => {
       synthetic: false,
     });
 
-    expect(CONTINUE_MESSAGE).toBe('continue your work');
+    expect(CONTINUE_MESSAGE).toBe('continue');
     expect(outcome).toBe('send-continue-message');
-    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: 'continue your work' }], 'queue');
+    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: 'continue' }], 'queue');
     expect(retry).not.toHaveBeenCalled();
   });
 

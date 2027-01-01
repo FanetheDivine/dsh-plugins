@@ -20,7 +20,7 @@ const REFRESH_BUMP_KEY = '__dsh_practical_tools_continue_session_refresh__';
 export const SYNTHETIC_CONTINUATION_SEQ = -1;
 
 /** 模型最后输出为 text 时发送的用户消息内容。 */
-export const CONTINUE_MESSAGE = 'continue your work';
+export const CONTINUE_MESSAGE = 'continue';
 
 /** 日志前缀。 */
 const LOG_PREFIX = '[dsh-plugin-practical-tool-bundle] continue-session:';

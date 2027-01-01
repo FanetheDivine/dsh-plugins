@@ -2959,7 +2959,7 @@ try {
     const continueUserText = (await userRows.last().innerText()).split('\n')[0]?.trim();
     assert.equal(
       continueUserText,
-      'continue your work',
+      'continue',
       `继续消息内容不符：${await userRows.last().innerText()}`,
     );
     await waitForLocatorCount(replyText, repliesBeforeText + 1, 30000);
@@ -2985,8 +2985,8 @@ try {
     await waitForLocatorCount(userRows, usersBeforeAbort + 1, 15000);
     assert.equal(
       (await userRows.last().innerText()).split('\n')[0]?.trim(),
-      'continue your work',
-      `中止后继续应发送 continue your work 用户消息：${await userRows.last().innerText()}`,
+      'continue',
+      `中止后继续应发送 continue 用户消息：${await userRows.last().innerText()}`,
     );
     await waitForLocatorCount(replyText, repliesBeforeAbort + 1, 30000);
 
