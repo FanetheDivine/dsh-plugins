@@ -222,7 +222,7 @@ describe('目录打开计划与侧栏重定向', () => {
 
     fake.sidebar.openResource?.('dsh-resource://file/session/s1/D:/Repo/docs');
     await flushMicrotasks();
-    expect(fake.focus).toHaveBeenCalledWith('dir-1');
+    expect(fake.focus).toHaveBeenCalledWith('dir-1', { reveal: true });
     expect(fake.openTabIn).not.toHaveBeenCalled();
 
     fake.tabs.length = 0;
@@ -231,7 +231,7 @@ describe('目录打开计划与侧栏重定向', () => {
     fake.sidebar.openResource?.('dsh-resource://file/session/s1/D:/Repo/docs');
     await flushMicrotasks();
     expect(fake.openTabIn).toHaveBeenCalledTimes(1);
-    expect(fake.focus).toHaveBeenCalledWith('tab-1');
+    expect(fake.focus).toHaveBeenCalledWith('tab-1', { reveal: true });
     dispose();
   });
 });

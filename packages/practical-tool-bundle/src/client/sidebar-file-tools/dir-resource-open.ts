@@ -53,7 +53,7 @@ export interface DirResourceSidebarRight {
   openResourceIn?(sessionId: string, address: string, options?: DirResourceOpenOptions): void;
   openTab?(kind: string, options?: DirResourceOpenOptions): void;
   openTabIn?(sessionId: string, kind: string, options?: DirResourceOpenOptions): void;
-  focus?(tabId: string): void;
+  focus?(tabId: string, options?: { readonly reveal?: boolean | undefined }): void;
 }
 
 /** 路径解析函数，默认调用宿主 `/ops/resolve`，测试可注入结果。 */
@@ -144,7 +144,7 @@ function openResolvedDirectory(
   if (plan.kind === DIR_BROWSER_KIND) {
     const existing = findExistingDirBrowserTab(sidebarRight, sessionId, resolved.absolutePath);
     if (existing !== undefined) {
-      sidebarRight.focus?.(existing.id);
+      sidebarRight.focus?.(existing.id, { reveal: true });
       return;
     }
   }

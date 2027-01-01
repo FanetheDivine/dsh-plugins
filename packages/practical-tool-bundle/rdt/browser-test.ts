@@ -1195,6 +1195,17 @@ try {
   await check('C9 对话目录路径链接打开目录浏览并保持文件链接行为', async () => {
     const dirPath = toSlashPath(join(WORKSPACE, 'src'));
     const filePath = toSlashPath(join(WORKSPACE, 'src', 'sample.ts'));
+    const closeRightPanel = async () => {
+      if ((await page.locator('[data-sidebar-right-panel][data-sidebar-right-open]').count()) > 0) {
+        await page.locator('[data-sidebar-right-toggle]').first().click();
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]') === null,
+          undefined,
+          { timeout: 10000 },
+        );
+      }
+    };
     writeFileSync(
       join(root, 'dir-link.json'),
       JSON.stringify({ dir: dirPath, file: filePath }),
@@ -1209,6 +1220,7 @@ try {
     await selectPreset('标准模式');
     await submitPrompt('[RDT_DIR_LINK:dir]');
 
+    await closeRightPanel();
     const dirLink = page.getByRole('button', { name: dirPath, exact: true }).last();
     await dirLink.waitFor({ state: 'visible', timeout: 30000 });
     await dirLink.click();
@@ -1222,7 +1234,9 @@ try {
     );
 
     const tabsBefore = await page.locator('[data-sidebar-right-panel] [role="tab"]').count();
+    await closeRightPanel();
     await dirLink.click();
+    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(600);
     assert.equal(
       await page.locator('[data-dsh-sft-dir-page]').count(),
@@ -1236,10 +1250,18 @@ try {
     );
 
     await submitPrompt('[RDT_DIR_LINK:file]');
+    await closeRightPanel();
     const fileLink = page.getByRole('button', { name: filePath, exact: true }).last();
     await fileLink.waitFor({ state: 'visible', timeout: 30000 });
     await fileLink.click();
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-sidebar-right-panel] [role="tab"][aria-selected="true"]')
+          ?.textContent?.includes('sample.ts') ?? false,
+      undefined,
+      { timeout: 15000 },
+    );
     assert.equal(await activeRightTab(page), 'sample.ts', '文件路径链接未按文件预览打开');
     assert(
       (await page.locator('[data-textpreview-url]').count()) > 0,
