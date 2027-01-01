@@ -1,4 +1,4 @@
-// 全仓文档单向层级、链接完整性与单一事实源校验：守护 L0/L1a/L1b/L2 严格 DAG、宪章零重复、6 包索引与零残留。
+// 全仓文档单向层级、链接完整性与单一事实源校验：守护 L0/L1a/L1b/L2 严格 DAG、宪章零重复、7 包索引与零残留。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -166,6 +166,7 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
 
     expect(pkgDirs).toEqual([
       'better-mcp',
+      'git-gui',
       'lark-bridge',
       'meta-tools',
       'practical-tool-bundle',
@@ -187,7 +188,7 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
     }
   });
 
-  it('L1b 各子包 AGENTS.md 覆盖全部 6 包，100% 索引包内 docs/ 与 rdt/（不链接 README.md 且不含专属约束重复），且禁止越界/反向链接', () => {
+  it('L1b 各子包 AGENTS.md 覆盖全部 7 包，100% 索引包内 docs/ 与 rdt/（不链接 README.md 且不含专属约束重复），且禁止越界/反向链接', () => {
     const forbiddenHeadings = [
       '# 主工作区',
       '# 开发流程',

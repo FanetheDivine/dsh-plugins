@@ -38,19 +38,19 @@ description: "Task list for adding dsh-plugin-git-gui placeholder package and pu
 
 > **Write tests FIRST before implementation (Constitution Principle II)**
 
-- [ ] T007 [P] [US1] `[Unit: Function I/O]` Create build freshness & pack report helpers in `packages/git-gui/tests/support/dist-freshness.ts` and `packages/git-gui/tests/support/pack-report.ts`
-- [ ] T008 [P] [US1] `[Unit: Function I/O]` Add host/client activation and bilingual locale parity unit tests in `packages/git-gui/tests/plugin.test.ts`
-- [ ] T009 [P] [US1] `[Unit: Function I/O]` Add build freshness, pack report parser, and `npm pack --dry-run` tarball boundary tests in `packages/git-gui/tests/dist-freshness.test.ts`, `packages/git-gui/tests/pack-report.test.ts`, and `packages/git-gui/tests/package-pack.test.ts`
+- [X] T007 [P] [US1] `[Unit: Function I/O]` Create build freshness & pack report helpers in `packages/git-gui/tests/support/dist-freshness.ts` and `packages/git-gui/tests/support/pack-report.ts`
+- [X] T008 [P] [US1] `[Unit: Function I/O]` Add host/client activation and bilingual locale parity unit tests in `packages/git-gui/tests/plugin.test.ts`
+- [X] T009 [P] [US1] `[Unit: Function I/O]` Add build freshness, pack report parser, and `npm pack --dry-run` tarball boundary tests in `packages/git-gui/tests/dist-freshness.test.ts`, `packages/git-gui/tests/pack-report.test.ts`, and `packages/git-gui/tests/package-pack.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T010 [P] [US1] Create plugin constant and minimal host entry (`name`, `inject`, `Config`, `apply`) in `packages/git-gui/src/constants.ts` and `packages/git-gui/src/index.ts`
-- [ ] T011 [P] [US1] Create bilingual frontend dictionary (`zh`/`en`, `LocaleNamespaceMap`) and minimal browser entry in `packages/git-gui/src/client/locales.ts` and `packages/git-gui/src/client/index.ts`
-- [ ] T012 [P] [US1] Create bilingual package metadata resources (`meta.title`, `meta.description`) in `packages/git-gui/locale/zh.json` and `packages/git-gui/locale/en.json`
-- [ ] T013 [P] [US1] Create package public readme, package `AGENTS.md`, and static technical docs in `packages/git-gui/README.md`, `packages/git-gui/AGENTS.md`, `packages/git-gui/docs/how-it-works.md`, and `packages/git-gui/docs/known-risks.md`
-- [ ] T014 [P] [US1] Create isolated RDT customization, test cases doc, and executable backend/browser drivers (`100755`, LF, `-h`/`--help`) in `packages/git-gui/rdt/env-config.ts`, `packages/git-gui/rdt/cases.md`, `packages/git-gui/rdt/run-test.ts`, and `packages/git-gui/rdt/browser-test.ts`
-- [ ] T015 [US1] Register `packages/git-gui` in root `AGENTS.md`, `README.md`, `docs/development.md`, and `tests/package-agents-docs.test.ts`
-- [ ] T016 [US1] Run `pnpm --filter dsh-plugin-git-gui full-check` and `pnpm full-check` to verify all checks pass
+- [X] T010 [P] [US1] Create plugin constant and minimal host entry (`name`, `inject`, `Config`, `apply`) in `packages/git-gui/src/constants.ts` and `packages/git-gui/src/index.ts`
+- [X] T011 [P] [US1] Create bilingual frontend dictionary (`zh`/`en`, `LocaleNamespaceMap`) and minimal browser entry in `packages/git-gui/src/client/locales.ts` and `packages/git-gui/src/client/index.ts`
+- [X] T012 [P] [US1] Create bilingual package metadata resources (`meta.title`, `meta.description`) in `packages/git-gui/locale/zh.json` and `packages/git-gui/locale/en.json`
+- [X] T013 [P] [US1] Create package public readme, package `AGENTS.md`, and static technical docs in `packages/git-gui/README.md`, `packages/git-gui/AGENTS.md`, `packages/git-gui/docs/how-it-works.md`, and `packages/git-gui/docs/known-risks.md`
+- [X] T014 [P] [US1] Create isolated RDT customization, test cases doc, and executable backend/browser drivers (`100755`, LF, `-h`/`--help`) in `packages/git-gui/rdt/env-config.ts`, `packages/git-gui/rdt/cases.md`, `packages/git-gui/rdt/run-test.ts`, and `packages/git-gui/rdt/browser-test.ts`
+- [X] T015 [US1] Register `packages/git-gui` in root `AGENTS.md`, `README.md`, `docs/development.md`, and `tests/package-agents-docs.test.ts`
+- [X] T016 [US1] Run `pnpm --filter dsh-plugin-git-gui full-check` and `pnpm full-check` to verify all checks pass
 
 **Checkpoint**: Run `pnpm full-check`, format, ensure `100755` executable bit on `packages/git-gui/rdt/run-test.ts` and `packages/git-gui/rdt/browser-test.ts`, and commit Phase 2 with `[X]` markers.
 

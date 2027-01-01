@@ -150,6 +150,7 @@ packages/
 ├── better-mcp/                            # MCP 服务器可视化管理与懒加载
 ├── meta-tools/                            # 工作区与会话元工具（输出 .d.ts 供下游引用）
 ├── lark-bridge/                           # 用飞书连接 DSH（workspace:* 依赖 meta-tools）
+├── git-gui/                               # VS Code 风格 Git 图形化界面
 └── template/                              # 私有参考示例与新包脚手架
 scripts/                                   # 受影响包检测、非交互 changeset 生成、拓扑批量 OIDC 发布与重复发布防护
 tests/                                     # 根级测试套件（文档守护、依赖版本、脚本与 RDT 基础能力）

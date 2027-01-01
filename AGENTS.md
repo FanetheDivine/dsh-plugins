@@ -11,6 +11,7 @@ DSH 插件 Monorepo，要求 Node.js >= 24.9.0，使用 pnpm workspace 与 `cata
 | `packages/better-mcp` | MCP 服务器可视化管理与懒加载 |
 | `packages/meta-tools` | 工作区与会话元工具 |
 | `packages/lark-bridge` | 用飞书连接 DSH |
+| `packages/git-gui` | VS Code 风格 Git 图形化界面 |
 | `packages/template` | 新插件参考示例与脚手架 |
 
 ## 常用命令
