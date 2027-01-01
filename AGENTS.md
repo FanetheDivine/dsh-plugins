@@ -6,12 +6,12 @@ DSH 插件 Monorepo，要求 Node.js >= 24，使用 pnpm workspace + catalog 管
 
 | 目录 | npm 包名 | 说明 | 发布 |
 | --- | --- | --- | --- |
-| `packages/practical-tool-bundle` | `dsh-plugin-practical-tool-bundle` | 实用工具合集（含专属约束见 [AGENTS.md](./packages/practical-tool-bundle/AGENTS.md)） | 是 |
-| `packages/skill-folder` | `dsh-plugin-skill-folder` | 全局技能可视化分组与折叠 | 是 |
-| `packages/better-mcp` | `dsh-plugin-better-mcp` | MCP 服务器可视化管理、OAuth 授权与懒加载 | 是 |
-| `packages/meta-tools` | `dsh-plugin-meta-tools` | 工作区与会话元工具（保留 `.d.ts`） | 是 |
-| `packages/lark-bridge` | `dsh-plugin-lark-bridge` | 飞书桥接与 Super Agent（依赖 `dsh-plugin-meta-tools: workspace:*`） | 是 |
-| `packages/template` | `dsh-plugin-template` | 新插件参考示例与脚手架 | 否（`private`） |
+| `packages/practical-tool-bundle` | `dsh-plugin-practical-tool-bundle` | 实用工具合集（5 个功能行），见 [AGENTS.md](./packages/practical-tool-bundle/AGENTS.md) | 是 |
+| `packages/skill-folder` | `dsh-plugin-skill-folder` | 全局技能可视化分组与折叠，见 [AGENTS.md](./packages/skill-folder/AGENTS.md) | 是 |
+| `packages/better-mcp` | `dsh-plugin-better-mcp` | MCP 服务器可视化管理、OAuth 授权与懒加载，见 [AGENTS.md](./packages/better-mcp/AGENTS.md) | 是 |
+| `packages/meta-tools` | `dsh-plugin-meta-tools` | 工作区与会话元工具（保留 `.d.ts`），见 [AGENTS.md](./packages/meta-tools/AGENTS.md) | 是 |
+| `packages/lark-bridge` | `dsh-plugin-lark-bridge` | 飞书桥接与 Super Agent（依赖 `dsh-plugin-meta-tools: workspace:*`），见 [AGENTS.md](./packages/lark-bridge/AGENTS.md) | 是 |
+| `packages/template` | `dsh-plugin-template` | 新插件参考示例与脚手架，见 [AGENTS.md](./packages/template/AGENTS.md) | 否（`private`） |
 
 ## 常用命令
 
@@ -31,7 +31,7 @@ DSH 插件 Monorepo，要求 Node.js >= 24，使用 pnpm workspace + catalog 管
 - [scripts.md](./docs/scripts.md)：TS 脚本实现规范、输出克制规则与仓库脚本清单。
 - [i18n.md](./docs/i18n.md)：插件元数据与前端字典的国际化规范。
 - [template-conversion.md](./docs/template-conversion.md)：从 `packages/template` 新增插件包的步骤。
-- 各包技术文档位于 `packages/<pkg>/README.md` 与 `packages/<pkg>/docs/`。
+- 各包专属说明与技术文档位于 `packages/<pkg>/AGENTS.md`、`packages/<pkg>/README.md` 与 `packages/<pkg>/docs/`。
 
 # 主工作区
 

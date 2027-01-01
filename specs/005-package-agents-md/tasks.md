@@ -71,10 +71,10 @@ description: "Task list for per-package AGENTS.md and rule placement refactor"
 
 ### Implementation for User Story 3 & Polish
 
-- [ ] T015 [P] [US3] Sync package table and per-package `AGENTS.md` references in `AGENTS.md`
-- [ ] T016 [P] [US3] Add updating new package `AGENTS.md` to checklist in `docs/template-conversion.md`
-- [ ] T017 [P] [US3] Fix relative workflow link to `../../../AGENTS.md#开发流程` in `packages/lark-bridge/docs/change-categories.md`
-- [ ] T018 Run `pnpm format`, `pnpm check:root`, and `pnpm --filter dsh-plugin-practical-tool-bundle full-check` per `specs/005-package-agents-md/quickstart.md`
+- [X] T015 [P] [US3] Sync package table and per-package `AGENTS.md` references in `AGENTS.md`
+- [X] T016 [P] [US3] Add updating new package `AGENTS.md` to checklist in `docs/template-conversion.md`
+- [X] T017 [P] [US3] Fix relative workflow link to `../../../AGENTS.md#开发流程` in `packages/lark-bridge/docs/change-categories.md`
+- [X] T018 Run `pnpm format`, `pnpm check:root`, and `pnpm --filter dsh-plugin-practical-tool-bundle full-check` per `specs/005-package-agents-md/quickstart.md`
 
 ---
 
