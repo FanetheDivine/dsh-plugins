@@ -15,4 +15,16 @@
 
 ## Technical Decisions
 
-*(待 `/speckit-plan` 阶段补充)*
+### Decision 1: 根 `AGENTS.md` 中仓库初始化命令的归属与格式
+
+- **Decision**: 在根 `AGENTS.md` 的 `## 常用命令` 节首位添加 `- 仓库初始化：\`pnpm i\``。
+- **Rationale**: 仓库初始化是进入新建 worktree 后首个执行的常用命令，置于 `## 常用命令` 首条便于 Agent 快速定位，且格式与其余命令条目完全一致；不包含任何指向 `.agents/skills/` 的链接，满足 L0 单向文档层级约束。
+- **Alternatives considered**:
+  - 在 `docs/development.md` 单独记录而不写入 `AGENTS.md`：新会话默认加载 `AGENTS.md`，不写入根入口会增加额外跳转成本，且不符合用户明确要求。
+
+### Decision 2: `speckit-worktree-create` 的步骤编排与解耦方式
+
+- **Decision**: 在 `.agents/skills/speckit-worktree-create/SKILL.md` 将原第 4 步拆分为三步：切换工作目录至 `WORKTREE_PATH`（第 4 步）、在 `WORKTREE_PATH` 执行仓库初始化（第 5 步）、报告 `BRANCH_NAME` 与 `WORKTREE_PATH` 并进入 `/speckit-specify`（第 6 步）。第 5 步按项目约定（如 `AGENTS.md` 声明的仓库初始化命令）执行，复用已初始化 worktree 时跳过，初始化失败时报错并停止。
+- **Rationale**: 将「初始化仓库」作为独立步骤且不硬编码 `pnpm i`，允许各仓库或后续演进在初始化阶段承载除安装依赖外的其他准备工作；仅改动 skill 指引而非 `.specify/scripts/create-worktree.ts`，使脚本保持纯 git 职责且仅依赖 `node:*` 内置模块。
+- **Alternatives considered**:
+  - 在 `.specify/scripts/create-worktree.ts` 内硬编码调用 `pnpm install`：与包管理器耦合，无法表达非依赖下载类的自定义初始化动作，且会改变现有脚本的轻量 git 边界。
