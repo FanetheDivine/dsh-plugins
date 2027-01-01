@@ -53,8 +53,8 @@
 **Goal**: 分包按键挂载与卸载，关闭开关或停用行后恢复宿主原生输入框
 **Independent Test**: 客户端状态轮询测试验证新键加载与卸载；槽位测试验证还原描述符
 
-- [ ] T010 [US3] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-status.test.ts` 增加 `continueSession` 键按需加载与禁用卸载测试，在 `packages/practical-tool-bundle/tests/continue-session.test.ts` 补齐包装卸载后条目还原与重复安装保护测试，确认测试先失败
-- [ ] T011 [US3] 修正 `packages/practical-tool-bundle/src/client/continue-session.tsx` 与 `packages/practical-tool-bundle/src/client/status.ts` 的卸载、刷新与重复安装边界
+- [X] T010 [US3] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-status.test.ts` 增加 `continueSession` 键按需加载与禁用卸载测试，在 `packages/practical-tool-bundle/tests/continue-session.test.ts` 补齐包装卸载后条目还原与重复安装保护测试，确认测试先失败
+- [X] T011 [US3] 修正 `packages/practical-tool-bundle/src/client/continue-session.tsx` 与 `packages/practical-tool-bundle/src/client/status.ts` 的卸载、刷新与重复安装边界
 
 **Checkpoint**: 运行包级 `full-check`，提交 Phase 4 产物并勾选任务。
 

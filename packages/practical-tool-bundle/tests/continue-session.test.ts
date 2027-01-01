@@ -274,6 +274,35 @@ describe('installComposerBarPatch', () => {
     expect(wraps).toHaveLength(1);
     dispose();
   });
+
+  it('重复安装不重复包装且卸载互不破坏已还原条目', () => {
+    const original = function InputBar() {
+      return null;
+    };
+    const entry: SlotEntryLike = {
+      module: CONTINUE_SESSION_HOST_MODULE,
+      component: original,
+    };
+    const host = makeSlotRegistry([entry]);
+    const wraps: unknown[] = [];
+    const createWrapper = (component: unknown) => {
+      const wrapped = function Wrapped() {
+        return component;
+      };
+      wraps.push(wrapped);
+      return wrapped;
+    };
+    const first = installComposerBarPatch(host.registry, createWrapper, () => undefined);
+    const second = installComposerBarPatch(host.registry, createWrapper, () => undefined);
+
+    expect(wraps).toHaveLength(1);
+    expect(entry.component).toBe(wraps[0]);
+
+    second();
+    expect(entry.component).toBe(wraps[0]);
+    first();
+    expect(entry.component).toBe(original);
+  });
 });
 
 /** 造一个带事件窗口与假 prompt 的会话绑定。 */
