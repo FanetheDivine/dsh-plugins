@@ -50,8 +50,8 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 **Independent Test**: 执行 `setup-env.ts --pkg template`、`run-test.ts`、`gui-up.ts` 与 `browser-test.ts`，后端 8/8 与浏览器 6/6 全通。
 
-- [ ] T008 [US2] 适配传统/标准模式预设切换（C1 与 `sendEcho`）及 0.4.1 插件详情页启用开关与行配置入口（C2、C4、C5） in packages/template/rdt/browser-test.ts
-- [ ] T009 [US2] 对 `packages/template` 执行 `full-check` 与隔离真机后端/浏览器全量验证，确认 8/8 与 6/6 全通 in packages/template/rdt/browser-test.ts
+- [X] T008 [US2] 配置隔离环境 `agent-preset-registry` 启用 `standard` 默认预设，并适配 0.4.1 插件详情页启用开关与行配置入口（C2、C4、C5） in packages/template/rdt/env-config.ts and packages/template/rdt/browser-test.ts
+- [X] T009 [US2] 对 `packages/template` 执行 `full-check` 与隔离真机后端/浏览器全量验证，确认 8/8 与 6/6 全通 in packages/template/rdt/env-config.ts and packages/template/rdt/browser-test.ts
 
 **Checkpoint**: `template` 隔离真机端到端全通。
 

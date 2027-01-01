@@ -25,8 +25,8 @@ const LABELS = {
   send: ['发送消息', 'Send message'],
   newSession: ['新建会话', 'New session'],
   plugins: ['插件', 'Plugins'],
-  installed: ['已安装插件', 'Installed plugins'],
-  view: ['查看', 'View'],
+  installed: ['已安装', 'Installed'],
+  settingsTab: ['设置', 'Settings'],
   configure: ['配置', 'Configure'],
   turn: /已完成|Completed/,
   toolGroup: ['已调用工具', 'Called tools'],
@@ -57,9 +57,13 @@ function composer(page: Page): Locator {
 }
 
 /** 按中英文标签依次尝试点击按钮。 */
-async function clickLabel(page: Page, names: readonly string[], exact = true): Promise<boolean> {
+async function clickLabel(
+  scope: Page | Locator,
+  names: readonly string[],
+  exact = true,
+): Promise<boolean> {
   for (const name of names) {
-    const btn = page.getByRole('button', { name, exact });
+    const btn = scope.getByRole('button', { name, exact });
     if (await btn.count()) {
       await btn.first().click();
       return true;
@@ -68,10 +72,23 @@ async function clickLabel(page: Page, names: readonly string[], exact = true): P
   return false;
 }
 
-/** 打开插件页。 */
-async function openPluginsPage(page: Page): Promise<void> {
-  if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
-  await page.waitForTimeout(1500);
+/** 尝试点击面包屑返回插件列表。 */
+async function clickBackCrumb(page: Page): Promise<boolean> {
+  for (const label of ['返回插件', 'Back to plugins']) {
+    const btn = page.getByRole('button', { name: label, exact: true });
+    if (await btn.count()) {
+      await btn.first().click();
+      await page.waitForTimeout(500);
+      return true;
+    }
+  }
+  const anyBack = page.locator('button[aria-label^="返回 "], button[aria-label^="Back to "]');
+  if (await anyBack.count()) {
+    await anyBack.first().click();
+    await page.waitForTimeout(500);
+    return true;
+  }
+  return false;
 }
 
 /** 在配置页按角色或关联标签查找控件。 */
@@ -95,7 +112,14 @@ async function configControl(
 /** 新建会话并发送工具调用指令，等待工具回显。 */
 async function sendEcho(page: Page, marker: string, timeout = 60000): Promise<void> {
   if (!(await clickLabel(page, LABELS.newSession))) throw new Error('找不到新建会话入口');
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1500);
+  const placeholder = await composer(page).getAttribute('placeholder');
+  if (placeholder && /选择.*工作区|Choose a workspace/.test(placeholder)) {
+    await clickLabel(page, LABELS.workspace, false);
+    await page.waitForTimeout(1200);
+    await page.getByRole('treeitem').first().click();
+    await page.waitForTimeout(1500);
+  }
   const box = composer(page);
   await box.waitFor({ state: 'visible' });
   await box.click();
@@ -179,17 +203,44 @@ async function main(): Promise<void> {
   const shots = process.env.RDT_SHOTS ?? path.join(root, 'shots');
   mkdirSync(shots, { recursive: true });
 
-  const openRowConfig = async (page: Page): Promise<void> => {
-    await openPluginsPage(page);
+  const openPackageDetail = async (page: Page): Promise<Locator> => {
+    if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
+    await page.waitForTimeout(800);
     const card = page.locator(`[data-plugin-package="${plugin}"]`);
+    if (!(await card.isVisible().catch(() => false))) {
+      await clickBackCrumb(page);
+      await clickBackCrumb(page);
+    }
     await card.waitFor({ state: 'visible', timeout: 60000 });
-    if (!(await clickLabel(page, withNames(LABELS.view)))) {
-      throw new Error(`找不到 ${plugin} 的详情入口`);
+    const detail = page.locator(`[data-plugin-detail="${plugin}"]`);
+    if (!(await detail.isVisible().catch(() => false))) {
+      await card.locator('button').first().click();
+      await detail.waitFor({ state: 'visible', timeout: 30000 });
     }
-    if (!(await clickLabel(page, withNames(LABELS.configure)))) {
-      throw new Error(`找不到 ${plugin} 行的配置入口`);
+    for (const tabName of LABELS.settingsTab) {
+      const tab = detail.getByRole('tab', { name: tabName, exact: true });
+      if (await tab.count()) {
+        if ((await tab.first().getAttribute('aria-selected')) !== 'true') {
+          await tab.first().click();
+          await page.waitForTimeout(400);
+        }
+        break;
+      }
     }
-    await page.locator('[data-plugin-config]').waitFor({ state: 'visible', timeout: 30000 });
+    return detail;
+  };
+
+  const openRowConfig = async (page: Page): Promise<void> => {
+    const detail = await openPackageDetail(page);
+    const configArea = page.locator('[data-plugin-config]');
+    if (!(await configArea.isVisible().catch(() => false))) {
+      if (!(await clickLabel(detail, withNames(LABELS.configure)))) {
+        if (!(await clickLabel(page, withNames(LABELS.configure)))) {
+          throw new Error(`找不到 ${plugin} 行的配置入口`);
+        }
+      }
+      await configArea.waitFor({ state: 'visible', timeout: 30000 });
+    }
   };
 
   const results: { label: string; status: 'PASS' | 'FAIL'; detail?: unknown; error?: string }[] =
@@ -281,14 +332,12 @@ async function main(): Promise<void> {
     });
 
     await check('C2 插件页：被测插件已安装且启用', async () => {
-      await openPluginsPage(page);
+      const detail = await openPackageDetail(page);
       await page
         .getByText(new RegExp(LABELS.installed.join('|')))
         .first()
         .waitFor({ timeout: 60000 });
-      const card = page.locator(`[data-plugin-package="${plugin}"]`);
-      await card.waitFor({ state: 'visible', timeout: 60000 });
-      const toggle = card.getByRole('switch');
+      const toggle = detail.getByRole('switch');
       if (!(await toggle.count())) throw new Error(`${plugin} 没有启用开关`);
       const enabled = (await toggle.first().getAttribute('aria-checked')) === 'true';
       await page.screenshot({ path: path.join(shots, 'c2-plugins.png'), fullPage: true });

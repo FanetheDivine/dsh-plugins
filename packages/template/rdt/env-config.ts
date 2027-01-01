@@ -3,6 +3,14 @@ import type { RdtEnvCustomization } from '../../../.agents/skills/real-device-te
 
 export function configureRdtEnv(ctx: { readonly pkgName: string }): RdtEnvCustomization {
   return {
-    cordisPatchLines: [`- id: ${JSON.stringify(ctx.pkgName)}`, '  config:', '    prefix: rdt'],
+    cordisPatchLines: [
+      `- id: ${JSON.stringify(ctx.pkgName)}`,
+      '  config:',
+      '    prefix: rdt',
+      '- id: agent-preset-registry',
+      '  config:',
+      '    default: standard',
+      '    legacyEnabled: true',
+    ],
   };
 }
