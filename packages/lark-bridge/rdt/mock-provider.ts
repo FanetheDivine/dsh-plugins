@@ -10,13 +10,13 @@ import {
   type MockToolSpec,
   plain,
   planMockResponse,
-} from '../../../.dsh/skills/real-device-test/scripts/mock-directive.ts';
+} from '../../../.agents/skills/real-device-test/scripts/mock-directive.ts';
 
 export type {
   MockContentBlock,
   MockMessage,
   MockToolSpec,
-} from '../../../.dsh/skills/real-device-test/scripts/mock-directive.ts';
+} from '../../../.agents/skills/real-device-test/scripts/mock-directive.ts';
 export { plain };
 
 /** 传给流式模型的请求结构。 */

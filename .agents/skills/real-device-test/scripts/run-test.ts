@@ -8,7 +8,7 @@ import { readRdtState, resolveStateTarget } from './rdt-lib.ts';
 
 const HELP = [
   '按隔离状态文件分发执行目标插件包的后端真机用例（packages/<pkg>/rdt/run-test.ts）。',
-  '用法: node .dsh/skills/real-device-test/scripts/run-test.ts [--profile <名称> | --state <路径>] [包脚本附加参数...]',
+  '用法: node .agents/skills/real-device-test/scripts/run-test.ts [--profile <名称> | --state <路径>] [包脚本附加参数...]',
 ].join('\n');
 
 function extractStateTarget(args: readonly string[]): string {

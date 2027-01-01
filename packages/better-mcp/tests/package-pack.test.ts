@@ -21,7 +21,7 @@ const FORBIDDEN_PREFIXES = [
   'docs/',
   'worktrees/',
   '.specify/',
-  '.dsh/',
+  '.agents/',
 ] as const;
 
 /** 列出 package.json exports 中指向静态文件的非通配相对路径。 */

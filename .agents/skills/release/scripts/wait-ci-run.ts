@@ -1,25 +1,22 @@
 #!/usr/bin/env node
-// npm 版本轮询脚本：等待 npm registry 上最新版本号与目标版本一致，支持 NPM_BIN 测试桩覆盖。
+// GitHub Actions 工作流轮询脚本：克制输出等待指定 workflow run 完成，支持 WORKTREE_GH 测试桩覆盖。
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
-
-import { resolvePackageDir } from '../../../../scripts/release-archive.ts';
 
 /** 帮助文本。 */
 const HELP = [
-  'Wait until the npm registry reports the target version as the latest version.',
+  'Wait for a GitHub Actions workflow run to complete with restrained output.',
   '',
-  'Usage: node .dsh/skills/release/scripts/wait-npm-version.ts [--pkg DIR_OR_NAME] [--package NAME] [--version VERSION] [--interval SEC] [--timeout SEC] [--max-errors N]',
+  'Usage: node .agents/skills/release/scripts/wait-ci-run.ts [--interval SEC] [--max-errors N] <run-id>',
   '',
-  'When --pkg is provided, package name and version default to packages/<pkg>/package.json. NPM_BIN overrides npm.',
+  'Exits 0 on success/skipped/neutral, non-zero otherwise. WORKTREE_GH overrides gh.',
 ].join('\n');
 
 /** 输出错误并以 1 退出。 */
 function die(message: string): never {
-  process.stderr.write(`ERROR: [wait-npm-version] ${message}\n`);
+  process.stderr.write(`ERROR: [wait-ci-run] ${message}\n`);
   process.exit(1);
 }
 
@@ -81,7 +78,7 @@ function findWindowsBatchShim(command: string): string | undefined {
   return undefined;
 }
 
-/** 若 Windows .cmd 属于标准 npm Node CLI shim，直接解析目标 JS 入口绕过 cmd.exe。 */
+/** 若 Windows .cmd 属于标准 Node CLI shim，直接解析目标 JS 入口绕过 cmd.exe。 */
 function resolveNodeCliFromCmdShim(shimPath: string): string | undefined {
   try {
     const match = /"%dp0%\\([^"\r\n]+\.(?:js|cjs|mjs))"/i.exec(readFileSync(shimPath, 'utf8'));
@@ -105,28 +102,28 @@ function escapeCmdExeArg(arg: string): string {
   return arg;
 }
 
-/** 跨平台调用 npm 或测试桩。 */
-function runNpm(
-  npmBin: string,
+/** 跨平台调用 gh 或测试桩。 */
+function runGh(
+  gh: string,
   args: readonly string[],
 ): { status: number; stdout: string; stderr: string } {
   const opts = { encoding: 'utf8' as const, maxBuffer: 10 * 1024 * 1024 };
-  const isLocalPath =
-    npmBin.includes('/') || npmBin.includes('\\') || /\.(ts|mts|js|mjs|cjs)$/i.test(npmBin);
+  const isLocalPath = gh.includes('/') || gh.includes('\\') || /\.(ts|mts|js|mjs|cjs)$/i.test(gh);
 
-  if (isLocalPath && isExistingFile(npmBin)) {
-    const ext = path.extname(npmBin).toLowerCase();
+  if (isLocalPath && isExistingFile(gh)) {
+    const resolved = path.resolve(gh);
+    const ext = path.extname(resolved).toLowerCase();
     if (ext === '.ts' || ext === '.mts' || ext === '.js' || ext === '.mjs' || ext === '.cjs') {
-      const r = spawnSync(process.execPath, [npmBin, ...args], opts);
+      const r = spawnSync(process.execPath, [resolved, ...args], opts);
       return {
         status: r.status ?? 1,
         stdout: r.stdout ?? '',
         stderr: r.stderr || r.error?.message || '',
       };
     }
-    const head = readShebang(npmBin);
+    const head = readShebang(resolved);
     if (head.startsWith('#!') && head.includes('node')) {
-      const r = spawnSync(process.execPath, [npmBin, ...args], opts);
+      const r = spawnSync(process.execPath, [resolved, ...args], opts);
       return {
         status: r.status ?? 1,
         stdout: r.stdout ?? '',
@@ -134,7 +131,7 @@ function runNpm(
       };
     }
     if (process.platform === 'win32' && head.startsWith('#!') && /\b(ba)?sh\b/.test(head)) {
-      const r = spawnSync('bash', [npmBin, ...args], opts);
+      const r = spawnSync('bash', [resolved, ...args], opts);
       return {
         status: r.status ?? 1,
         stdout: r.stdout ?? '',
@@ -164,10 +161,9 @@ function runNpm(
   };
 
   if (process.platform === 'win32') {
-    const isWinBatch = /\.(cmd|bat)$/i.test(npmBin);
-    if (isWinBatch) {
-      const entry = resolveNodeCliFromCmdShim(npmBin);
-      if (!entry) return runViaCmd(npmBin);
+    if (/\.(cmd|bat)$/i.test(gh)) {
+      const entry = resolveNodeCliFromCmdShim(gh);
+      if (!entry) return runViaCmd(gh);
       const r = spawnSync(process.execPath, [entry, ...args], opts);
       return {
         status: r.status ?? 1,
@@ -175,11 +171,11 @@ function runNpm(
         stderr: r.stderr || r.error?.message || '',
       };
     }
-    const first = spawnSync(npmBin, [...args], opts);
+    const first = spawnSync(gh, [...args], opts);
     if (!first.error) {
       return { status: first.status ?? 1, stdout: first.stdout ?? '', stderr: first.stderr ?? '' };
     }
-    const shim = findWindowsBatchShim(npmBin);
+    const shim = findWindowsBatchShim(gh);
     if (shim) {
       const entry = resolveNodeCliFromCmdShim(shim);
       if (!entry) return runViaCmd(shim);
@@ -197,7 +193,7 @@ function runNpm(
     };
   }
 
-  const res = spawnSync(npmBin, [...args], opts);
+  const res = spawnSync(gh, [...args], opts);
   return {
     status: res.status ?? 1,
     stdout: res.stdout ?? '',
@@ -205,43 +201,20 @@ function runNpm(
   };
 }
 
-/** 运行 npm 版本轮询。 */
+/** 运行 workflow 轮询。 */
 async function main(): Promise<void> {
-  const npmBin = process.env.NPM_BIN || 'npm';
-  let interval = 10;
-  let timeout = 300;
+  const gh = process.env.WORKTREE_GH || 'gh';
+  let interval = 15;
   let maxErrors = 5;
-  let pkgSelector = '';
-  let pkgName = '';
-  let targetVersion = '';
+  let runId = '';
 
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] ?? '';
-    if (arg === '--pkg') {
-      const value = args[i + 1];
-      if (!value) die('--pkg requires a value');
-      pkgSelector = value;
-      i += 1;
-    } else if (arg === '--package') {
-      const value = args[i + 1];
-      if (!value) die('--package requires a value');
-      pkgName = value;
-      i += 1;
-    } else if (arg === '--version') {
-      const value = args[i + 1];
-      if (!value) die('--version requires a value');
-      targetVersion = value;
-      i += 1;
-    } else if (arg === '--interval') {
+    if (arg === '--interval') {
       const value = args[i + 1];
       if (!value) die('--interval requires a value');
       interval = parsePositiveInt(value, '--interval');
-      i += 1;
-    } else if (arg === '--timeout') {
-      const value = args[i + 1];
-      if (!value) die('--timeout requires a value');
-      timeout = parsePositiveInt(value, '--timeout');
       i += 1;
     } else if (arg === '--max-errors') {
       const value = args[i + 1];
@@ -254,92 +227,83 @@ async function main(): Promise<void> {
     } else if (arg.startsWith('-')) {
       die(`unknown argument: ${arg}`);
     } else {
-      die(`unexpected argument: ${arg}`);
+      if (runId) die(`unexpected argument: ${arg}`);
+      runId = arg;
     }
   }
 
-  if (!pkgName || !targetVersion) {
-    const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-    const pkgDir = pkgSelector ? resolvePackageDir(rootDir, pkgSelector) : rootDir;
-    const pkgFile = path.join(pkgDir, 'package.json');
-    if (!existsSync(pkgFile)) die(`package.json not found: ${pkgFile}`);
-    let manifest: { name?: unknown; version?: unknown };
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(pkgFile, 'utf8'));
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('expected JSON object');
-      }
-      manifest = parsed as { name?: unknown; version?: unknown };
-    } catch (err) {
-      const msg = String(err instanceof Error ? err.message : err);
-      die(`invalid package.json: ${msg}`);
-    }
-    if (!pkgName && typeof manifest.name === 'string') pkgName = manifest.name.trim();
-    if (!targetVersion && typeof manifest.version === 'string') {
-      targetVersion = manifest.version.trim();
-    }
-  }
+  if (!runId) die('workflow run id is required');
 
-  if (!pkgName) die('package name is empty');
-  if (!targetVersion) die('target version is empty');
+  process.stdout.write(`[wait-ci-run] waiting for run #${runId} (interval=${interval}s)\n`);
 
-  process.stdout.write(
-    `[wait-npm-version] waiting for ${pkgName}@${targetVersion} (interval=${interval}s, timeout=${timeout}s)\n`,
-  );
-
-  const startMs = Date.now();
-  let prevVersion = '';
-  let lastVersion = '';
+  let prevSig = '';
   let errors = 0;
 
   while (true) {
-    const elapsedSec = Math.floor((Date.now() - startMs) / 1000);
-    if (elapsedSec >= timeout) {
-      if (lastVersion) {
-        process.stdout.write(
-          `[wait-npm-version] TIMEOUT: ${pkgName} expected ${targetVersion}, last=${lastVersion} after ${timeout}s\n`,
-        );
-      } else {
-        process.stdout.write(
-          `[wait-npm-version] TIMEOUT: ${pkgName} expected ${targetVersion}, no version observed after ${timeout}s\n`,
-        );
-      }
-      process.exit(1);
-    }
-
-    const res = runNpm(npmBin, ['view', pkgName, 'version']);
-    const current =
-      res.stdout
-        .replace(/\r/g, '')
-        .split('\n')
-        .map((s) => s.trim())
-        .find(Boolean) ?? '';
-
-    if (res.status !== 0 || !current) {
-      const errMsg = res.stderr.split(/\r?\n/)[0]?.trim() || 'empty response';
+    const res = runGh(gh, ['run', 'view', runId, '--json', 'status,conclusion,name,url']);
+    if (res.status !== 0) {
+      const errMsg = res.stderr.split(/\r?\n/)[0]?.trim() || `exit ${res.status}`;
       errors += 1;
       if (errors === 1) {
-        process.stderr.write(`[wait-npm-version] query failed, retrying: ${errMsg}\n`);
+        process.stderr.write(`[wait-ci-run] query failed, retrying: ${errMsg}\n`);
       }
       if (errors >= maxErrors) {
         die(`aborted after ${maxErrors} consecutive query errors: ${errMsg}`);
       }
-    } else {
-      errors = 0;
-      lastVersion = current;
-      if (current === targetVersion) {
-        process.stdout.write(`[wait-npm-version] MATCH: ${pkgName}@${current}\n`);
-        process.exit(0);
-      }
-      if (current !== prevVersion) {
-        process.stdout.write(`[wait-npm-version] current=${current}\n`);
-        prevVersion = current;
-      }
+      await delay(interval * 1000);
+      continue;
     }
 
-    const remainingSec = timeout - Math.floor((Date.now() - startMs) / 1000);
-    if (remainingSec <= 0) continue;
-    await delay(Math.min(remainingSec, interval) * 1000);
+    let doc: { status?: unknown; conclusion?: unknown; name?: unknown; url?: unknown };
+    try {
+      const parsed: unknown = JSON.parse(res.stdout);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('expected JSON object');
+      }
+      doc = parsed as {
+        status?: unknown;
+        conclusion?: unknown;
+        name?: unknown;
+        url?: unknown;
+      };
+    } catch (err) {
+      const msg = String(err instanceof Error ? err.message : err).replace(/[\r\n]+/g, ' ');
+      errors += 1;
+      if (errors === 1) {
+        process.stderr.write(`[wait-ci-run] invalid response, retrying: ${msg}\n`);
+      }
+      if (errors >= maxErrors) {
+        die(`aborted after ${maxErrors} consecutive parse errors: ${msg}`);
+      }
+      await delay(interval * 1000);
+      continue;
+    }
+
+    const name = String(doc.name ?? 'workflow');
+    const status = String(doc.status ?? 'unknown');
+    const conclusion = String(doc.conclusion ?? '');
+    const urlSuffix = doc.url ? ` ${String(doc.url)}` : '';
+
+    if (status === 'completed') {
+      const ok = conclusion === 'success' || conclusion === 'skipped' || conclusion === 'neutral';
+      if (ok) {
+        process.stdout.write(`[wait-ci-run] PASS: ${name} (${conclusion})${urlSuffix}\n`);
+        process.exit(0);
+      }
+      process.stdout.write(
+        `[wait-ci-run] FAILED: ${name} (${conclusion || 'unknown'})${urlSuffix}\n`,
+      );
+      process.exit(1);
+    }
+
+    errors = 0;
+    const sig = `${name}|${status}`;
+    if (sig !== prevSig) {
+      process.stdout.write(`[wait-ci-run] ${name}: ${status}\n`);
+      prevSig = sig;
+    }
+
+    await delay(interval * 1000);
   }
 }
 

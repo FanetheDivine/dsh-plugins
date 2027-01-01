@@ -11,7 +11,7 @@ import {
   type MockToolSpec,
   plain,
   planMockResponse,
-} from '../../../.dsh/skills/real-device-test/scripts/mock-directive.ts';
+} from '../../../.agents/skills/real-device-test/scripts/mock-directive.ts';
 
 export type { MockContentBlock, MockMessage, MockToolSpec };
 export { plain };

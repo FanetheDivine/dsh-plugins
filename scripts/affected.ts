@@ -36,7 +36,7 @@ const ROOT_TRIGGER_FILES = new Set([
   'tsconfig.test.json',
   'vitest.config.ts',
 ]);
-const ROOT_TRIGGER_PREFIXES = ['scripts/', 'tests/', '.specify/', '.dsh/'] as const;
+const ROOT_TRIGGER_PREFIXES = ['scripts/', 'tests/', '.specify/', '.agents/'] as const;
 
 /** 扫描 packages 子目录的 package.json 并建立 workspace 内部依赖图。 */
 export function discoverWorkspacePackages(rootDir: string): WorkspacePackage[] {

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Small | 单元测试 | `pnpm test:code` | 插件后端与前端纯逻辑、`dependency-versions`、仓库脚本高风险纯逻辑函数 |
 | Medium | 本地隔离集成 | `pnpm test:dist` 与按需隔离演练 | `npm pack` 发布防线与产物新鲜度；工作流与发布脚本命令级行为在变更时按对应 spec 的 `quickstart.md` 演练 |
-| Large | 真机端到端 | [real-device-test](../.dsh/skills/real-device-test/SKILL.md) | 真实 DSH 宿主装载、对话链路、前端 UI 交互与浏览器控制台零报错 |
+| Large | 真机端到端 | [real-device-test](../.agents/skills/real-device-test/SKILL.md) | 真实 DSH 宿主装载、对话链路、前端 UI 交互与浏览器控制台零报错 |
 
 ## 类型检查
 
@@ -48,7 +48,7 @@
 
 - `package-pack` 测试 MUST 结合全量产物新鲜度校验回归发布内容。
 - 进包：`dist`、`cordis.patch.yml`、`locale/*.json`、`README.md` 与 `package.json` `exports` 声明资产。
-- 排除：`src`、`tests`、`scripts`、`specs`、`.specify`、`.dsh`。
+- 排除：`src`、`tests`、`scripts`、`specs`、`.specify`、`.agents`。
 - `dsh` 版本变更后 MUST 提醒用户执行隔离真机测试，并说明目标版本号。
 
 ## 测试文件清单

@@ -27,7 +27,7 @@
 
 - 修改补丁后无需重启 DSH，运行中的 profile 会重新应用补丁。
 - 插件行指向新路径时同时修改 `id`，确保宿主加载新路径的模块。
-- 仓库路径含 `.dsh` 等点目录时，去掉默认的 `**/.*` 忽略规则。
+- 仓库路径含 `.agents` 等点目录时，去掉默认的 `**/.*` 忽略规则。
 
 ## 前端构建
 
@@ -92,14 +92,14 @@
 2. 运行 `pnpm install` 更新锁文件并执行 `pnpm peers check`。
 3. 按[宪章](../.specify/constitution.md)原则 I 迁移已废弃 API、替换可复用宿主公开 API 的重复实现，并审查第三方包外部化与内联配置。
 4. 运行全仓 `pnpm full-check`。
-5. 按 [real-device-test](../.dsh/skills/real-device-test/SKILL.md) 对各包执行隔离真机测试（`--pkg <short-name>`）。
+5. 按 [real-device-test](../.agents/skills/real-device-test/SKILL.md) 对各包执行隔离真机测试（`--pkg <short-name>`）。
 
 ## Spec Kit 流程
 
-DSH 从 `.dsh/skills/` 加载 `speckit-*` skill，在对话框输入 `/` 调用。
+DSH 从 `.agents/skills/` 加载 `speckit-*` skill，在对话框输入 `/` 调用。
 
 - 执行条件见 [AGENTS.md](../AGENTS.md#开发流程) 的开发流程节。
-- 分支与 worktree 规则见 [speckit-worktree-create](../.dsh/skills/speckit-worktree-create/SKILL.md)。
+- 分支与 worktree 规则见 [speckit-worktree-create](../.agents/skills/speckit-worktree-create/SKILL.md)。
 
 | 步骤 | 命令 | 产出 |
 | --- | --- | --- |
@@ -113,21 +113,21 @@ DSH 从 `.dsh/skills/` 加载 `speckit-*` skill，在对话框输入 `/` 调用�
 | — | `/speckit-intake <报告>` | `issues.md` 中的轻量记录，并按类型分流到 `/speckit-converge` 或 `/speckit-specify` |
 | 7 | `/speckit-worktree-finish` | 交付模式完成基线同步、编号校验、PR 交付与清理；`abandon` 模式放弃并清理分支与 worktree |
 
-- `base_ref` 默认为 `origin/main`，必须已包含 `.specify/scripts/` 与 `.dsh/skills/`。
+- `base_ref` 默认为 `origin/main`，必须已包含 `.specify/scripts/` 与 `.agents/skills/`。
 - 创建 worktree 时，`.specify/scripts/create-worktree.ts` 先同步远程全部分支，再推送 `<type>/<NNN>-<name>` 占号，最后创建 worktree。
 - 同号分支按完整分支名排序，保留第一个，其余自动改号；占号失败时中止，不留下分支与 worktree。
 - `/speckit-worktree-finish` 在推送与 PR 前运行 `.specify/scripts/check-spec-number.ts`，发现同号时停止。
 - `worktrees/` 已加入 `.gitignore`，biome 与 vitest 也会跳过它。
-- 记录与分流规则见 [speckit-intake](../.dsh/skills/speckit-intake/SKILL.md)，触发条件见 [AGENTS.md](../AGENTS.md#关于-issue-的说明)。
+- 记录与分流规则见 [speckit-intake](../.agents/skills/speckit-intake/SKILL.md)，触发条件见 [AGENTS.md](../AGENTS.md#关于-issue-的说明)。
 
 ## 维护 Spec Kit 流程
 
-`.dsh/skills/speckit-*` 与 `.specify/templates/` 由本仓库直接维护。各流程统一按当前 git 分支末段推导 `specs/<NNN>-<name>/`，末段须匹配 `^[0-9]{3,}-`，并直接读取 `.specify/templates/` 与 `.specify/constitution.md`。
+`.agents/skills/speckit-*` 与 `.specify/templates/` 由本仓库直接维护。各流程统一按当前 git 分支末段推导 `specs/<NNN>-<name>/`，末段须匹配 `^[0-9]{3,}-`，并直接读取 `.specify/templates/` 与 `.specify/constitution.md`。
 
-- [speckit-clarify](../.dsh/skills/speckit-clarify/SKILL.md) 定义通用提问规则，由 [speckit-specify](../.dsh/skills/speckit-specify/SKILL.md) 与 [speckit-plan](../.dsh/skills/speckit-plan/SKILL.md) 引用。
+- [speckit-clarify](../.agents/skills/speckit-clarify/SKILL.md) 定义通用提问规则，由 [speckit-specify](../.agents/skills/speckit-specify/SKILL.md) 与 [speckit-plan](../.agents/skills/speckit-plan/SKILL.md) 引用。
 - `research.md` 遵循 [research-template.md](../.specify/templates/research-template.md)，在 `speckit-specify` 阶段初始化并在 `speckit-plan` 阶段复用补充；`references/` 与外部来源索引遵循[宪章](../.specify/constitution.md)原则 V。
-- [speckit-intake](../.dsh/skills/speckit-intake/SKILL.md) 独立维护 `issues.md` 与分流规则。
-- [speckit-worktree-create](../.dsh/skills/speckit-worktree-create/SKILL.md) 与 [speckit-worktree-finish](../.dsh/skills/speckit-worktree-finish/SKILL.md) 管理分支占号、worktree 生命周期与 PR 交付。
+- [speckit-intake](../.agents/skills/speckit-intake/SKILL.md) 独立维护 `issues.md` 与分流规则。
+- [speckit-worktree-create](../.agents/skills/speckit-worktree-create/SKILL.md) 与 [speckit-worktree-finish](../.agents/skills/speckit-worktree-finish/SKILL.md) 管理分支占号、worktree 生命周期与 PR 交付。
 
 ## 脚本
 
@@ -168,7 +168,7 @@ tests/                      # vitest 测试套件
 changelogs/                 # 各版本的 CHANGELOG 归档
 docs/                       # 开发者文档
 specs/<NNN>-<name>/         # 每个需求的 spec、plan、tasks 与 issues.md
-.dsh/skills/
+.agents/skills/
 ├── real-device-test/       # 四重隔离真机端到端测试 skill 与脚本
 ├── release/                # 发版 skill
 └── speckit-*/              # Spec Kit 流程 skill

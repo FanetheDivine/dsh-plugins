@@ -11,12 +11,12 @@ description: 在真实 DSH 宿主上端到端测试 monorepo 中指定插件包�
 
 | 层级 | 路径 | 职责 |
 | --- | --- | --- |
-| 仓库共享基础脚本 | `.dsh/skills/real-device-test/scripts/rdt-lib.ts` | 隔离不变量校验、状态文件读写、版本与包解析 |
-| 仓库共享基础脚本 | `.dsh/skills/real-device-test/scripts/plugin-ops.ts` | 创建隔离 profile、安装插件、写入 `cordis.patch.yml` |
-| 仓库共享基础脚本 | `.dsh/skills/real-device-test/scripts/session-ops.ts` | 启动隔离宿主、创建会话、发送回合、读写事件、热更新配置 |
-| 仓库共享基础脚本 | `.dsh/skills/real-device-test/scripts/setup-env.ts` | 按 `--pkg <pkg>` 搭建隔离环境并调用包内 `rdt/env-config.ts` |
-| 仓库共享基础脚本 | `.dsh/skills/real-device-test/scripts/gui-up.ts` / `gui-down.ts` | 启停与清理隔离 GUI |
-| 仓库共享基础脚本 | `.dsh/skills/real-device-test/scripts/run-test.ts` / `browser-test.ts` | 按状态文件分发到目标包的 `rdt/run-test.ts` / `rdt/browser-test.ts` |
+| 仓库共享基础脚本 | `.agents/skills/real-device-test/scripts/rdt-lib.ts` | 隔离不变量校验、状态文件读写、版本与包解析 |
+| 仓库共享基础脚本 | `.agents/skills/real-device-test/scripts/plugin-ops.ts` | 创建隔离 profile、安装插件、写入 `cordis.patch.yml` |
+| 仓库共享基础脚本 | `.agents/skills/real-device-test/scripts/session-ops.ts` | 启动隔离宿主、创建会话、发送回合、读写事件、热更新配置 |
+| 仓库共享基础脚本 | `.agents/skills/real-device-test/scripts/setup-env.ts` | 按 `--pkg <pkg>` 搭建隔离环境并调用包内 `rdt/env-config.ts` |
+| 仓库共享基础脚本 | `.agents/skills/real-device-test/scripts/gui-up.ts` / `gui-down.ts` | 启停与清理隔离 GUI |
+| 仓库共享基础脚本 | `.agents/skills/real-device-test/scripts/run-test.ts` / `browser-test.ts` | 按状态文件分发到目标包的 `rdt/run-test.ts` / `rdt/browser-test.ts` |
 | 各包专属脚本 | `packages/<pkg>/rdt/env-config.ts` | 声明该包环境差异（profile 模式、前置插件、`cordis.patch.yml`、`extraEnv`、工作区样本、自定义 mock provider） |
 | 各包专属脚本 | `packages/<pkg>/rdt/run-test.ts` | 该包具体后端真机用例 |
 | 各包专属脚本 | `packages/<pkg>/rdt/browser-test.ts` | 该包具体前端浏览器用例 |
@@ -29,7 +29,7 @@ description: 在真实 DSH 宿主上端到端测试 monorepo 中指定插件包�
 ## 阶段 1：搭建完全隔离环境
 
 ```sh
-node .dsh/skills/real-device-test/scripts/setup-env.ts --pkg <pkg> --json
+node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <pkg> --json
 ```
 
 `<pkg>` 支持短目录名（如 `practical-tool-bundle`、`skill-folder`、`better-mcp`、`meta-tools`、`lark-bridge`、`template`）或完整包名。记下输出的 `profile`（`<PROFILE>`）与正斜杠格式的 `stateFile`（`<STATE_FILE>`）。
@@ -37,7 +37,7 @@ node .dsh/skills/real-device-test/scripts/setup-env.ts --pkg <pkg> --json
 ## 阶段 2：后端用例
 
 ```sh
-node .dsh/skills/real-device-test/scripts/run-test.ts --profile <PROFILE>
+node .agents/skills/real-device-test/scripts/run-test.ts --profile <PROFILE>
 ```
 
 结果写入 `<profileDir>/results.json`，全通退出码为 0。
@@ -45,8 +45,8 @@ node .dsh/skills/real-device-test/scripts/run-test.ts --profile <PROFILE>
 ## 阶段 3：启动隔离 GUI 并执行浏览器用例
 
 ```sh
-node .dsh/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE>
-node .dsh/skills/real-device-test/scripts/browser-test.ts --profile <PROFILE>
+node .agents/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE>
+node .agents/skills/real-device-test/scripts/browser-test.ts --profile <PROFILE>
 ```
 
 结果写入 `<profileDir>/browser-results.json`，截图写入 `<profileDir>/shots/`。
@@ -57,7 +57,7 @@ node .dsh/skills/real-device-test/scripts/browser-test.ts --profile <PROFILE>
 ## 阶段 4：用户确认后停止隔离 GUI 并清理
 
 ```sh
-node .dsh/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean
+node .agents/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean
 ```
 
 ## 控制模型响应（内联指令）

@@ -31,13 +31,13 @@ disable-model-invocation: true
 
    ```sh
    gh run list --workflow publish.yml --limit 3
-   node .dsh/skills/release/scripts/wait-ci-run.ts <run-id>
+   node .agents/skills/release/scripts/wait-ci-run.ts <run-id>
    ```
 
 5. 等待 npm 上的版本与 `packages/<pkg>/package.json` 一致：
 
    ```sh
-   node .dsh/skills/release/scripts/wait-npm-version.ts --pkg <pkg>
+   node .agents/skills/release/scripts/wait-npm-version.ts --pkg <pkg>
    ```
 
 6. 向用户汇报：

@@ -18,7 +18,7 @@ import { normalizePathForCompare, pathsOverlap, resolveRealPathWithAncestors } f
 /** 帮助文本。 */
 const HELP = [
   '注册专用隔离测试工作区到 profile 的 test-storage/workspace.json。',
-  '用法: node .dsh/skills/real-device-test/scripts/register-workspace.ts <profile目录> <测试工作区绝对路径> <插件仓库绝对路径>',
+  '用法: node .agents/skills/real-device-test/scripts/register-workspace.ts <profile目录> <测试工作区绝对路径> <插件仓库绝对路径>',
 ].join('\n');
 
 /** 工作区注册参数。 */
@@ -157,7 +157,7 @@ function main(): void {
   const repoCheck = repoIn ?? process.env.RDT_REPO;
   if (!pdir || !workspaceIn || !repoCheck) {
     process.stderr.write(
-      '用法: node .dsh/skills/real-device-test/scripts/register-workspace.ts <profile目录> <测试工作区绝对路径> <插件仓库绝对路径>\n',
+      '用法: node .agents/skills/real-device-test/scripts/register-workspace.ts <profile目录> <测试工作区绝对路径> <插件仓库绝对路径>\n',
     );
     process.exit(1);
   }

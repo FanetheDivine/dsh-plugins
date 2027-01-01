@@ -58,7 +58,7 @@ export interface RdtEnvCustomization {
 const HELP = [
   '搭建完全隔离的真机测试环境，并在隔离运行目录写入 rdt-state.json（并发安全）。',
   '用法:',
-  '  node .dsh/skills/real-device-test/scripts/setup-env.ts --pkg <短名|包名> [--json] [--profile <名称>] [--state <路径>]',
+  '  node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <短名|包名> [--json] [--profile <名称>] [--state <路径>]',
 ].join('\n');
 
 function makeLogger(jsonMode: boolean): (msg: string) => void {
@@ -387,7 +387,7 @@ async function main(): Promise<void> {
   const mockProviderSrc = custom.mockProviderPath ?? path.join(scriptsDir, 'mock-provider.ts');
   const mockDirectiveSrc = custom.mockDirectivePath ?? path.join(scriptsDir, 'mock-directive.ts');
   const providerCode = readFileSync(mockProviderSrc, 'utf8').replaceAll(
-    "'../../../.dsh/skills/real-device-test/scripts/mock-directive.ts'",
+    "'../../../.agents/skills/real-device-test/scripts/mock-directive.ts'",
     "'./mock-directive.ts'",
   );
   writeFileSync(path.join(profileDir, 'mock-provider.ts'), providerCode, 'utf8');
@@ -446,14 +446,16 @@ async function main(): Promise<void> {
   process.stdout.write(
     `\n隔离环境就绪（${plugin}）。\nPROFILE=${profile}\nSTATE_FILE=${displayStateFile}\n依次执行：\n`,
   );
-  process.stdout.write(`  node .dsh/skills/real-device-test/scripts/run-test.ts ${targetFlag}\n`);
-  process.stdout.write(`  node .dsh/skills/real-device-test/scripts/gui-up.ts ${targetFlag}\n`);
   process.stdout.write(
-    `  node .dsh/skills/real-device-test/scripts/browser-test.ts ${targetFlag}\n`,
+    `  node .agents/skills/real-device-test/scripts/run-test.ts ${targetFlag}\n`,
+  );
+  process.stdout.write(`  node .agents/skills/real-device-test/scripts/gui-up.ts ${targetFlag}\n`);
+  process.stdout.write(
+    `  node .agents/skills/real-device-test/scripts/browser-test.ts ${targetFlag}\n`,
   );
   process.stdout.write('审查完成后停止并清理：\n');
   process.stdout.write(
-    `  node .dsh/skills/real-device-test/scripts/gui-down.ts ${targetFlag} --clean\n`,
+    `  node .agents/skills/real-device-test/scripts/gui-down.ts ${targetFlag} --clean\n`,
   );
 }
 

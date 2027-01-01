@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { RdtEnvCustomization } from '../../../.dsh/skills/real-device-test/scripts/setup-env.ts';
+import type { RdtEnvCustomization } from '../../../.agents/skills/real-device-test/scripts/setup-env.ts';
 
 export function configureRdtEnv(ctx: { readonly pkgName: string }): RdtEnvCustomization {
   return {

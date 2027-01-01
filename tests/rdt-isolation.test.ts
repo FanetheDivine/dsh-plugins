@@ -19,7 +19,7 @@ import {
   shouldReuseRunningGui,
   toSlashPath,
   writeRdtState,
-} from '../.dsh/skills/real-device-test/scripts/rdt-lib.ts';
+} from '../.agents/skills/real-device-test/scripts/rdt-lib.ts';
 
 describe('路径规范化、重叠检测与 profile 校验', () => {
   it('规范化反斜杠、末尾斜杠与 Windows 大小写差异', () => {

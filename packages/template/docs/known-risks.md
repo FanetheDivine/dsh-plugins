@@ -4,7 +4,7 @@
 
 - `@deepseek-ai/dsh-*` 处于 rc 阶段，接口可能在版本间变化。
 - 插件依赖的 `dsh-*` 版本应与运行它的 DSH 版本一致。
-- 宿主版本升级后须执行隔离真机验证，流程见 [real-device-test](../../../.dsh/skills/real-device-test/SKILL.md)。
+- 宿主版本升级后须执行隔离真机验证，流程见 [real-device-test](../../../.agents/skills/real-device-test/SKILL.md)。
 
 ## 安装 rc 依赖
 

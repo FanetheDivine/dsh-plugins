@@ -420,7 +420,7 @@ export function readRdtState(stateFile: string): RealDeviceTestState {
   const displayStateFile = toSlashPath(stateFile);
   if (!existsSync(stateFile)) {
     throw new Error(
-      `错误：状态文件不存在 (${displayStateFile})，请先运行 node .dsh/skills/real-device-test/scripts/setup-env.ts --pkg <包名>`,
+      `错误：状态文件不存在 (${displayStateFile})，请先运行 node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <包名>`,
     );
   }
   let parsed: unknown;
