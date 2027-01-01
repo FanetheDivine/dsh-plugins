@@ -4,13 +4,13 @@
 
 ## 推导方法
 
-1. 列出目标包自上次发布以来的改动：
+1. 列出目标包相对 `origin/main` 的改动：
 
    ```sh
-   git log <pkg-name>@<上个版本>..HEAD --oneline -- packages/<pkg>
+   git log origin/main..HEAD --oneline -- packages/<pkg>
    ```
 
-   结合 `packages/<pkg>/CHANGELOG.md` 判断每个改动是否涉及宿主交互：
+   结合 `.changeset/*.md` 与 `git diff` 判断每个改动是否涉及宿主交互：
    - 工具注册与执行。
    - 事件监听与中间件。
    - 配置解析与热更新。

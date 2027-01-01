@@ -48,7 +48,8 @@
 - 静态文档层级 MUST 严格遵循单向引用：根 `AGENTS.md` 仅引用根 `docs/`；根 `docs/` 仅引用同层 `docs/`；子包 `AGENTS.md` 由宿主按目录自动注入，仅引用所属子包的 `docs/` 与 `rdt/`；子包 `docs/` 与 `rdt/` 仅引用所属子包内文件（`README.md` 面向终端用户，不纳入 `AGENTS.md` 文档索引）。下层文档禁止反向引用上层文档，静态文档禁止链接本宪章或 `.agents/skills/`。
 - 静态文档 MUST 只描述当前静态事实，禁止新旧对比、变更过程叙述、历史缺陷回顾、已删功能断言与硬编码会随升级漂移的精确依赖版本号；本宪章仅在变更流程中查阅，与静态文档内容零重复。
 - 公开插件包的 `README.md` 开头 MUST 依次包含插件名、shields.io npm 版本徽标（链接 npmjs.com 包页）与简介，随后是功能列表；MUST 省略安装命令、配置表、工具表、实现细节与面向开发者的内容；存在易混淆功能或配置时增加「使用建议」节；指向仓库内文件与资产的链接 MUST 使用当前仓库的 GitHub 绝对 URL。
-- 同步要求：用户可见行为、功能、权限、边界或使用建议变化 MUST 更新对应包的 `README.md` 与 `locale/`、`rows/` 元数据；机制、风险、流程或文件结构变化 MUST 更新对应归属文档；受影响包的 `CHANGELOG.md` MUST 在变更交付（push 或 merge）前维护待发布条目。
+- 同步要求：用户可见行为、功能、权限、边界或使用建议变化 MUST 更新对应包的 `README.md` 与 `locale/`、`rows/` 元数据；机制、风险、流程或文件结构变化 MUST 更新对应归属文档。
+- Changeset 区分：改动公开插件包（排除私有 `packages/template`）的发布内容（`src/`、运行时配置与依赖、`locale/`、`icon.svg`、`rows/`、`cordis.patch.yml` 或用户向 `README.md`）时，交付前 MUST 通过 `node scripts/add-changeset.ts` 添加 `.changeset/*.md`（各包 `CHANGELOG.md` 由 `changeset version` 自动维护）；纯仓库工程与流程调整（根 `scripts/`、`docs/`、`.github/`、`.specify/`、`.agents/`、`tests/`）、私有包或仅影响子包内部 `tests/`、`rdt/`、`docs/` 的变更 MUST NOT 添加 `.changeset/*.md`。
 - 代码注释：文件顶部 MUST 用一两句话说明职责和关键导出；函数与常量 MUST 用一句话说明用途。
 
 理由：配合宿主分层加载机制保持上下文精炼，消除死链、循环引用、历史噪声与跨文档漂移。
@@ -114,4 +115,4 @@
   - PATCH：措辞澄清或排版微调。
 - Spec Kit 各阶段（`specify`、`plan`、`tasks`、`analyze`、`converge`、`implement`、`worktree-finish`）按各自 skill 清单执行，并逐条核对本宪章及受影响包的 `packages/<pkg>/AGENTS.md`。
 
-**Version**: 7.0.1 | **Ratified**: 2026-11-17 | **Last Amended**: 2027-01-01
+**Version**: 7.1.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2027-01-01
