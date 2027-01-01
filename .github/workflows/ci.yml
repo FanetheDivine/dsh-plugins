@@ -2,9 +2,6 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches:
-      - main
   merge_group:
   workflow_dispatch:
     inputs:
@@ -43,13 +40,6 @@ jobs:
           SUMMARY_ARGS=(--event "$EVENT" --summary-file "$GITHUB_STEP_SUMMARY" --github-output)
           if [ "$EVENT" = "workflow_dispatch" ] && [ "${{ inputs.all }}" = "true" ]; then
             node scripts/affected.ts --all "${SUMMARY_ARGS[@]}" >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT" = "push" ]; then
-            BEFORE="${{ github.event.before }}"
-            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-              node scripts/affected.ts --base "$BEFORE" "${SUMMARY_ARGS[@]}" >> "$GITHUB_OUTPUT"
-            else
-              node scripts/affected.ts --all "${SUMMARY_ARGS[@]}" >> "$GITHUB_OUTPUT"
-            fi
           elif [ "$EVENT" = "merge_group" ]; then
             BASE_SHA="${{ github.event.merge_group.base_sha }}"
             if [ -n "$BASE_SHA" ] && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
