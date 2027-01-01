@@ -46,13 +46,13 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T015 [P] [US1] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-menu.test.ts` covering `session` and `sessionHeader` targets, managed-aware label selection, dispatch/archived hiding, explicit action selection, live `observe` sources, missing `contextMenus` graceful absence and localized success/error notice.
-- [ ] T016 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for sidebar row menu and session header menu takeover/release.
+- [X] T015 [P] [US1] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-menu.test.ts` covering `session` and `sessionHeader` targets, managed-aware label selection, dispatch/archived hiding, explicit action selection, live `observe` sources, missing `contextMenus` graceful absence and localized success/error notice.
+- [X] T016 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for sidebar row menu and session header menu takeover/release.
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] Implement `packages/lark-bridge/src/client/lark-super-agent/session-menu.ts` registering `ctx.contextMenus` contributions for `session` and `sessionHeader` gated by `SessionControlStatus.active`, `SessionControlStatus.available`, `SessionControlStatus.tasks` and `SessionControlStatus.dispatchSessionId`.
-- [ ] T018 [US1] Wire optional `contextMenus` and locale injection for the menu contribution in `packages/lark-bridge/src/client/index.ts`.
+- [X] T017 [US1] Implement `packages/lark-bridge/src/client/lark-super-agent/session-menu.ts` registering `ctx.contextMenus` contributions for `session` and `sessionHeader` gated by `SessionControlStatus.active`, `SessionControlStatus.available`, `SessionControlStatus.tasks` and `SessionControlStatus.dispatchSessionId`.
+- [X] T018 [US1] Wire optional `contextMenus` and locale injection for the menu contribution in `packages/lark-bridge/src/client/index.ts`.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge full-check`, format, and commit Phase 2 with `[X]` markers.
 
