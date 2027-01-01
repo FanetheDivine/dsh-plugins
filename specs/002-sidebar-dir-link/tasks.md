@@ -64,11 +64,11 @@ description: "Task list for sidebar directory file-resource redirect"
 
 **Purpose**: 同步文档与发布声明，完成质量门禁与隔离真机验证
 
-- [ ] T008 [P] 更新 `packages/practical-tool-bundle/README.md`、`packages/practical-tool-bundle/docs/how-it-works.md` 与 `packages/practical-tool-bundle/docs/known-risks.md`，记录目录资源打开规则与宿主契约依赖
-- [ ] T009 [P] `[Real-Device: DSH]` 在 `packages/practical-tool-bundle/rdt/cases.md` 增加目录路径链接浏览器用例并在 `packages/practical-tool-bundle/rdt/browser-test.ts` 实现发送 `MOCK_TEXT` 目录 Markdown 链接、点击后断言目录浏览 Tab、重复点击唯一性与文件链接回归
-- [ ] T010 [P] 运行 `pnpm changeset:add -- --pkg dsh-plugin-practical-tool-bundle:patch --summary "点击目录路径链接时在侧栏打开目录浏览"` 生成 `.changeset/*.md`
-- [ ] T011 运行 `pnpm format`、`pnpm affected -- --base origin/main` 与 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`
-- [ ] T012 `[Real-Device: DSH]` 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json`、`run-test.ts`、`gui-up.ts` 与 `browser-test.ts`，全部通过后保留隔离 GUI 并报告访问 URL 与状态文件
+- [X] T008 [P] 更新 `packages/practical-tool-bundle/README.md`、`packages/practical-tool-bundle/docs/how-it-works.md` 与 `packages/practical-tool-bundle/docs/known-risks.md`，记录目录资源打开规则与宿主契约依赖
+- [X] T009 [P] `[Real-Device: DSH]` 在 `packages/practical-tool-bundle/rdt/cases.md` 增加目录路径链接浏览器用例并在 `packages/practical-tool-bundle/rdt/browser-test.ts` 实现发送 `[RDT_DIR_LINK:dir]` 与 `[RDT_DIR_LINK:file]` 模型 Markdown 链接、点击后断言目录浏览 Tab、重复点击唯一性与文件链接回归
+- [X] T010 [P] 运行 `pnpm changeset:add -- --pkg dsh-plugin-practical-tool-bundle:patch --summary "点击目录路径链接时在侧栏打开目录浏览"` 生成 `.changeset/*.md`
+- [X] T011 运行 `pnpm format`、`pnpm affected -- --base origin/main` 与 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`
+- [X] T012 `[Real-Device: DSH]` 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json`、`run-test.ts`、`gui-up.ts` 与 `browser-test.ts`，全部通过后保留隔离 GUI 并报告访问 URL 与状态文件
 
 ## Dependencies & Execution Order
 
