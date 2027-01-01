@@ -52,3 +52,21 @@
   - `packages/meta-tools/rdt/browser-test.ts` 实现 C1–C5：传统/标准模式调用 `workspace_list` 与工具卡片、插件详情页启用校验、行配置页渲染（默认模型选择器、默认预设选择器与三组 14 个工具开关）、切换 `workspace_list` 开关保存写入 `cordis.patch.yml` 并还原、控制台与页面零报错。
 - **Rationale**: 直接覆盖 `dsh-plugin-meta-tools` 的全部宿主服务集成点与前端配置表单契约，并确保所有操作严格封闭在隔离目录中。
 - **Alternatives considered**: 仅删掉 `prefix` 而不重写 `run-test.ts` 与 `browser-test.ts` 仍会因 `demo_echo` 与 `[data-dsh-template-demo]` 缺失而失败。
+
+### Decision 5: 单 turn 连续多 step 与单 step 多工具并行指令设计（I-001）
+
+- **Decision**: 在 `.agents/skills/real-device-test/scripts/mock-directive.ts` 中扩展内联指令语法，支持使用独占行 `MOCK_STEP` 分隔同一 turn 内的连续多个 step；每个 step 支持 1 条或多条 `MOCK_TOOL:<工具名> [JSON对象]`（单 step 并行多工具）、`MOCK_TEXT:<文本>`（定向文本终止）或 `MOCK_ERROR:<错误信息>`（返回 `finish: error`）。
+- **Rationale**:
+  - 在 `planMockResponse` 中，通过倒序扫描 `messages` 识别当前 turn 边界（无后续 `tool-result` 的 `assistant` 消息标志着上一 turn 结束，其后的消息属于当前 turn），再统计当前 turn 内已发生的 `assistant` 数量作为 0-based `stepIndex`。
+  - 每次推进至第 `stepIndex` 步时，用当步最新的 `o.tools` 做原子工具可用性校验，天然支持 `better-mcp` 在 step 0 调用 `mcp_manage active` 后、step 1 立即调用新激活的 `mcp__<server>__*` 工具，无需包内定制 `mock-provider.ts`。
+  - 当所有声明 step 执行完毕后，自动汇总最后一条 `assistant` 之后的全部工具结果并返回 `mock：工具返回 <text>`；单步 `MOCK_TEXT:` 与单/多行 `MOCK_TOOL:` 100% 保持原语义。
+- **Alternatives considered**: 通过写临时 JSON 文件传递多步计划会导致浏览器与后端需要额外文件同步，且无法在 GUI 人工审查时直接输入单条消息触发。
+
+### Decision 6: 通用库收口预设会话创建与浏览器操作辅助（I-001）
+
+- **Decision**:
+  - `setup-env.ts` 的 `RdtEnvCustomization` 增加 `defaultPreset?: string` 与 `legacyPresetsEnabled?: boolean`，在 `plugin-ops.ts` 中统一拼接 `agent-preset-registry` 补丁。
+  - `session-ops.ts` 的 `createSession` 改为在 `dsh 0.4.1-alpha.1` 上通过 `ctx.get('agentPresets').resolve(preset)` + `installModelSelection(agentCtx)` + `presets.mount(agentCtx, resolved.id)` 挂载指定预设，并导出 `runToolTurn`、`runStepsTurn`、`parseRdtCliArgs` 与 `createRdtTestRunner`。
+  - 新增 `.agents/skills/real-device-test/scripts/browser-ops.ts`，统一封装 Playwright 启停、控制台与页面报错收集、欢迎弹窗关闭、工作区选择、预设切换、0.4.1 插件详情页与行配置页导航、工具卡片展开与 `browser-results.json` 输出。
+- **Rationale**: 消除 6 个包在 `run-test.ts` 与 `browser-test.ts` 中的大段样板复制，宿主升级时只需在通用库一处适配。
+- **Alternatives considered**: 继续在各包脚本内复制 helper 会导致每次宿主升级重复修改 6 个文件。

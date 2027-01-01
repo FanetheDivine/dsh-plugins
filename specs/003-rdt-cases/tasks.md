@@ -66,6 +66,45 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 ---
 
+## Phase 5: User Story 4 (I-001) - 通用库核心原语扩展与单测覆盖 (Priority: P1)
+
+**Goal**: 在 `.agents/skills/real-device-test/scripts/` 中补齐单 turn 多 step、单 step 并行多工具、指定预设会话创建、通用环境预设配置与通用浏览器操作库，并通过根级单测验证全部边界。
+
+**Independent Test**: 运行 `pnpm check:root` 全部通过（含新增多 step / 构造器 / 预设补丁单测）。
+
+### Tests for Phase 5
+
+- [ ] T012 [P] [US4] 在根单测中补充 `MOCK_STEP` 连续多步、单步多工具并行、动态 `tools` 可见性推进、`MOCK_ERROR`、`formatMock*` 往返与 Turn 边界切分用例 in tests/rdt-mock-directive.test.ts
+- [ ] T013 [P] [US4] 在根单测中补充 `buildPresetRegistryPatchLines` 预设补丁生成边界用例 in tests/rdt-isolation.test.ts
+
+### Implementation for Phase 5
+
+- [ ] T014 [P] [US4] 扩展 `mock-directive.ts` 与 `mock-provider.ts` 支持 `MOCK_STEP` 多步、`MOCK_ERROR`、Turn 边界切分与 `formatMock*` 构造器 in .agents/skills/real-device-test/scripts/mock-directive.ts and .agents/skills/real-device-test/scripts/mock-provider.ts
+- [ ] T015 [P] [US4] 扩展 `plugin-ops.ts` 与 `setup-env.ts` 支持 `defaultPreset` / `legacyPresetsEnabled` 统一生成 `agent-preset-registry` 隔离补丁 in .agents/skills/real-device-test/scripts/plugin-ops.ts and .agents/skills/real-device-test/scripts/setup-env.ts
+- [ ] T016 [P] [US4] 升级 `session-ops.ts` 支持 0.4.1 `agentPresets` 挂载指定预设会话、`runToolTurn`、`runStepsTurn`、`parseRdtCliArgs` 与 `createRdtTestRunner` in .agents/skills/real-device-test/scripts/session-ops.ts
+- [ ] T017 [P] [US4] 新增 `browser-ops.ts` 封装通用 Playwright 启停、弹窗/工作区/预设切换、0.4.1 插件详情页与配置页打开、工具卡片展开及结果落盘 in .agents/skills/real-device-test/scripts/browser-ops.ts
+- [ ] T018 [US4] 更新 `SKILL.md` 记录通用库模块、`defaultPreset` 与 `MOCK_STEP` / `MOCK_ERROR` 指令说明 in .agents/skills/real-device-test/SKILL.md
+
+**Checkpoint**: 通用库升级完成，`pnpm check:root` 全通。
+
+---
+
+## Phase 6: User Story 4 (I-001) - 各包真机脚本收口至通用库并回归验证 (Priority: P1)
+
+**Goal**: 让 `better-mcp`（删除冗余 `mock-provider.ts`）、`meta-tools`、`template`、`skill-folder` 与 `practical-tool-bundle` 复用新通用库能力，全部真机端到端回归通过。
+
+**Independent Test**: 逐包运行隔离真机后端与浏览器测试，全部退出码为 0。
+
+- [ ] T019 [P] [US4] 迁移 `better-mcp` 至通用 `mock-provider.ts`（删除包内 `mock-provider.ts`）、`defaultPreset`、`session-ops.ts`（`runStepsTurn`/`runToolTurn`）与 `browser-ops.ts` in packages/better-mcp/rdt/env-config.ts, packages/better-mcp/rdt/run-test.ts, packages/better-mcp/rdt/browser-test.ts, and packages/better-mcp/rdt/mock-provider.ts
+- [ ] T020 [P] [US4] 迁移 `meta-tools` 至通用 `defaultPreset`、`session-ops.ts` 与 `browser-ops.ts` in packages/meta-tools/rdt/env-config.ts, packages/meta-tools/rdt/run-test.ts, and packages/meta-tools/rdt/browser-test.ts
+- [ ] T021 [P] [US4] 迁移 `template` 至通用 `defaultPreset`、`session-ops.ts` 与 `browser-ops.ts` in packages/template/rdt/env-config.ts, packages/template/rdt/run-test.ts, and packages/template/rdt/browser-test.ts
+- [ ] T022 [P] [US4] 更新 `skill-folder` 后端脚本复用 `session-ops.ts` 的 `createSession({ preset: 'standard' })`，并更新 `practical-tool-bundle` 使用 `defaultPreset` 及支持通用多步指令与 `finish-error` 计划 in packages/skill-folder/rdt/run-test.ts, packages/practical-tool-bundle/rdt/env-config.ts, and packages/practical-tool-bundle/rdt/mock-provider.ts
+- [ ] T023 [US4] 执行全仓 `pnpm full-check` 及受改造包的隔离真机全量回归（验证指定预设会话、单 step 并行多工具与单 turn 多 step 端到端全通），更新 `issues.md` 状态为 `Resolved` in specs/003-rdt-cases/issues.md
+
+**Checkpoint**: 全部包基于新通用库全量通过隔离真机测试，保留隔离 GUI 供用户审查。
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1（US1 `better-mcp`）**、**Phase 2（US3 `meta-tools`）**、**Phase 3（US2 `template`）** 彼此修改不同包的 `rdt/` 目录，无文件冲突，可独立实施并逐阶段验证与提交。

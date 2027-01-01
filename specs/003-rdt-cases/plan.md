@@ -63,20 +63,51 @@ specs/003-rdt-cases/
 ### Source Code (repository root)
 
 ```text
+.agents/skills/real-device-test/
+├── SKILL.md                     # 同步更新通用库、preset 配置与 MOCK_STEP 多步说明
+└── scripts/
+    ├── mock-directive.ts        # 扩展 MOCK_STEP 多步、MOCK_ERROR、formatMock* 构造器与 turn 边界推进
+    ├── mock-provider.ts         # 支持 finish-error 响应计划，复用新多步规划
+    ├── plugin-ops.ts            # 支持 defaultPreset / legacyPresetsEnabled 统一生成 agent-preset-registry 补丁
+    ├── setup-env.ts             # 透传 defaultPreset / legacyPresetsEnabled
+    ├── session-ops.ts           # 修复 0.4.1 preset 挂载，补充 runToolTurn / runStepsTurn / parseRdtCliArgs / createRdtTestRunner
+    └── browser-ops.ts           # 新增通用浏览器辅助库（启动、导航、详情页、配置页、预设切换、工具卡片展开）
+
+tests/
+└── rdt-mock-directive.test.ts   # 扩展覆盖多 step、并行多工具、动态工具变化、MOCK_ERROR、Turn 边界与构造器单测
+
 packages/
 ├── better-mcp/rdt/
-│   ├── env-config.ts        # 配置 agent-preset-registry (default: standard, legacyEnabled: true)
-│   └── run-test.ts          # 修复 B5 Turn 边界断言
+│   ├── env-config.ts            # 使用 defaultPreset: 'standard'，移除自定义 mockProviderPath
+│   ├── mock-provider.ts         # 删除冗余自定义 mock-provider，改由通用 MOCK_STEP 承担
+│   ├── run-test.ts              # 迁移至 session-ops.ts + runStepsTurn / runToolTurn
+│   └── browser-test.ts          # 迁移至 browser-ops.ts + MOCK_STEP 多步验证 C3
+├── meta-tools/rdt/
+│   ├── env-config.ts            # 使用 defaultPreset: 'standard'
+│   ├── run-test.ts              # 迁移至 session-ops.ts + runToolTurn / runStepsTurn
+│   └── browser-test.ts          # 迁移至 browser-ops.ts
 ├── template/rdt/
-│   ├── env-config.ts        # 配置 agent-preset-registry (default: standard, legacyEnabled: true)
-│   └── browser-test.ts      # C2/C4/C5 适配 0.4.1 插件详情页
-└── meta-tools/rdt/
-    ├── env-config.ts        # 移除未知 prefix 键，配置合法插件行与 agent-preset-registry
-    ├── run-test.ts          # 重写为 dsh-plugin-meta-tools 后端真机用例 A1, B1-B6
-    └── browser-test.ts      # 重写为 dsh-plugin-meta-tools 浏览器真机用例 C1-C5
+│   ├── env-config.ts            # 使用 defaultPreset: 'standard'
+│   ├── run-test.ts              # 迁移至 session-ops.ts
+│   └── browser-test.ts          # 迁移至 browser-ops.ts
+├── skill-folder/rdt/
+│   └── run-test.ts              # 迁移至 session-ops.ts 的 createSession({ preset: 'standard' })
+└── practical-tool-bundle/rdt/
+    ├── env-config.ts            # 使用 defaultPreset: 'standard'
+    └── mock-provider.ts         # 兼容通用多步指令与 finish-error 计划
 ```
 
-**Structure Decision**: 直接在三个受影响包的现有 `rdt/` 目录中就地更新脚本，沿用共享基础设施 `.agents/skills/real-device-test/scripts/`，不引入新目录或新公共依赖。
+### 函数边界清单（I-001）
+
+| 函数 | 正常路径 | 边界与错误分支 |
+| --- | --- | --- |
+| `parseMockDirective` | 单行/多行 `MOCK_TEXT`、单/多行 `MOCK_TOOL`、含 `MOCK_STEP` 的多步编排、`MOCK_ERROR` | 空文本、空 step（首/中/尾多余 `MOCK_STEP`）、缺工具名、非法 JSON、非对象 JSON、混合合法与非法步骤原子报错、普通消息返回 `null` |
+| `planMockResponse` | Step 0/1/N 顺序推进、单步并行多工具、后续步动态读取最新 `tools`（如 `mcp_manage active` 后新工具出现）、`MOCK_TEXT` 提前终止、`MOCK_ERROR` 返回 `finish-error`、步数耗尽后汇总工具结果 | 上一 turn 与当前 turn 隔离（避免旧指令泄露）、宿主追加 `<system-reminder>` 上下文消息隔离、某步工具缺失原子拦截、多步中含 `user` 目录更新消息不打断当前 turn |
+| `formatMockToolCall` / `formatMockStep` / `formatMockTurn` | 构造单工具、多工具并行 step 与多 step 文本指令，可被 `parseMockDirective` 无损往返解析 | 空工具名报错、空调用列表报错、空步骤列表报错、非法文本报错 |
+| `hasInlineDirectiveTurn` | 首步、多步中间（含多轮 assistant + tool + catalog user 消息）均准确识别为内联指令 turn | 上一 turn 为内联指令、本 turn 为普通消息或自定义标记回合时返回 `false` |
+| `buildPresetRegistryPatchLines` | 按 `defaultPreset` / `legacyPresetsEnabled` 生成合法 `agent-preset-registry` YAML 行 | 未配置时不输出冗余行、`defaultPreset === 'standard'` 时默认启用 `legacyEnabled: true` |
+
+**Structure Decision**: 通用能力集中维护于 `.agents/skills/real-device-test/scripts/` 并由根 `tests/` 覆盖纯逻辑单测；各包 `rdt/` 仅保留该包业务用例与专属环境配置。
 
 ## Complexity Tracking
 
