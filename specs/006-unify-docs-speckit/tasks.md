@@ -26,9 +26,9 @@ description: "Task list for 006 unify docs, constitution, speckit and skills"
 
 **Purpose**: 补齐根 `.gitignore` 忽略项、恢复各包构建/测试配置的类型检查，并清理过时 `build:types` 注释。
 
-- [ ] T001 [P] [US1] 补齐 `.env`、`.env.*`、`coverage/`、`results.json`、`browser-results.json`、`shots/`、`.rdt-pinned` 到 `.gitignore`
-- [ ] T002 [P] [US1] 在 `tsconfig.scripts.json` 中纳入 `packages/*/tsdown.config.ts` 与 `packages/*/vitest.config.ts` 的类型检查
-- [ ] T003 [P] [US1] 清理过时 `build:types` 注释：`packages/practical-tool-bundle/tsdown.config.ts`、`packages/skill-folder/tsdown.config.ts`、`packages/template/tsdown.config.ts`
+- [X] T001 [P] [US1] 补齐 `.env`、`.env.*`、`coverage/`、`results.json`、`browser-results.json`、`shots/`、`.rdt-pinned` 到 `.gitignore`
+- [X] T002 [P] [US1] 在 `tsconfig.scripts.json` 中纳入 `packages/*/tsdown.config.ts` 与 `packages/*/vitest.config.ts` 的类型检查
+- [X] T003 [P] [US1] 清理过时 `build:types` 注释：`packages/practical-tool-bundle/tsdown.config.ts`、`packages/skill-folder/tsdown.config.ts`、`packages/template/tsdown.config.ts`
 
 ---
 

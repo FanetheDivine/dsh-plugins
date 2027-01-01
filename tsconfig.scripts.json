@@ -13,6 +13,8 @@
     ".specify/scripts",
     ".agents/skills/*/scripts",
     "packages/*/rdt",
+    "packages/*/tsdown.config.ts",
+    "packages/*/vitest.config.ts",
     "vitest.config.ts"
   ]
 }
