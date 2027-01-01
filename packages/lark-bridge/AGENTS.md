@@ -1,9 +1,8 @@
 # 项目说明
 
-DSH 插件 `dsh-plugin-lark-bridge`：通过 `lark-cli` 的 bot 身份接收飞书私聊消息并注入 DSH 会话，提供通知用户工具与 `SA-调度会话` 预设以支持飞书远程派发和统一管理任意会话。仓库通用命令、工作区规则、Spec Kit 流程与写作规范见根 [AGENTS.md](../../AGENTS.md)，硬性工程原则见根[宪章](../../.specify/constitution.md)。
+DSH 插件 `dsh-plugin-lark-bridge`：通过 `lark-cli` 的 bot 身份接收飞书私聊消息并注入 DSH 会话，提供通知用户工具与 `SA-调度会话` 预设以支持飞书远程派发和统一管理任意会话。
 
-- 本包通过 `workspace:*` 依赖 `dsh-plugin-meta-tools`，发布与打包时由 `pnpm pack` 改写为确切版本号。
-- 本包构建开启 `tsdown --minify` 且输出无 `.d.ts` 声明文件。
+- 本包通过 `workspace:*` 依赖 `dsh-plugin-meta-tools`，打包发布时由 `pnpm pack` 改写为确切版本号。
 - 清单与发布 tarball 不携带 `lark-cli` 或 `@larksuite/cli`。
 
 # 文档索引

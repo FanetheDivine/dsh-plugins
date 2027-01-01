@@ -104,7 +104,7 @@ describe('全仓子包精简版 AGENTS.md 覆盖与链接完整性', () => {
       const agentsPath = path.join(packagesDir, dir, 'AGENTS.md');
       expect(existsSync(agentsPath), `缺少 packages/${dir}/AGENTS.md`).toBe(true);
       const content = readFileSync(agentsPath, 'utf8');
-      expect(content, `${dir} 应引用根 AGENTS.md`).toContain('../../AGENTS.md');
+      expect(content, `${dir} 不应重复引用根 AGENTS.md`).not.toContain('../../AGENTS.md');
       for (const heading of forbiddenHeadings) {
         expect(content, `${dir} 不应重复 ${heading}`).not.toContain(heading);
       }

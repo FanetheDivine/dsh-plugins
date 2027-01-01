@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Affected Packages**: `[packages/<pkg>, root]`
+
 **Input**: User description: "$ARGUMENTS"
 
 ## User Scenarios & Testing *(mandatory)*
