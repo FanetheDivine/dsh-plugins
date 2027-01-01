@@ -34,9 +34,9 @@ pnpm release -- lark-bridge patch
 ### 隔离真机测试
 
 ```sh
-node .dsh/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json
-node .dsh/skills/real-device-test/scripts/run-test.ts --profile <PROFILE>
-node .dsh/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE>
-node .dsh/skills/real-device-test/scripts/browser-test.ts --profile <PROFILE>
-node .dsh/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean
+node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json
+node .agents/skills/real-device-test/scripts/run-test.ts --profile <PROFILE>
+node .agents/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE>
+node .agents/skills/real-device-test/scripts/browser-test.ts --profile <PROFILE>
+node .agents/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean
 ```

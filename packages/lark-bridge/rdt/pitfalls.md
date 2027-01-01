@@ -9,7 +9,7 @@
 | `setup-env.ts` 报版本锁定错误 | `package.json` 的 `@deepseek-ai/dsh-*` 版本不唯一，或 `RDT_DSH_VERSION` 与其不一致 | 确保 `package.json` 全部 `@deepseek-ai/dsh-*` 锁定同一确切版本，并移除不匹配的 `RDT_DSH_VERSION` |
 | `setup-env.ts` 或 `register-workspace.ts` 报隔离校验失败 | `DSH_HOME` 指向 `~/.dsh`，或测试工作区与插件仓库/worktree 重叠 | 使用 `setup-env.ts` 生成的默认临时目录，勿将仓库目录作为工作区 |
 | 本地宿主启动报 `user patch-layer watching requires the Cordis HMR service` | 旧版宿主的依赖按 caret 范围解析到之后发布的不兼容版本 | `setup-env.ts` 用 `npm i --before=<宿主发布时间>` 安装。手动安装时同样加这个参数 |
-| 驱动报缺少 `--profile` / `--state` 或状态文件不存在 | 未传入 `setup-env.ts` 生成的 `profile` 或状态 JSON 路径 | 先运行 `node .dsh/skills/real-device-test/scripts/setup-env.ts --json` 取得 `profile` 与 `stateFile`，后续命令默认传入 `--profile <PROFILE>`，自定义目录使用正斜杠 `--state "<STATE_FILE>"` |
+| 驱动报缺少 `--profile` / `--state` 或状态文件不存在 | 未传入 `setup-env.ts` 生成的 `profile` 或状态 JSON 路径 | 先运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --json` 取得 `profile` 与 `stateFile`，后续命令默认传入 `--profile <PROFILE>`，自定义目录使用正斜杠 `--state "<STATE_FILE>"` |
 | 启动报 `.credentials.yaml must be a string` | 旧版宿主读取了新版宿主写的凭据文件 | 隔离配置把 `credentials.path` 指向独立 profile 目录 |
 | 旧版宿主报 `profile does not exist` | 旧版没有 `--from-default-profile` | `setup-env.ts` 按 web 模板写 profile 的 `package.json` 并声明 `"type": "module"` |
 | mock provider 加载失败 | 旧版 loader 不接受裸路径 | 插件行的 `name` 用 `file:///` 开头的 URL |
@@ -24,7 +24,7 @@
 | mock 识别不到工具结果 | 旧版宿主把工具结果放进 `user` 消息的 `tool-result` 块 | 按消息内的 `tool-result` 块判断，忽略角色 |
 | `agent.session.snapshotEvents is not a function` | 旧版宿主只有 `session.events` 属性 | 驱动同时兼容 `snapshotEvents()` 与 `events` |
 | mock 把工具结果当普通消息，回复「mock：已收到」 | 宿主把工具结果放进 `role: 'tool'` 的消息，内容仍是 text 块 | 判断 `last.role === 'tool'`，再回退到 `tool-result` 块 |
-| 修改 mock 后 GUI 行为不变 | GUI 进程持有已加载的模块 | 运行 `node .dsh/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE> --restart` 重启隔离 GUI，并在验证通过后向用户提供新的 `guiUrl` |
+| 修改 mock 后 GUI 行为不变 | GUI 进程持有已加载的模块 | 运行 `node .agents/skills/real-device-test/scripts/gui-up.ts --profile <PROFILE> --restart` 重启隔离 GUI，并在验证通过后向用户提供新的 `guiUrl` |
 | `fiber.assertActive()` 在 `apply` 抛错时仍通过 | 它只检查插件是否已卸载 | 用 `entry.fiber.state` 判断：`2` 已激活，`3` 加载失败 |
 | 工作区报 `missing or foreign unit header`，会话控制器等服务一直等待 | `workspace.json` 的 `version` 写在了顶层 | 写成 `unit: { name: 'workspace', version: 2 }` |
 | GUI 停在「正在加载工作区」 | `workspace.json` 的路径或时间戳格式错误 | Windows 下 `path` 用反斜杠绝对路径，POSIX 用原生绝对路径，时间戳用 ISO 字符串 |

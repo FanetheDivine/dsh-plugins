@@ -66,7 +66,7 @@
 ## 人工审查
 - 隔离 GUI URL：
 - 状态文件：
-- 审查结束后清理命令：`node .dsh/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean`（自定义目录使用 `--state "<STATE_FILE>"`）
+- 审查结束后清理命令：`node .agents/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clean`（自定义目录使用 `--state "<STATE_FILE>"`）
 
 ## 后端用例
 | 用例 | 结果 | 关键断言 |

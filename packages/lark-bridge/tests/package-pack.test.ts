@@ -19,7 +19,7 @@ const FORBIDDEN_PREFIXES = [
   'rdt/',
   'specs/',
   '.specify/',
-  '.dsh/',
+  '.agents/',
 ] as const;
 
 interface PackageManifest {

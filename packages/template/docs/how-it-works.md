@@ -212,5 +212,5 @@ window.__ModuleLoader__.load({
 ## 打包与发布
 
 - 发布包进出包清单与产物校验见 [testing.md](./testing.md#发布回归与升级提醒)。
-- 发版命令为 `pnpm release`，完整发布与校验流程见 [release](../.dsh/skills/release/SKILL.md)。
+- 发版命令为 `pnpm release`，完整发布与校验流程见 [release](../../../.agents/skills/release/SKILL.md)。
 - CI 触发与 npm trusted publishing 配置见 [development.md](./development.md#ci)。

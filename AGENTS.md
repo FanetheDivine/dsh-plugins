@@ -20,7 +20,7 @@ DSH 插件 Monorepo，要求 Node.js >= 24，使用 pnpm workspace + catalog 管
 - 单包开发与验证：`pnpm --filter <pkg> dev`、`pnpm --filter <pkg> check`、`pnpm --filter <pkg> full-check`
 - 受影响包计算：`pnpm affected -- --base origin/main`
 - 单包发布：`pnpm release -- <short-or-pkg-name> [patch|minor|major]`（推送 `<pkg-name>@<version>` tag）
-- 隔离真机测试：`node .dsh/skills/real-device-test/scripts/setup-env.ts --pkg <short-name> --json`
+- 隔离真机测试：`node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <short-name> --json`
 
 # 文档索引
 

@@ -63,13 +63,13 @@ description: "Task list for renaming .dsh/ to .agents/"
 
 ### Tests for User Story 2
 
-- [ ] T012 [P] [US2] 更新 6 个包的 `tests/package-pack.test.ts`（`packages/better-mcp/tests/package-pack.test.ts`、`packages/lark-bridge/tests/package-pack.test.ts`、`packages/meta-tools/tests/package-pack.test.ts`、`packages/practical-tool-bundle/tests/package-pack.test.ts`、`packages/skill-folder/tests/package-pack.test.ts`、`packages/template/tests/package-pack.test.ts`），将 `FORBIDDEN_PREFIXES` 中的 `'.dsh/'` 改为 `'.agents/'`
+- [X] T012 [P] [US2] 更新 6 个包的 `tests/package-pack.test.ts`（`packages/better-mcp/tests/package-pack.test.ts`、`packages/lark-bridge/tests/package-pack.test.ts`、`packages/meta-tools/tests/package-pack.test.ts`、`packages/practical-tool-bundle/tests/package-pack.test.ts`、`packages/skill-folder/tests/package-pack.test.ts`、`packages/template/tests/package-pack.test.ts`），将 `FORBIDDEN_PREFIXES` 中的 `'.dsh/'` 改为 `'.agents/'`
 
 ### Implementation for User Story 2
 
-- [ ] T013 [P] [US2] 更新根级文档与配置注释：`AGENTS.md`、`README.md`、`.specify/worktree-config.yml`、`docs/development.md`、`docs/scripts.md`、`docs/testing.md`，保持 `~/.dsh` 说明原样
-- [ ] T014 [P] [US2] 更新 `.agents/skills/real-device-test/SKILL.md`、`.agents/skills/real-device-test/references/cases.md`、`.agents/skills/real-device-test/references/pitfalls.md` 与 `.agents/skills/release/SKILL.md` 中的仓库技能路径，保持 `~/.dsh` 说明原样
-- [ ] T015 [P] [US2] 更新各包 `rdt/` 文档与包文档：`packages/better-mcp/rdt/cases.md`、`packages/lark-bridge/rdt/cases.md`、`packages/lark-bridge/rdt/pitfalls.md`、`packages/practical-tool-bundle/rdt/cases.md`、`packages/practical-tool-bundle/rdt/pitfalls.md`、`packages/skill-folder/rdt/cases.md`、`packages/skill-folder/rdt/pitfalls.md`、`packages/better-mcp/docs/known-risks.md`、`packages/meta-tools/docs/known-risks.md`、`packages/skill-folder/docs/known-risks.md`、`packages/template/docs/known-risks.md` 与 `packages/template/docs/how-it-works.md`（修正 `release/SKILL.md` 链接为 `../../../.agents/skills/release/SKILL.md`），保持 `~/.dsh` 说明原样
+- [X] T013 [P] [US2] 更新根级文档与配置注释：`AGENTS.md`、`README.md`、`.specify/worktree-config.yml`、`docs/development.md`、`docs/scripts.md`、`docs/testing.md`，保持 `~/.dsh` 说明原样
+- [X] T014 [P] [US2] 更新 `.agents/skills/real-device-test/SKILL.md`、`.agents/skills/real-device-test/references/cases.md`、`.agents/skills/real-device-test/references/pitfalls.md` 与 `.agents/skills/release/SKILL.md` 中的仓库技能路径，保持 `~/.dsh` 说明原样
+- [X] T015 [P] [US2] 更新各包 `rdt/` 文档与包文档：`packages/better-mcp/rdt/cases.md`、`packages/lark-bridge/rdt/cases.md`、`packages/lark-bridge/rdt/pitfalls.md`、`packages/practical-tool-bundle/rdt/cases.md`、`packages/practical-tool-bundle/rdt/pitfalls.md`、`packages/skill-folder/rdt/cases.md`、`packages/skill-folder/rdt/pitfalls.md`、`packages/better-mcp/docs/known-risks.md`、`packages/meta-tools/docs/known-risks.md`、`packages/skill-folder/docs/known-risks.md`、`packages/template/docs/known-risks.md` 与 `packages/template/docs/how-it-works.md`（修正 `release/SKILL.md` 链接为 `../../../.agents/skills/release/SKILL.md`），保持 `~/.dsh` 说明原样
 
 **Checkpoint**: 打包防线与全仓文档全部对齐 `.agents/`。
 
