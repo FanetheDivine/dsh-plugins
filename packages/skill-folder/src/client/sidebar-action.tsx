@@ -26,7 +26,7 @@ export const sidebarActionStyleText = String.raw`
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-menu-icon);
   cursor: pointer;
   line-height: 1;
 }

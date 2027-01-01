@@ -26,12 +26,12 @@ description: "Task list for deepening skill-folder sidebar icon color"
 
 > **NOTE**: 按 `docs/testing.md` 禁止编写 CSS 源码字面值单测；前端视觉计算色断言先写入隔离真机浏览器测试。
 
-- [ ] T001 [US1] 在 `packages/skill-folder/rdt/browser-test.ts` 的 `C0` 用例中补充浅色与深色主题计算色校验：解析当前页面 `--dsw-alias-menu-icon` 与 `--dsw-alias-label-secondary` 的实际 RGB 值，断言按钮浅色计算 `color` 等于 `--dsw-alias-menu-icon` 且亮度低于 `--dsw-alias-label-secondary`，深色计算 `color` 等于深色 `--dsw-alias-menu-icon` 且与浅色不同
+- [X] T001 [US1] 在 `packages/skill-folder/rdt/browser-test.ts` 的 `C0` 用例中补充浅色与深色主题计算色校验：解析当前页面 `--dsw-alias-menu-icon` 与 `--dsw-alias-label-secondary` 的实际 RGB 值，断言按钮浅色计算 `color` 等于 `--dsw-alias-menu-icon` 且亮度低于 `--dsw-alias-label-secondary`，深色计算 `color` 等于深色 `--dsw-alias-menu-icon` 且与浅色不同
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] 在 `packages/skill-folder/src/client/sidebar-action.tsx` 将 `.sf-sidebar-action` 的 `color` 由 `var(--dsw-alias-label-secondary)` 调整为 `var(--dsw-alias-menu-icon)`
-- [ ] T003 [US1] 构建刷新 `packages/skill-folder/dist/client.js` 并运行 `pnpm --filter dsh-plugin-skill-folder full-check` 确认类型检查、lint、既有单元测试、构建产物新鲜度与 `package-pack` 全部通过
+- [X] T002 [US1] 在 `packages/skill-folder/src/client/sidebar-action.tsx` 将 `.sf-sidebar-action` 的 `color` 由 `var(--dsw-alias-label-secondary)` 调整为 `var(--dsw-alias-menu-icon)`
+- [X] T003 [US1] 构建刷新 `packages/skill-folder/dist/client.js` 并运行 `pnpm --filter dsh-plugin-skill-folder full-check` 确认类型检查、lint、既有单元测试、构建产物新鲜度与 `package-pack` 全部通过
 
 **Checkpoint**: User Story 1 实现与包级全量检查完成，可进入隔离真机验证。
 
