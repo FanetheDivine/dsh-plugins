@@ -21,7 +21,7 @@ description: "Task list for renaming .dsh/ to .agents/"
 
 **⚠️ CRITICAL**: 本阶段完成后再开展各 User Story 任务。
 
-- [ ] T001 使用 `git mv .dsh .agents` 将仓库根目录 `.dsh/` 重命名为 `.agents/`，并核对 `.agents/skills/` 下全部 28 个文件与 8 个 CLI 脚本的 Git `100755` 权限位
+- [X] T001 使用 `git mv .dsh .agents` 将仓库根目录 `.dsh/` 重命名为 `.agents/`，并核对 `.agents/skills/` 下全部 28 个文件与 8 个 CLI 脚本的 Git `100755` 权限位
 
 **Checkpoint**: `.agents/skills/` 就位且 `.dsh/` 已移除。
 
