@@ -14,9 +14,9 @@ Produce `plan.md` and design artifacts under `specs/<NNN>-<name>/` from the conf
    - Stop and point to `/speckit-specify` when `FEATURE_SPEC` is missing.
 
 2. **Initialize `IMPL_PLAN`**:
-   - Read `FEATURE_SPEC`, `.specify/constitution.md`, `.specify/templates/plan-template.md`, `.specify/templates/research-template.md`, and existing `FEATURE_DIR/research.md` and `FEATURE_DIR/references/`.
+   - Read `FEATURE_SPEC`, `.specify/constitution.md`, each affected package's `AGENTS.md` (when present), `.specify/templates/plan-template.md`, `.specify/templates/research-template.md`, and existing `FEATURE_DIR/research.md` and `FEATURE_DIR/references/`.
    - Fill `Technical Context` and mark unknowns as `NEEDS CLARIFICATION`.
-   - Fill `Constitution Check`. Stop when unjustified constitution violations exist.
+   - Fill `Constitution Check` against `.specify/constitution.md` and every affected package's `AGENTS.md`. Stop when unjustified constitution violations exist.
 
 3. **Phase 0: Research and technical clarification**:
    - Cache newly provided external docs or UI sources under `FEATURE_DIR/references/` and index them under `External References` in `FEATURE_DIR/research.md`. Follow `.specify/constitution.md` Principle V (Public References): commit only public URLs and repository-relative paths; for private or restricted sources, record sanitized summaries and omit private URLs.

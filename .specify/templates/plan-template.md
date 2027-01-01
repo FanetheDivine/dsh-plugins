@@ -38,7 +38,7 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+[Gates determined based on `.specify/constitution.md` and each affected package's `AGENTS.md` when present]
 
 ## Project Structure
 

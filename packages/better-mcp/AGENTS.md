@@ -1,9 +1,6 @@
 # 项目说明
 
-DSH 插件 `dsh-plugin-better-mcp`：可视化管理 MCP 服务器与 OAuth 鉴权，按会话控制 MCP 工具的可见性与懒加载。仓库通用命令、工作区规则、Spec Kit 流程与写作规范见根 [AGENTS.md](../../AGENTS.md)，硬性工程原则见根[宪章](../../.specify/constitution.md)。
-
-- 本包构建开启 `tsdown --minify` 且输出无 `.d.ts` 声明文件。
-- 隔离真机环境会复制 `rdt/test-mcp-server.ts` 到隔离 profile 目录作为本地 MCP 测试服务。
+DSH 插件 `dsh-plugin-better-mcp`：可视化管理 MCP 服务器与 OAuth 鉴权，按会话控制 MCP 工具的可见性与懒加载。
 
 # 文档索引
 

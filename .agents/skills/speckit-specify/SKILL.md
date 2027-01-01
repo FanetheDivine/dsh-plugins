@@ -19,6 +19,7 @@ Explore repository context, cache external references, and produce `specs/<NNN>-
 
 3. **Write `SPEC_FILE`**:
    - Read `.specify/templates/spec-template.md` and preserve its section order and headings.
+   - Fill `Affected Packages` with every involved package directory (e.g., `packages/<pkg>`) and `root` when repository-level files change.
    - Remove inapplicable optional sections.
    - Focus on WHAT and WHY at the user and business level.
    - Write testable functional requirements and measurable, technology-agnostic success criteria.
