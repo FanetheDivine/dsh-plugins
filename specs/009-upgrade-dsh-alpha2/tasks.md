@@ -19,9 +19,9 @@ description: "升级 DSH 版本到 0.4.1-alpha.2 的可执行任务清单"
 **Goal**: 将全仓 `catalog:`、`minimumReleaseAgeExclude`、`peerDependencies` 与 `pnpm-lock.yaml` 统一升级至 `0.4.1-alpha.2` 配套版本矩阵。
 **Independent Test**: `pnpm peers check`、`pnpm dedupe --check` 与 `pnpm test:root` 全部通过（`[Unit: Function I/O]`）。
 
-- [ ] T001 [US1] 更新根 `pnpm-workspace.yaml` 的 `catalog:` 与 `packages/practical-tool-bundle/package.json` 的 `peerDependencies` 至 `0.4.1-alpha.2` 配套版本矩阵（FR-001、FR-003）
-- [ ] T002 [US1] 运行 `pnpm install` 刷新 `pnpm-lock.yaml`，并按解析出的全部 `@deepseek-ai/*` 精确版本同步更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 且清除旧版本残留（FR-002）
-- [ ] T003 [US1] `[Unit: Function I/O]` 运行 `pnpm peers check`、`pnpm dedupe --check` 与 `pnpm test:root` 验证依赖一致性与 `tests/dependency-versions.test.ts` 通过（SC-001）
+- [X] T001 [US1] 更新根 `pnpm-workspace.yaml` 的 `catalog:` 与 `packages/practical-tool-bundle/package.json` 的 `peerDependencies` 至 `0.4.1-alpha.2` 配套版本矩阵（FR-001、FR-003）
+- [X] T002 [US1] 运行 `pnpm install` 刷新 `pnpm-lock.yaml`，并按解析出的全部 `@deepseek-ai/*` 精确版本同步更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 且清除旧版本残留（FR-002）
+- [X] T003 [US1] `[Unit: Function I/O]` 运行 `pnpm peers check`、`pnpm dedupe --check` 与 `pnpm test:root` 验证依赖一致性与 `tests/dependency-versions.test.ts` 通过（SC-001）
 
 **Checkpoint**: 运行 `pnpm format`，提交 Phase 1 改动及对应 `[X]` 勾选。
 
