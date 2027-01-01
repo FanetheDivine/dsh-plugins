@@ -42,9 +42,9 @@ description: "Task list for real-device-test skill delivery, GUI reuse, mock HMR
 
 ### Implementation for User Story 1 & 2
 
-- [ ] T006 [US1] 在 `packages/practical-tool-bundle/rdt/mock-provider.ts` 移除 `[RDT_DIR_LINK]`（`dir-link.json`）与 `[RDT_WAIT_ABORT]`（`wait-abort.ready`、`waitForAbort`）包专属触发标记
-- [ ] T007 [US1] 在 `packages/practical-tool-bundle/rdt/browser-test.ts` 改造 `C9`（改用 `formatMockText`、移至 `B10`/`E12` 之后以保留侧栏验证会话并写入 `report.md`）与 `E17`（改用 15 秒等待 `formatMockToolCall` 中止验证与 `formatMockTurn` 报错继续验证，并在 `report.md` 输出 15 秒命令），同时确保 `C4` 覆盖全部界面用例之后
-- [ ] T008 [P] [US2] 同步更新 `packages/practical-tool-bundle/rdt/cases.md`，移除 `[RDT_DIR_LINK]` 与 `[RDT_WAIT_ABORT]` 说明并更新 `C9`、`E17` 描述
+- [X] T006 [US1] 在 `packages/practical-tool-bundle/rdt/mock-provider.ts` 移除 `[RDT_DIR_LINK]`（`dir-link.json`）与 `[RDT_WAIT_ABORT]`（`wait-abort.ready`、`waitForAbort`）包专属触发标记
+- [X] T007 [US1] 在 `packages/practical-tool-bundle/rdt/browser-test.ts` 改造 `C9`（改用 `formatMockText`、移至 `B10`/`E12` 之后以保留侧栏验证会话并写入 `report.md`）与 `E17`（改用 15 秒等待 `formatMockToolCall` 中止验证与 `formatMockTurn` 报错继续验证，并在 `report.md` 输出 15 秒命令），同时确保 `C4` 覆盖全部界面用例之后
+- [X] T008 [P] [US2] 同步更新 `packages/practical-tool-bundle/rdt/cases.md`，移除 `[RDT_DIR_LINK]` 与 `[RDT_WAIT_ABORT]` 说明并更新 `C9`、`E17` 描述
 
 **Checkpoint**: 运行 `pnpm check:root`、`pnpm --filter dsh-plugin-practical-tool-bundle check`、`pnpm format`，以 `[X]` 勾选提交 Phase 2。
 
