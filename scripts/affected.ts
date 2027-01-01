@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Monorepo 受影响包计算脚本：按变更路径与 workspace 依赖图输出需校验的包清单，供本地与 CI matrix 复用。
+// Monorepo 受影响包计算与工作区包解析脚本：按变更路径与 workspace 依赖图输出需校验的包清单及 GitHub Step Summary，供本地与 CI matrix 复用。
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 export interface WorkspacePackage {
   readonly dir: string;
   readonly name: string;
+  readonly version?: string;
   readonly private: boolean;
   readonly workspaceDeps: readonly string[];
 }
@@ -18,6 +19,20 @@ export interface AffectedResult {
   readonly runRoot: boolean;
   readonly allPackages: boolean;
   readonly packages: readonly { readonly dir: string; readonly name: string }[];
+}
+
+/** 单条待发布 changeset 摘要。 */
+export interface PendingChangeset {
+  readonly file: string;
+  readonly releases: readonly { readonly name: string; readonly type: string }[];
+}
+
+/** GitHub Step Summary 渲染附加信息。 */
+export interface GitHubSummaryOptions {
+  readonly event?: string;
+  readonly baseRef?: string;
+  readonly forceAll?: boolean;
+  readonly pendingChangesets?: readonly PendingChangeset[];
 }
 
 /** 改动后必须触发全仓所有包校验的根级路径。 */
@@ -36,7 +51,13 @@ const ROOT_TRIGGER_FILES = new Set([
   'tsconfig.test.json',
   'vitest.config.ts',
 ]);
-const ROOT_TRIGGER_PREFIXES = ['scripts/', 'tests/', '.specify/', '.agents/'] as const;
+const ROOT_TRIGGER_PREFIXES = [
+  'scripts/',
+  'tests/',
+  '.specify/',
+  '.agents/',
+  '.changeset/',
+] as const;
 
 /** 扫描 packages 子目录的 package.json 并建立 workspace 内部依赖图。 */
 export function discoverWorkspacePackages(rootDir: string): WorkspacePackage[] {
@@ -46,6 +67,7 @@ export function discoverWorkspacePackages(rootDir: string): WorkspacePackage[] {
   const rawList: Array<{
     dir: string;
     name: string;
+    version?: string;
     private: boolean;
     allDeps: string[];
   }> = [];
@@ -56,6 +78,7 @@ export function discoverWorkspacePackages(rootDir: string): WorkspacePackage[] {
     if (!existsSync(pkgPath)) continue;
     const manifest = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
       name?: unknown;
+      version?: unknown;
       private?: unknown;
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
@@ -75,6 +98,9 @@ export function discoverWorkspacePackages(rootDir: string): WorkspacePackage[] {
     rawList.push({
       dir: entry.name,
       name: manifest.name,
+      ...(typeof manifest.version === 'string' && manifest.version
+        ? { version: manifest.version }
+        : {}),
       private: manifest.private === true,
       allDeps: [...depSet],
     });
@@ -85,10 +111,115 @@ export function discoverWorkspacePackages(rootDir: string): WorkspacePackage[] {
     .map((item) => ({
       dir: item.dir,
       name: item.name,
+      ...(item.version === undefined ? {} : { version: item.version }),
       private: item.private,
       workspaceDeps: item.allDeps.filter((dep) => knownNames.has(dep)).sort(),
     }))
     .sort((a, b) => a.dir.localeCompare(b.dir));
+}
+
+/** 解析目标包目录（支持短目录名或完整包名）。 */
+export function resolvePackageDir(rootDir: string, pkgSelector: string): string {
+  const direct = path.join(rootDir, 'packages', pkgSelector);
+  if (existsSync(path.join(direct, 'package.json'))) return direct;
+
+  const packagesDir = path.join(rootDir, 'packages');
+  if (existsSync(packagesDir)) {
+    for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const candidate = path.join(packagesDir, entry.name);
+      const pkgPath = path.join(candidate, 'package.json');
+      if (!existsSync(pkgPath)) continue;
+      try {
+        const parsed = JSON.parse(readFileSync(pkgPath, 'utf8')) as { name?: unknown };
+        if (parsed.name === pkgSelector) return candidate;
+      } catch {
+        // 忽略无效 manifest
+      }
+    }
+  }
+  throw new Error(`未找到目标包: ${pkgSelector}`);
+}
+
+/** 解析标准 Changeset Markdown frontmatter 中的包名与升级级别列表。 */
+export function parseChangesetFrontmatter(
+  markdown: string,
+): { readonly name: string; readonly type: string }[] {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown);
+  if (!match?.[1]) return [];
+
+  const releases: { readonly name: string; readonly type: string }[] = [];
+  for (const rawLine of match[1].split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const entry = /^["']?([^"':]+?)["']?\s*:\s*(patch|minor|major)\s*$/.exec(line);
+    if (entry?.[1] && entry[2]) {
+      releases.push({ name: entry[1].trim(), type: entry[2] });
+    }
+  }
+  return releases;
+}
+
+/** 扫描仓库根 `.changeset/*.md`（排除 README.md）并返回按文件名排序的待发布摘要。 */
+export function readPendingChangesets(rootDir: string): PendingChangeset[] {
+  const csDir = path.join(rootDir, '.changeset');
+  if (!existsSync(csDir)) return [];
+
+  const out: PendingChangeset[] = [];
+  for (const entry of readdirSync(csDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    if (!entry.name.endsWith('.md') || entry.name.toLowerCase() === 'readme.md') continue;
+    const content = readFileSync(path.join(csDir, entry.name), 'utf8');
+    out.push({
+      file: entry.name,
+      releases: parseChangesetFrontmatter(content),
+    });
+  }
+  return out.sort((a, b) => a.file.localeCompare(b.file));
+}
+
+/** 渲染写入 `$GITHUB_STEP_SUMMARY` 的 Markdown 摘要。 */
+export function formatGitHubSummary(
+  result: AffectedResult,
+  options: GitHubSummaryOptions = {},
+): string {
+  const lines: string[] = ['## CI 受影响范围', ''];
+  if (options.event) {
+    lines.push(`- **触发事件**：\`${options.event}\``);
+  }
+  if (options.forceAll) {
+    lines.push('- **计算模式**：全量（`--all`）');
+  } else if (options.baseRef) {
+    lines.push(`- **基准 ref**：\`${options.baseRef}\``);
+  }
+  lines.push(`- **执行根级检查（check-root）**：\`${String(result.runRoot)}\``);
+  lines.push(`- **全仓包模式**：\`${String(result.allPackages)}\``);
+
+  lines.push('', '### 受影响包', '');
+  if (result.packages.length === 0) {
+    lines.push('- 无受影响包');
+  } else {
+    for (const pkg of result.packages) {
+      lines.push(`- \`${pkg.name}\`（\`packages/${pkg.dir}\`）`);
+    }
+  }
+
+  if (options.pendingChangesets !== undefined) {
+    lines.push('', '### 待发布 Changesets', '');
+    if (options.pendingChangesets.length === 0) {
+      lines.push('- 无待发布 changeset');
+    } else {
+      for (const item of options.pendingChangesets) {
+        const desc =
+          item.releases.length > 0
+            ? item.releases.map((r) => `\`${r.name}\`: ${r.type}`).join('、')
+            : '空 changeset';
+        lines.push(`- \`.changeset/${item.file}\`：${desc}`);
+      }
+    }
+  }
+
+  return `${lines.join('\n')}\n`;
 }
 
 /** 规范化 git 变更路径为 POSIX 相对路径。 */
@@ -96,7 +227,7 @@ function normalizeRel(filePath: string): string {
   return filePath.trim().replaceAll('\\', '/').replace(/^\.\//, '');
 }
 
-/** 根据变更文件列表与 workspace 包图计算受影响范围（含反向依赖传导）。 */
+/** 根据变更文件列表与 workspace 包图计算受影响范围（含反向依赖传导与删包全仓兜底）。 */
 export function computeAffected(
   changedFiles: readonly string[],
   workspacePackages: readonly WorkspacePackage[],
@@ -133,6 +264,10 @@ export function computeAffected(
         if (file.startsWith(`packages/${target.dir}/rdt/`)) {
           runRoot = true;
         }
+      } else {
+        // 整包目录被删除或出现未知子目录时触发全仓兜底校验，避免零检查漏检
+        runRoot = true;
+        allPackages = true;
       }
       continue;
     }
@@ -214,15 +349,17 @@ function isMainEntry(metaUrl: string): boolean {
 }
 
 const HELP = [
-  '根据变更文件与 workspace 依赖图计算受影响范围。',
+  '根据变更文件与 workspace 依赖图计算受影响范围，并可选生成 GitHub Step Summary。',
   '用法:',
-  '  node scripts/affected.ts [--base <ref>] [--files <a,b,...>] [--all] [--json | --github-output]',
+  '  node scripts/affected.ts [--base <ref>] [--files <a,b,...>] [--all] [--event <name>] [--summary-file <path>] [--json | --github-output]',
 ].join('\n');
 
 function main(): void {
   let baseRef = 'origin/main';
   let filesArg: string | undefined;
   let forceAll = false;
+  let eventName: string | undefined;
+  let summaryFile: string | undefined;
   let mode: 'json' | 'github-output' = 'json';
 
   const args = process.argv.slice(2);
@@ -247,6 +384,22 @@ function main(): void {
         process.exit(1);
       }
       filesArg = value;
+      i += 1;
+    } else if (arg === '--event') {
+      const value = args[i + 1];
+      if (!value) {
+        process.stderr.write('ERROR: [affected] --event 需要参数\n');
+        process.exit(1);
+      }
+      eventName = value;
+      i += 1;
+    } else if (arg === '--summary-file') {
+      const value = args[i + 1];
+      if (!value) {
+        process.stderr.write('ERROR: [affected] --summary-file 需要参数\n');
+        process.exit(1);
+      }
+      summaryFile = value;
       i += 1;
     } else if (arg === '--all') {
       forceAll = true;
@@ -276,6 +429,16 @@ function main(): void {
         ? filesArg.split(',').filter(Boolean)
         : readGitChangedFiles(rootDir, baseRef);
     result = computeAffected(changed, workspacePackages);
+  }
+
+  if (summaryFile) {
+    const summary = formatGitHubSummary(result, {
+      ...(eventName === undefined ? {} : { event: eventName }),
+      baseRef,
+      forceAll,
+      pendingChangesets: readPendingChangesets(rootDir),
+    });
+    appendFileSync(summaryFile, summary, 'utf8');
   }
 
   if (mode === 'github-output') {

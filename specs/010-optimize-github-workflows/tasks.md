@@ -34,12 +34,12 @@ description: "Task list for 010-optimize-github-workflows (GitHub Actions harden
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T003 [US2] `[Unit: Function I/O]` 在 `tests/affected.test.ts` 中新增删包目录（`packages/<deleted>/...`）触发全仓校验、`.changeset/` 触发根级校验、`resolvePackageDir` 解析与异常、`parseChangesetFrontmatter` 解析以及 `formatGitHubSummary` 渲染单测
+- [X] T003 [US2] `[Unit: Function I/O]` 在 `tests/affected.test.ts` 中新增删包目录（`packages/<deleted>/...`）触发全仓校验、`.changeset/` 触发根级校验、`resolvePackageDir` 解析与异常、`parseChangesetFrontmatter` 解析以及 `formatGitHubSummary` 渲染单测
 
 ### Implementation for User Story 1 & 2
 
-- [ ] T004 [US2] 更新 `scripts/affected.ts`：扩展 `WorkspacePackage` 可选 `version` 字段，新增 `resolvePackageDir`、`parseChangesetFrontmatter`、`readPendingChangesets`、`formatGitHubSummary`，修复未匹配现存包的 `packages/<dir>/` 路径触发 `runRoot: true` + `allPackages: true`，将 `.changeset/` 纳入 `ROOT_TRIGGER_PREFIXES`，并支持 `--summary-file` 与 `--event` CLI 参数
-- [ ] T005 [US1] 更新 `.github/workflows/ci.yml`：顶层声明 `permissions: contents: read`，配置按事件区分 `cancel-in-progress` 的 `concurrency`，新增 `push`（`branches: [main]`）与 `merge_group` 触发器及对应基线 ref 解析，为全部 4 个 job 配置 `timeout-minutes`，`detect` 输出 `$GITHUB_STEP_SUMMARY`，并移除 `pnpm/action-setup@v4` 硬编码 `version`
+- [X] T004 [US2] 更新 `scripts/affected.ts`：扩展 `WorkspacePackage` 可选 `version` 字段，新增 `resolvePackageDir`、`parseChangesetFrontmatter`、`readPendingChangesets`、`formatGitHubSummary`，修复未匹配现存包的 `packages/<dir>/` 路径触发 `runRoot: true` + `allPackages: true`，将 `.changeset/` 纳入 `ROOT_TRIGGER_PREFIXES`，并支持 `--summary-file` 与 `--event` CLI 参数
+- [X] T005 [US1] 更新 `.github/workflows/ci.yml`：顶层声明 `permissions: contents: read`，配置按事件区分 `cancel-in-progress` 的 `concurrency`，新增 `push`（`branches: [main]`）与 `merge_group` 触发器及对应基线 ref 解析，为全部 4 个 job 配置 `timeout-minutes`，`detect` 输出 `$GITHUB_STEP_SUMMARY`，并移除 `pnpm/action-setup@v4` 硬编码 `version`
 
 **Checkpoint**: 运行 `pnpm check:root`，执行 `pnpm format` 并提交 Phase 2（含 `[X]` 勾选）。
 
