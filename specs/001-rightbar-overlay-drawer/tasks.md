@@ -31,7 +31,7 @@ description: "Task list for 右侧栏悬浮抽屉"
 - [ ] T006 [P] 在 `packages/practical-tool-bundle/src/rows.ts` 的 `RowName` 与 `packages/practical-tool-bundle/src/row-status.ts` 的缺省值与 `readSwitch` 增加 `rightbarOverlay`
 - [ ] T007 [P] 在 `packages/practical-tool-bundle/src/client/status.ts` 增加 `ChunkKey` 与 `CHUNKS` 项，加载 `client.rightbar-overlay.js` 的 `installRightbarOverlay`；在 `packages/practical-tool-bundle/tsdown.config.ts` 的 `CLIENT_CHUNKS` 登记 `client.rightbar-overlay.js` 指向 `src/client/rightbar-overlay.ts`
 - [ ] T008 [P] 在 `packages/practical-tool-bundle/src/client/experience-optimization.tsx` 增加第 8 个开关字段、默认值与 `SWITCH_FIELDS` 顺序，并把注释中的七项改为八项
-- [ ] T009 [P] 在 `packages/practical-tool-bundle/src/client/locales.ts` 增加 `experienceOptimization.rightbarOverlay.label` 与 `hint` 的中英文文案，英文使用 sentence case
+- [ ] T009 [P] 在 `packages/practical-tool-bundle/src/client/locales.ts` 增加 `experienceOptimization.rightbarOverlay.label` 与 `hint` 的中英文文案，中文开关名使用「右侧栏悬浮覆盖」，英文使用 sentence case 的 `Right sidebar overlay`
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，执行 `pnpm format` 后提交 Phase 1。
 
@@ -47,13 +47,13 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T010 [P] [US1] `[Unit: Function I/O]` 新建 `packages/practical-tool-bundle/tests/client-rightbar-overlay.test.ts`，覆盖 `data-model.md` 的 `Geometry Snapshot` 到 `Derived Values` 计算：`overlayActive`、`preferredWidth` 优先级、`width` 夹取与非法值回落
+- [ ] T010 [P] [US1] `[Unit: Function I/O]` 新建 `packages/practical-tool-bundle/tests/client-rightbar-overlay.test.ts`，覆盖 `data-model.md` 的 `Geometry Snapshot` 到 `Derived Values` 计算：`overlayActive`、`preferredWidth` 优先级、`width` 夹取、非法值回落，以及本地宽度偏好字符串解析在空串、非数字、负数下的回落
 
 ### Implementation for US1
 
-- [ ] T011 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现纯函数 `resolveRightbarOverlayState`，输入 `frameWidth`、`sidebarWidth`、`rightbarFullscreen`、`narrow`、`storedWidth`、`hostWidth`，输出 `overlayActive`、`width`，并导出 `RIGHTBAR_OVERLAY_STYLE_ID`、`RIGHTBAR_OVERLAY_WIDTH_KEY`
+- [ ] T011 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现纯函数 `resolveRightbarOverlayState`，输入 `frameWidth`、`sidebarWidth`、`rightbarFullscreen`、`narrow`、`storedWidth`、`hostWidth`，输出 `overlayActive`、`preferredWidth` 与 `width`，其中 `minWidth` 常量取 `data-model.md` 的 `minWidth`、`preferredWidth` 按 `data-model.md` 的优先级解析，并导出 `RIGHTBAR_OVERLAY_STYLE_ID`、`RIGHTBAR_OVERLAY_WIDTH_KEY` 与本地宽度偏好字符串解析函数
 - [ ] T012 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 注入 `<style id="dsh-rightbar-overlay-style">`，以 frame 属性 `data-ptb-rightbar-overlay="on"` 限定：中间列 `grid-column: 2 / -1`、面板 `--dsh-sidebar-right-panel-width: var(--ptb-rightbar-width) !important`、`[data-rightbar-col]` 设 `pointer-events: none`；停用或卸载时移除样式与属性
-- [ ] T013 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现 `installRightbarOverlay`：定位 frame、观察框架与面板挂载与 `data-rightbar-fullscreen` 变化、写入 `--ptb-rightbar-width` 与覆盖标记，宿主全屏或窄屏时不启用；首次启用读取 `hostWidth`，读不到时用 `floor(frameWidth * 0.45)`，并读取本地键 `dsh-practical-tools.rightbar-overlay.width`
+- [ ] T013 [US1] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 实现 `installRightbarOverlay`：定位 frame、观察框架与面板挂载与 `data-rightbar-fullscreen` 变化、写入 `--ptb-rightbar-width` 与覆盖标记，宿主全屏或窄屏时不启用；首次启用读取 `hostWidth`，读不到时用 `floor(frameWidth * 0.45)` 并经本地宽度偏好解析函数读取 `dsh-practical-tools.rightbar-overlay.width` 作为 `storedWidth`
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，执行 `pnpm format` 后提交 Phase 2。
 
@@ -71,7 +71,7 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 ### Implementation for US2
 
-- [ ] T015 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 接管 `[data-side="rightbar"]` 手柄的捕获阶段 `pointerdown`，阻止宿主拖拽并实现指针捕获与逐帧宽度更新，把目标宽度夹在 `lowerBound` 与 `maxWidth` 之间，指针释放或取消时写入本地宽度偏好
+- [ ] T015 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 接管 `[data-side="rightbar"]` 手柄的捕获阶段 `pointerdown`，阻止宿主拖拽并实现指针捕获与逐帧宽度更新，把目标宽度夹在 `lowerBound` 与 `maxWidth` 之间并写回 `preferredWidth`，指针释放或取消时写入本地宽度偏好
 - [ ] T016 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 用 `ResizeObserver` 监听框架与左侧栏渲染宽度，实时重算 `sidebarWidth` 与 `maxWidth` 并收缩超界宽度；样式内把手柄定位到 `left: calc(100% - var(--ptb-rightbar-width)) !important`，并调整 `[data-side="sidebar"]` 与 `[data-side="rightbar"]` 命中条使二者在边界重合时不重叠
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，执行 `pnpm format` 后提交 Phase 3。
@@ -82,9 +82,9 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 **Purpose**: 同步文档、真机用例与发布声明，并完成全量验证。
 
-- [ ] T017 [P] 更新 `packages/practical-tool-bundle/AGENTS.md` 的「体验优化」能力清单、`packages/practical-tool-bundle/docs/how-it-works.md` 的体验优化行与前端分包清单并新增右侧栏悬浮覆盖机制说明、`packages/practical-tool-bundle/docs/known-risks.md` 登记宿主导航属性与手柄结构依赖、`packages/practical-tool-bundle/README.md` 用户可见功能
-- [ ] T018 [P] 更新 `packages/practical-tool-bundle/rdt/cases.md` 的 A3 与 E4 并新增右侧栏覆盖用例，在 `packages/practical-tool-bundle/rdt/browser-test.ts` 实现断言：中间列宽度不变、拖到最宽对齐左侧栏右缘、左侧栏展开后右侧栏收缩、开关关闭与重开分别恢复宿主挤压与覆盖、全屏与窄屏自动全屏保持原样、控制台零报错
-- [ ] T019 通过 `pnpm changeset:add -- --pkg practical-tool-bundle:minor --summary "新增右侧栏悬浮覆盖开关"` 添加 `.changeset/*.md`
+- [ ] T017 [P] 更新 `packages/practical-tool-bundle/AGENTS.md` 的「体验优化」能力清单、`packages/practical-tool-bundle/docs/how-it-works.md` 的体验优化行与前端分包清单并同步分包数量与清单条目、新增右侧栏悬浮覆盖机制说明、`packages/practical-tool-bundle/docs/known-risks.md` 登记宿主属性与手柄结构依赖以及宿主可用空间不足时自动收起右侧栏的限制、`packages/practical-tool-bundle/README.md` 用户可见功能使用名称「右侧栏悬浮覆盖」
+- [ ] T018 [P] 更新 `packages/practical-tool-bundle/rdt/cases.md` 的 A3 与 E4 并新增右侧栏覆盖用例，在 `packages/practical-tool-bundle/rdt/browser-test.ts` 实现断言：中间列宽度不变、拖到最宽对齐左侧栏右缘、左侧栏展开后右侧栏收缩、无遮罩且点击对话区后右侧栏保持展开、开关关闭与重开分别恢复宿主挤压与覆盖、全屏与窄屏自动全屏保持原样、控制台零报错
+- [ ] T019 通过 `pnpm changeset:add -- --pkg practical-tool-bundle:minor --summary "新增右侧栏悬浮覆盖开关"` 添加 `.changeset/*.md`，说明中使用用户可见名称「右侧栏悬浮覆盖」
 - [ ] T020 运行 `pnpm affected -- --base origin/main` 与 `pnpm --filter dsh-plugin-practical-tool-bundle... full-check`
 - [ ] T021 `[Real-Device: DSH]` 在特性 worktree 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json`、`gui-up.ts` 与 `browser-test.ts`，用例通过后保留隔离 GUI 并向用户提供 `guiUrl` 与状态文件路径
 
