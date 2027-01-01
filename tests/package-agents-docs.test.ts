@@ -149,14 +149,19 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
     .map((entry) => entry.name)
     .sort();
 
-  it('L0 根 AGENTS.md 索引 README.md、全部根 docs/*.md 与全部 6 个子包 AGENTS.md，且无断链', () => {
+  it('L0 根 AGENTS.md 仅索引全部根 docs/*.md（不链接 README.md 或子包 AGENTS.md），且无断链', () => {
     const targets = assertLinksValid('AGENTS.md');
-    expect(targets.has('README.md')).toBe(true);
+    expect(targets.has('README.md')).toBe(false);
 
     const rootDocs = collectFiles(path.join(ROOT, 'docs'), ['.md']);
     expect(rootDocs.length).toBeGreaterThanOrEqual(7);
     for (const doc of rootDocs) {
       expect(targets.has(doc), `根 AGENTS.md 遗漏索引: ${doc}`).toBe(true);
+    }
+    for (const target of targets) {
+      expect(target.startsWith('docs/'), `根 AGENTS.md 不应链接非 docs/*.md 目标: ${target}`).toBe(
+        true,
+      );
     }
 
     expect(pkgDirs).toEqual([
@@ -167,10 +172,6 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
       'skill-folder',
       'template',
     ]);
-    for (const dir of pkgDirs) {
-      const pkgAgents = `packages/${dir}/AGENTS.md`;
-      expect(targets.has(pkgAgents), `根 AGENTS.md 遗漏子包入口: ${pkgAgents}`).toBe(true);
-    }
   });
 
   it('L1a 根 docs/*.md 零断链且严格仅平级引用 docs/*.md（禁止反向指向 AGENTS.md、.specify 或 .agents）', () => {
@@ -186,13 +187,14 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
     }
   });
 
-  it('L1b 各子包 AGENTS.md 覆盖全部 6 包，100% 索引包内文档与 rdt/cases.md，且禁止越界/反向链接', () => {
+  it('L1b 各子包 AGENTS.md 覆盖全部 6 包，100% 索引包内 docs/ 与 rdt/（不链接 README.md 且不含专属约束重复），且禁止越界/反向链接', () => {
     const forbiddenHeadings = [
       '# 主工作区',
       '# 开发流程',
       '# 写作规范',
       '## 工具变更性能与引用稳定',
       '## 宿主 glob 与 grep 的替换',
+      '专属约束',
     ];
 
     for (const dir of pkgDirs) {
@@ -206,19 +208,22 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
 
       const content = readFileSync(absAgents, 'utf8');
       for (const heading of forbiddenHeadings) {
-        expect(content, `${relAgents} 不应重复 ${heading}`).not.toContain(heading);
+        expect(content, `${relAgents} 不应包含 ${heading}`).not.toContain(heading);
       }
 
       const targets = assertLinksValid(relAgents);
+      expect(
+        targets.has(`packages/${dir}/README.md`),
+        `${relAgents} 不应索引用户向 README.md`,
+      ).toBe(false);
       for (const target of targets) {
         expect(
-          target.startsWith(`packages/${dir}/`) && target !== relAgents,
-          `${relAgents} 存在越界或反向链接: ${target}`,
+          target.startsWith(`packages/${dir}/docs/`) || target.startsWith(`packages/${dir}/rdt/`),
+          `${relAgents} 存在越界、反向或非技术文档链接: ${target}`,
         ).toBe(true);
       }
 
       const expectedDocs = [
-        `packages/${dir}/README.md`,
         ...collectFiles(path.join(packagesDir, dir, 'docs'), ['.md']),
         ...collectFiles(path.join(packagesDir, dir, 'rdt'), ['.md']),
       ];
@@ -247,22 +252,9 @@ describe('严格单向静态文档层级（L0 → L1a / L1b → L2）与 100% �
     }
   });
 
-  it('特殊契约子包在 AGENTS.md 中明确声明关键约束', () => {
-    const meta = readFileSync(path.join(packagesDir, 'meta-tools', 'AGENTS.md'), 'utf8');
-    expect(meta).toContain('.d.ts');
-    expect(meta).toContain('session_switch_model');
-
-    const lark = readFileSync(path.join(packagesDir, 'lark-bridge', 'AGENTS.md'), 'utf8');
-    expect(lark).toContain('workspace:*');
-    expect(lark).toContain('dsh-plugin-meta-tools');
-
+  it('模板子包在 AGENTS.md 中明确标识私有属性', () => {
     const tmpl = readFileSync(path.join(packagesDir, 'template', 'AGENTS.md'), 'utf8');
     expect(tmpl).toContain('private: true');
-    expect(tmpl).toContain('demo_echo');
-
-    const ptb = readFileSync(path.join(packagesDir, 'practical-tool-bundle', 'AGENTS.md'), 'utf8');
-    expect(ptb).toContain('tool-change-coordinator');
-    expect(ptb).toContain('known-risks.md');
   });
 });
 

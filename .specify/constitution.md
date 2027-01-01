@@ -45,7 +45,7 @@
 ### III. 文档结构与规范
 
 - 技术文档中的每条信息 MUST 只有一个归属文档；技术文档之间引用 MUST 只放链接，禁止相互复述（允许链接及其一句话锚文本、索引条目说明与和代码相关的一句注释理由）；`README.md` 作为用户文档可复述技术文档内容。
-- 静态文档层级 MUST 严格遵循单向引用：根 `AGENTS.md` 可引用根 `README.md`、根 `docs/` 与各子包 `AGENTS.md`；根 `docs/` 仅引用同层 `docs/`；子包 `AGENTS.md` 仅引用所属子包的 `README.md`、`docs/` 与 `rdt/`；子包 `docs/` 与 `rdt/` 仅引用所属子包内文件。下层文档禁止反向引用上层文档，静态文档禁止链接本宪章或 `.agents/skills/`。
+- 静态文档层级 MUST 严格遵循单向引用：根 `AGENTS.md` 仅引用根 `docs/`；根 `docs/` 仅引用同层 `docs/`；子包 `AGENTS.md` 由宿主按目录自动注入，仅引用所属子包的 `docs/` 与 `rdt/`；子包 `docs/` 与 `rdt/` 仅引用所属子包内文件（`README.md` 面向终端用户，不纳入 `AGENTS.md` 文档索引）。下层文档禁止反向引用上层文档，静态文档禁止链接本宪章或 `.agents/skills/`。
 - 静态文档 MUST 只描述当前静态事实，禁止新旧对比、变更过程叙述、历史缺陷回顾、已删功能断言与硬编码会随升级漂移的精确依赖版本号；本宪章仅在变更流程中查阅，与静态文档内容零重复。
 - 公开插件包的 `README.md` 开头 MUST 依次包含插件名、shields.io npm 版本徽标（链接 npmjs.com 包页）与简介，随后是功能列表；MUST 省略安装命令、配置表、工具表、实现细节与面向开发者的内容；存在易混淆功能或配置时增加「使用建议」节；指向仓库内文件与资产的链接 MUST 使用当前仓库的 GitHub 绝对 URL。
 - 同步要求：用户可见行为、功能、权限、边界或使用建议变化 MUST 更新对应包的 `README.md` 与 `locale/`、`rows/` 元数据；机制、风险、流程或文件结构变化 MUST 更新对应归属文档；受影响包的 `CHANGELOG.md` MUST 在变更交付（push 或 merge）前维护待发布条目。
@@ -114,4 +114,4 @@
   - PATCH：措辞澄清或排版微调。
 - Spec Kit 各阶段（`specify`、`plan`、`tasks`、`analyze`、`converge`、`implement`、`worktree-finish`）按各自 skill 清单执行，并逐条核对本宪章及受影响包的 `packages/<pkg>/AGENTS.md`。
 
-**Version**: 7.0.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2027-01-01
+**Version**: 7.0.1 | **Ratified**: 2026-11-17 | **Last Amended**: 2027-01-01

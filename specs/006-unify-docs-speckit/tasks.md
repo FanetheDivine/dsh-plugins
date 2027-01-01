@@ -113,6 +113,15 @@ description: "Task list for 006 unify docs, constitution, speckit and skills"
 
 ---
 
+## Phase 8: Convergence — 验收反馈收敛（`issues.md` I-001 至 I-007）
+
+- [X] T030 按 `issues.md` I-001/I-002/I-003/I-004/I-007 精简根 `AGENTS.md`：移除「包含的包」中的「包内入口」列、「常用命令」中的「隔离真机测试」、`README.md` 与子包说明索引行、「关于 issue 的说明」冗余示例与「写作规范」禁用句式子列表，恢复「主流程」原表格
+- [X] T031 按 `issues.md` I-003/I-005/I-006 精简全部 6 个 `packages/*/AGENTS.md`：移除 `README.md` 索引行、无用中文标题及已进入宪章与文档的「专属约束」/重复约束条目
+- [X] T032 同步更新 `docs/documentation.md`、`.specify/constitution.md`（v7.0.1）与 `tests/package-agents-docs.test.ts` 的单向层级与索引断言，并更新 `specs/006-unify-docs-speckit/issues.md` 状态为 `Resolved`
+- [X] T033 运行 `pnpm format && pnpm full-check` 验证全部检查与测试退出码为 0
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 → Phase 2 → Phase 3 → Phase 4 & 5 → Phase 6 → Phase 7** 依次推进，每阶段完成后运行 `pnpm format` 并独立提交。

@@ -1,18 +1,21 @@
 # 文档结构
 
-仓库文档按读者与作用域分层组织，宿主在访问子包目录时自动加载上层入口，因此文档体系采用严格单向树形结构。
+仓库文档按读者与作用域分层组织。宿主访问子包目录时自动注入该子包的 `AGENTS.md`，因此根入口与子包入口各自只索引本层技术文档，整体构成严格单向树形结构。
 
 ## 层级与引用方向
 
 ```text
-L0  AGENTS.md (根入口)
- ├──> README.md (根总览)
- ├──> L1a  docs/*.md (全仓静态技术参考)
- │          └── 同层 docs/*.md 之间可互引
- └──> L1b  packages/<dir>/AGENTS.md (子包入口)
-            ├──> packages/<dir>/README.md (面向插件用户)
-            └──> L2  packages/<dir>/docs/*.md & packages/<dir>/rdt/*.md (子包静态文档与真机用例)
-                      └── 同包内文件之间可互引
+L0  AGENTS.md (根入口，随会话加载)
+ └──> L1a  docs/*.md (全仓静态技术参考)
+            └── 同层 docs/*.md 之间可互引
+
+L1b packages/<dir>/AGENTS.md (子包入口，进入子包目录时由宿主自动注入)
+ └──> L2   packages/<dir>/docs/*.md & packages/<dir>/rdt/*.md (子包静态文档与真机用例)
+            └── 同包内文件之间可互引
+
+用户文档（独立面向终端用户，不纳入 AGENTS.md 索引）
+ ├── README.md (仓库总览)
+ └── packages/<dir>/README.md (插件用户简介)
 ```
 
 上层可以引用下层，同层兄弟文档可以按需互引，下层不引用上层。
@@ -23,9 +26,9 @@ L0  AGENTS.md (根入口)
 | --- | --- | --- | --- |
 | `README.md` | 用户文档 | 仓库访客 | 仓库简介与 6 个插件包的目录/npm 索引 |
 | `packages/<dir>/README.md` | 用户文档 | 插件用户 | 面向终端用户的插件简介、功能列表与使用建议 |
-| `AGENTS.md` | 技术文档（L0） | 每个会话的 Agent | 全仓定位、子包入口表、常用命令、根文档索引、主工作区规则、Spec Kit 主流程触发与写作规范 |
+| `AGENTS.md` | 技术文档（L0） | 每个会话的 Agent | 全仓定位、包列表、常用命令、根文档索引、主工作区规则、Spec Kit 主流程触发与写作规范 |
 | `docs/*.md` | 技术文档（L1a） | 开发者与 Agent | 全仓公共开发、测试、文档、脚本、国际化、已知风险与新增包静态参考 |
-| `packages/<dir>/AGENTS.md` | 技术文档（L1b） | 进入该子包的 Agent | 该包定位、专属契约摘要与本包文档/真机用例索引 |
+| `packages/<dir>/AGENTS.md` | 技术文档（L1b） | 进入该子包的 Agent | 该包定位与本包技术文档/真机用例索引 |
 | `packages/<dir>/docs/*.md` | 技术文档（L2） | 开发者与 Agent | 该包独有的工作机制、配置参考、依赖影响与已知风险 |
 | `packages/<dir>/rdt/*.md` | 技术文档（L2） | 测试执行者与 Agent | 该包独有的真机测试用例清单、热更新步骤与排障记录 |
 | `.specify/constitution.md` | 变更期约束 | 执行 Spec Kit 的 Agent 与维护者 | 变更流程中核对的顶层硬约束与治理规则（与静态文档独立，零重复） |
