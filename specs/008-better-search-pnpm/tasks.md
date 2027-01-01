@@ -93,5 +93,5 @@ description: "Task list for better-search explicit path ignore relaxation and sy
 
 ## Phase 5: Convergence
 
-- [ ] T014 扩展 `packages/practical-tool-bundle/rdt/browser-test.ts` 的 E12 展示会话（并同步补充 E10 与 `packages/practical-tool-bundle/rdt/cases.md`），增加 `glob` 与 `grep` 成功搜索符号链接目录（`node_modules` 与非 `node_modules` 的 `libs`）以及被 `.gitignore` 忽略目录（`vendor/third-party`）的调用与断言 per `specs/008-better-search-pnpm/issues.md#I-001` (partial)
-- [ ] T015 重新运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check` 与隔离真机浏览器测试（复用运行中的隔离 GUI），确认 E10 与 E12 全部断言通过且侧栏展示会话包含新增工具调用示例 per `specs/008-better-search-pnpm/issues.md#I-001` (partial)
+- [X] T014 扩展 `packages/practical-tool-bundle/rdt/browser-test.ts` 的 E12 展示会话（并同步补充 E10 与 `packages/practical-tool-bundle/rdt/cases.md`），增加 `glob` 与 `grep` 成功搜索符号链接目录（`node_modules` 与非 `node_modules` 的 `libs`）以及被 `.gitignore` 忽略目录（`vendor/third-party`）的调用与断言 per `specs/008-better-search-pnpm/issues.md#I-001` (partial)
+- [X] T015 重新运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check` 与隔离真机浏览器测试（复用运行中的隔离 GUI），确认 E10 与 E12 全部断言通过且侧栏展示会话包含新增工具调用示例 per `specs/008-better-search-pnpm/issues.md#I-001` (partial)

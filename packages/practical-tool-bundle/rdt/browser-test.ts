@@ -2585,6 +2585,11 @@ try {
         has: ['Found 1 match', join('libs', 'shared', 'helper.ts')],
       },
       {
+        name: 'glob',
+        args: { path: join(external, 'vendor/third-party'), pattern: '**/*.js' },
+        has: [join('vendor', 'third-party', 'dist', 'v.js')],
+      },
+      {
         name: 'grep',
         args: { path: join(external, 'vendor/third-party'), pattern: 'needle' },
         has: ['Found 1 match', join('vendor', 'third-party', 'dist', 'v.js')],
@@ -3184,14 +3189,22 @@ try {
       { name: 'glob', args: { path: external, pattern: 'src/client/*.ts' } },
       { name: 'glob', args: { path: join(external, 'src'), pattern: 'client/**/*.ts' } },
       { name: 'grep', args: { path: external, include: 'src/client/*.ts', pattern: 'needle' } },
+      { name: 'glob', args: { path: join(external, 'node_modules'), pattern: 'pkg/**' } },
+      { name: 'grep', args: { path: join(external, 'node_modules'), pattern: 'needle' } },
+      { name: 'glob', args: { path: join(external, 'libs'), pattern: '**/*.ts' } },
+      { name: 'grep', args: { path: join(external, 'libs'), pattern: 'needle' } },
       {
         name: 'glob',
-        args: { path: join(external, 'node_modules', 'pkg'), pattern: 'lib/*.ts' },
+        args: { path: join(external, 'vendor', 'third-party'), pattern: '**/*.js' },
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'vendor', 'third-party'), pattern: 'needle' },
       },
     ];
     writeFileSync(join(root, 'tool-calls.json'), JSON.stringify(calls));
     const prompt =
-      '演示更好的 grep 与 glob：在工作区外的参考仓库里按 path 相对匹配查找客户端文件，并搜索其中的内容。';
+      '演示更好的 grep 与 glob：在工作区外的参考仓库里按 path 相对匹配查找客户端文件、符号链接目录（node_modules 与 libs）及被 .gitignore 忽略目录（vendor/third-party），并搜索其中的内容。';
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
     await submitPrompt(prompt);
@@ -3199,13 +3212,34 @@ try {
       .getByText('mock：搜索演示完成', { exact: false })
       .waitFor({ state: 'visible', timeout: 60000 });
 
-    const { resultOf } = readToolResults('rdt-call-3');
+    const { resultOf } = readToolResults(`rdt-call-${calls.length - 1}`);
     assert(resultOf('rdt-call-0').includes('a.ts'), 'glob 未按路径返回客户端文件');
     assert(resultOf('rdt-call-1').includes('b.ts'), 'glob 未递归匹配子目录');
     assert(resultOf('rdt-call-2').includes('Found 1 match'), 'grep 未按 include 筛选');
     assert(
       resultOf('rdt-call-3').includes(join('node_modules', 'pkg', 'lib', 'x.ts')),
-      'glob 未搜索符号链接包目录',
+      'glob 未搜索 node_modules 符号链接包目录',
+    );
+    assert(
+      resultOf('rdt-call-4').includes(join('node_modules', 'pkg', 'dist', 'built.js')) &&
+        resultOf('rdt-call-4').includes(join('node_modules', '@scope', 'sub', 'dist', 'entry.js')),
+      'grep 未搜索 node_modules 符号链接包目录及 dist 产物',
+    );
+    assert(
+      resultOf('rdt-call-5').includes(join('libs', 'shared', 'helper.ts')),
+      'glob 未搜索非 node_modules 符号链接目录 libs',
+    );
+    assert(
+      resultOf('rdt-call-6').includes(join('libs', 'shared', 'helper.ts')),
+      'grep 未搜索非 node_modules 符号链接目录 libs',
+    );
+    assert(
+      resultOf('rdt-call-7').includes(join('vendor', 'third-party', 'dist', 'v.js')),
+      'glob 未搜索被 .gitignore 忽略的 vendor/third-party 目录',
+    );
+    assert(
+      resultOf('rdt-call-8').includes(join('vendor', 'third-party', 'dist', 'v.js')),
+      'grep 未搜索被 .gitignore 忽略的 vendor/third-party 目录及 dist 子目录',
     );
 
     const sessionKey = await page.evaluate(() => {
