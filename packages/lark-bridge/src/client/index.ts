@@ -13,6 +13,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { AuthOverlay } from './auth-overlay.tsx';
 import { PluginConfigForm, ROW_ID, ROW_KEY } from './config-form.ts';
 import { ConfigPage } from './config-page.tsx';
+import { SessionControlController } from './lark-super-agent/session-status-controller.ts';
 import { en, NS, zh } from './locales.ts';
 import { ModelDefaults } from './model-defaults.ts';
 import { NotifyCard } from './notify-card.tsx';
@@ -56,6 +57,13 @@ export function apply(ctx: Context): void {
   ctx.inject(['locale'], (ctx) => {
     ctx.effect(() => ctx.locale.register(NS, { zh, en }), `${NS}: dictionaries`);
   });
+
+  const canPollSessionControl =
+    typeof window !== 'undefined' &&
+    typeof window.setInterval === 'function' &&
+    typeof window.clearInterval === 'function';
+  const sessionControl = new SessionControlController({ autoPoll: canPollSessionControl });
+  ctx.effect(() => () => sessionControl.dispose(), `${NS}: session control`);
 
   // 通知卡片：成功结果产出轮次层级节点，工具行保持宿主默认行。
   ctx.inject(['slots', 'uiConversation', 'uiWorkspace'], (ctx) => {

@@ -6,6 +6,7 @@
 import { join, resolve } from 'node:path';
 import type { ModelSelection } from '@deepseek-ai/dsh-agent';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
+import { BridgeError } from '../errors.ts';
 import { type SteeringAgent, settleSteering } from '../steering.ts';
 import type { Context } from '../types.ts';
 import { toHostWorkspacePath } from '../workspace-path.ts';
@@ -41,7 +42,7 @@ import {
   type UnreadReportRef,
 } from './blocks.ts';
 import { readBridgeState } from './bridge.ts';
-import { findTaskBySession, isoTime, NotesStore } from './notes.ts';
+import { findTaskBySession, isoTime, NotesStore, readTaskState } from './notes.ts';
 import { workspaceRelative } from './paths.ts';
 import {
   type ArchivedReport,
@@ -49,6 +50,13 @@ import {
   ReportStore,
   validateReportInput,
 } from './reports.ts';
+import { appendSessionChange } from './session-changes.ts';
+import type {
+  SessionControlAction,
+  SessionControlRequestedAction,
+  SessionControlResult,
+  SessionControlStatus,
+} from './session-control-contract.ts';
 import { appendTaskLogEntry } from './task-log.ts';
 
 export { readBridgeState } from './bridge.ts';
@@ -331,38 +339,224 @@ export class SuperAgentService implements LarkSuperAgentService {
     sessionId: string,
     signal?: AbortSignal,
   ): Promise<{ sessionId: string; taskId: string; title: string }> {
+    return this.takeoverSession(sessionId, {
+      reportTakeover: true,
+      recordChange: false,
+      ...(signal === undefined ? {} : { signal }),
+    });
+  }
+
+  /** 读取会话接管状态路由使用的快照；不可用时返回空任务与可用性 false。 */
+  async sessionControlStatus(): Promise<SessionControlStatus> {
+    let dispatchSessionId: string | null = null;
+    try {
+      const state = await this.bridgeState();
+      dispatchSessionId = state.sessionId;
+      if (state.workspaceRoot === null) {
+        return { active: true, available: false, tasks: [], dispatchSessionId };
+      }
+      const taskState = await readTaskState(state.workspaceRoot);
+      if (taskState.invalid === true) {
+        return { active: true, available: false, tasks: [], dispatchSessionId };
+      }
+      return {
+        active: true,
+        available: true,
+        tasks: taskState.tasks.map((task) => ({
+          id: task.id,
+          title: task.title,
+          sessionId: task.sessionId,
+        })),
+        dispatchSessionId,
+      };
+    } catch {
+      return { active: true, available: false, tasks: [], dispatchSessionId };
+    }
+  }
+
+  /** 界面接管或取消接管；写入变化日志但不触发补发上报或唤醒调度会话。 */
+  async applySessionAction(
+    sessionId: string,
+    action: SessionControlRequestedAction,
+    signal?: AbortSignal,
+  ): Promise<SessionControlResult> {
     const id = sessionId.trim();
-    if (id === '') throw new Error('session_manage needs a session id');
+    if (id === '') {
+      throw new BridgeError('invalid-session', 'session_manage needs a session id');
+    }
+    if (action !== 'takeover' && action !== 'release' && action !== 'toggle') {
+      throw new BridgeError('invalid-request', 'invalid session action');
+    }
+    if (action === 'toggle') {
+      return (await this.managedTask(id)) === undefined
+        ? this.takeoverForControl(id, signal)
+        : this.releaseForControl(id, signal);
+    }
+    return action === 'takeover'
+      ? this.takeoverForControl(id, signal)
+      : this.releaseForControl(id, signal);
+  }
+
+  /** 执行静默接管并返回界面结果。 */
+  private async takeoverForControl(
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<SessionControlResult> {
+    const result = await this.takeoverSession(id, {
+      reportTakeover: false,
+      recordChange: true,
+      ...(signal === undefined ? {} : { signal }),
+    });
+    return {
+      sessionId: result.sessionId,
+      action: 'takeover',
+      taskId: result.taskId,
+      title: result.title,
+    };
+  }
+
+  /** 执行静默取消接管并返回界面结果。 */
+  private async releaseForControl(
+    sessionId: string,
+    signal?: AbortSignal,
+  ): Promise<SessionControlResult> {
+    const id = sessionId.trim();
+    if (id === '') {
+      throw new BridgeError('invalid-session', 'session_manage needs a session id');
+    }
     const state = await this.bridgeState();
     if (state.sessionId !== null && id === state.sessionId) {
-      throw new Error('the dispatch session cannot be managed');
+      throw new BridgeError('dispatch-session', 'the dispatch session cannot be managed');
     }
-    if ((await this.managedTask(id)) !== undefined) {
-      throw new Error(`session ${id} is already managed`);
+    const root = await this.controlRoot();
+    const taskState = await readTaskState(root);
+    if (taskState.invalid === true) {
+      throw new BridgeError('ledger-invalid', 'task ledger is invalid');
+    }
+    const task = findTaskBySession(taskState.tasks, id);
+    if (task === undefined) {
+      throw new BridgeError('not-managed', `session ${id} is not managed`);
+    }
+    signal?.throwIfAborted();
+    await this.notes(root).endTask(task.id, 'unmanaged');
+    await this.recordSessionChange(root, 'release', id, task.id, task.title);
+    return { sessionId: id, action: 'release', taskId: task.id, title: task.title };
+  }
+
+  /** 读取可用于界面操作的调度工作区根；缺失时返回稳定错误码。 */
+  private async controlRoot(): Promise<string> {
+    try {
+      return await this.storageRoot();
+    } catch (error) {
+      if (error instanceof BridgeError) throw error;
+      throw new BridgeError('workspace-unavailable', errorMessage(error));
+    }
+  }
+
+  /** 为一个会话建立任务；按选项决定是否补发上报与记录界面变化。 */
+  private async takeoverSession(
+    sessionId: string,
+    options: { reportTakeover: boolean; recordChange: boolean; signal?: AbortSignal },
+  ): Promise<{ sessionId: string; taskId: string; title: string }> {
+    const id = sessionId.trim();
+    if (id === '') {
+      throw new BridgeError('invalid-session', 'session_manage needs a session id');
+    }
+    const state = await this.bridgeState();
+    if (state.sessionId !== null && id === state.sessionId) {
+      throw new BridgeError('dispatch-session', 'the dispatch session cannot be managed');
+    }
+    if ((await this.archivedSessions()).has(id)) {
+      throw new BridgeError('archived-session', `session ${id} is archived`);
+    }
+    const root = await this.controlRoot();
+    const taskState = await readTaskState(root);
+    if (taskState.invalid === true) {
+      throw new BridgeError('ledger-invalid', 'task ledger is invalid');
+    }
+    if (findTaskBySession(taskState.tasks, id) !== undefined) {
+      throw new BridgeError('already-managed', `session ${id} is already managed`);
     }
     const controller = this.ctx.get('sessionController') as SessionControllerLike | undefined;
     if (controller === undefined || typeof controller.resolveAgent !== 'function') {
-      throw new Error('sessionController is unavailable; cannot read the session');
+      throw new BridgeError(
+        'service-unavailable',
+        'sessionController is unavailable; cannot read the session',
+      );
     }
-    const resolved = await controller.resolveAgent(id);
-    signal?.throwIfAborted();
+    let resolved: Awaited<ReturnType<SessionControllerLike['resolveAgent']>>;
+    try {
+      resolved = await controller.resolveAgent(id);
+    } catch (error) {
+      if (isSessionNotFound(error)) {
+        throw new BridgeError('session-not-found', `session ${id} does not exist`);
+      }
+      throw error;
+    }
+    options.signal?.throwIfAborted();
     if (resolved === null || resolved === undefined) {
-      throw new Error(`session ${id} does not exist`);
+      throw new BridgeError('session-not-found', `session ${id} does not exist`);
     }
-    if ('error' in resolved && resolved.error !== undefined) throw resolved.error;
+    if ('error' in resolved && resolved.error !== undefined) {
+      if (isSessionNotFound(resolved.error)) {
+        throw new BridgeError('session-not-found', `session ${id} does not exist`);
+      }
+      throw resolved.error;
+    }
     const agent = 'agent' in resolved ? resolved.agent : resolved;
-    const title = this.sessionTitleOf(agent?.session) ?? id;
-    const cwd = this.sessionDirectory(agent?.session) ?? this.fallbackDirectory(id);
+    if (agent === undefined) {
+      throw new BridgeError('session-not-found', `session ${id} does not exist`);
+    }
+    const title = this.sessionTitleOf(agent.session) ?? id;
+    const cwd = this.sessionDirectory(agent.session) ?? this.fallbackDirectory(id);
     const first = firstUserText(agent);
-    const { taskId } = await this.createTask({
-      title,
-      sessionId: id,
-      workspaceId: this.workspaceOf(id, cwd),
-      cwd,
-      message: { text: first ?? title },
-    });
-    await this.reportTakeover(id, taskId);
+    let taskId: string;
+    try {
+      ({ taskId } = await this.createTask({
+        title,
+        sessionId: id,
+        workspaceId: this.workspaceOf(id, cwd),
+        cwd,
+        message: { text: first ?? title },
+      }));
+    } catch (error) {
+      const message = errorMessage(error);
+      if (/already managed/.test(message)) {
+        throw new BridgeError('already-managed', message);
+      }
+      if (/no workspaceRoot/.test(message)) {
+        throw new BridgeError('workspace-unavailable', message);
+      }
+      throw error;
+    }
+    if (options.reportTakeover) await this.reportTakeover(id, taskId);
+    if (options.recordChange) {
+      await this.recordSessionChange(root, 'takeover', id, taskId, title);
+    }
     return { sessionId: id, taskId, title };
+  }
+
+  /** 追加界面接管变化记录；写入失败只记日志，不回滚已完成的接管操作。 */
+  private async recordSessionChange(
+    root: string,
+    action: SessionControlAction,
+    sessionId: string,
+    taskId: string,
+    title: string,
+  ): Promise<void> {
+    const time = isoTime((this.options.now ?? (() => new Date()))());
+    try {
+      await appendSessionChange(root, {
+        id: `${taskId}:${action}:${time}`,
+        time,
+        action,
+        sessionId,
+        taskId,
+        title,
+      });
+    } catch (error) {
+      this.ctx.logger?.warn?.('lark-super-agent: session change record failed', error);
+    }
   }
 
   /** 读取会话的最新标题；服务缺失或没有标题时返回 undefined。 */

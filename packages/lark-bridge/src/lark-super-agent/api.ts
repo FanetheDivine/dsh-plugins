@@ -3,6 +3,11 @@
  */
 
 import type { ModelSelection } from '@deepseek-ai/dsh-agent';
+import type {
+  SessionControlRequestedAction,
+  SessionControlResult,
+  SessionControlStatus,
+} from './session-control-contract.ts';
 
 /** 任务类型：普通任务与复杂任务。 */
 export const TASK_TYPES = ['common', 'complex'] as const;
@@ -222,6 +227,14 @@ export interface LarkSuperAgentService {
     sessionId: string,
     signal?: AbortSignal,
   ): Promise<{ sessionId: string; taskId: string; title: string }>;
+  /** 读取会话接管状态路由使用的快照。 */
+  sessionControlStatus(): Promise<SessionControlStatus>;
+  /** 界面接管或取消接管；写入变化日志但不唤醒调度会话。 */
+  applySessionAction(
+    sessionId: string,
+    action: SessionControlRequestedAction,
+    signal?: AbortSignal,
+  ): Promise<SessionControlResult>;
   updateTask(input: UpdateTaskInput): Promise<{ taskId: string; status: TaskStatus }>;
   /** 归档任务并记录结束原因。 */
   endTask(taskId: string, endReason: EndReason): Promise<{ taskId: string }>;
