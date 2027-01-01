@@ -23,16 +23,15 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 - [ ] T003 [P] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/super-agent-routes.test.ts` covering `GET /lark-super-agent/session/status`, `POST /lark-super-agent/session/manage`, body limit and validation, loopback/origin/connection rejection, stable error responses and disposer cleanup from `contracts/session-control-http.md`.
 - [ ] T004 [P] `[Unit: Function I/O]` Extend `packages/lark-bridge/tests/managed-task-log.test.ts` and `packages/lark-bridge/tests/lark-super-agent-blocks.test.ts` for `<session_change>` injection, duplicate suppression by event-log marker, cleanup after injection and persistence across task release from `contracts/session-change-notice.md`.
 - [ ] T005 [P] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-client.test.ts` covering the client status controller, status normalization, active gating, network-error retention, refresh after action, action error-code localization, toast dispatch and menu/command pure logic.
-- [ ] T006 [P] `[Unit: Function I/O]` Extend `packages/lark-bridge/tests/sa-dispatch.test.ts` for the prompt rules that describe `session_change` and its non-reply handling.
-- [ ] T007 [P] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/lark-super-agent-index.test.ts` assertions that `lark-super-agent` registers session-control routes only when `webServer` is available and cleans them on dispose.
-- [ ] T008 Implement shared session-control contract in `packages/lark-bridge/src/lark-super-agent/session-control-contract.ts` with route paths, command name, `SessionControlRequest`, `SessionControlResult`, `SessionControlStatus` and Error Codes from `data-model.md`.
-- [ ] T009 Implement `SessionChangeRecord` storage and notice rendering in `packages/lark-bridge/src/lark-super-agent/session-changes.ts`, validating `id`, `time`, `action`, `sessionId`, `taskId` and `title` per `data-model.md`.
-- [ ] T010 Extend `packages/lark-bridge/src/lark-super-agent/api.ts` and `packages/lark-bridge/src/lark-super-agent/service.ts` with `applySessionAction`, `sessionControlStatus`, shared takeover validation and quiet change recording, keeping `manageSession` tool behavior unchanged.
-- [ ] T011 Extend `packages/lark-bridge/src/lark-super-agent/managed/task-log-injector.ts` and `packages/lark-bridge/src/sa-dispatch/prompt.ts` to inject, deduplicate and prune `<session_change>` notices and explain them to the dispatch session.
-- [ ] T012 Implement `packages/lark-bridge/src/lark-super-agent/routes.ts` and wire optional `webServer`/`connection` registration in `packages/lark-bridge/src/lark-super-agent/index.ts` using the loopback/origin protection and stable error replies.
-- [ ] T013 Implement `packages/lark-bridge/src/client/lark-super-agent/session-control-api.ts`, `session-status-controller.ts`, `session-ui-logic.ts` and `session-control.ts` with injected fetch/controller/notify dependencies and error-code mapping.
-- [ ] T014 Update `packages/lark-bridge/src/client/locales.ts` with zh and en keys for menu actions, `/manage` copy, success notices and all error codes, keeping key parity.
-- [ ] T015 Wire controller start/dispose into `packages/lark-bridge/src/client/index.ts` so status polling starts with the client plugin and cleans up on unload.
+- [ ] T006 [P] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/lark-super-agent-index.test.ts` assertions that `lark-super-agent` registers session-control routes only when `webServer` is available and cleans them on dispose.
+- [ ] T007 Implement shared session-control contract in `packages/lark-bridge/src/lark-super-agent/session-control-contract.ts` with route paths, command name, `SessionControlRequest`, `SessionControlResult`, `SessionControlStatus` and Error Codes from `data-model.md`.
+- [ ] T008 Implement `SessionChangeRecord` storage and notice rendering in `packages/lark-bridge/src/lark-super-agent/session-changes.ts`, validating `id`, `time`, `action`, `sessionId`, `taskId` and `title` per `data-model.md`.
+- [ ] T009 Extend `packages/lark-bridge/src/lark-super-agent/api.ts` and `packages/lark-bridge/src/lark-super-agent/service.ts` with `applySessionAction`, `sessionControlStatus`, shared takeover validation and quiet change recording, keeping `manageSession` tool behavior unchanged.
+- [ ] T010 Extend `packages/lark-bridge/src/lark-super-agent/managed/task-log-injector.ts` and `packages/lark-bridge/src/sa-dispatch/prompt.ts` to inject, deduplicate and prune `<session_change>` notices and explain them to the dispatch session.
+- [ ] T011 Implement `packages/lark-bridge/src/lark-super-agent/routes.ts` and wire optional `webServer`/`connection` registration in `packages/lark-bridge/src/lark-super-agent/index.ts` using the loopback/origin protection and stable error replies.
+- [ ] T012 Implement `packages/lark-bridge/src/client/lark-super-agent/session-control-api.ts`, `session-status-controller.ts`, `session-ui-logic.ts` and `session-control.ts` with injected fetch/controller/notify dependencies and error-code mapping.
+- [ ] T013 Update `packages/lark-bridge/src/client/locales.ts` with zh and en keys for menu actions, `/manage` copy, success notices and all error codes, keeping key parity.
+- [ ] T014 Wire controller start/dispose into `packages/lark-bridge/src/client/index.ts` so status polling starts with the client plugin and cleans up on unload.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge check`, format, and commit Phase 1 with `[X]` markers.
 
@@ -47,13 +46,13 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T016 [P] [US1] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-menu.test.ts` covering `session` and `sessionHeader` targets, managed-aware label selection, dispatch/archived hiding, explicit action selection, live `observe` sources and localized success/error notice.
-- [ ] T017 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for sidebar row menu and session header menu takeover/release.
+- [ ] T015 [P] [US1] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-menu.test.ts` covering `session` and `sessionHeader` targets, managed-aware label selection, dispatch/archived hiding, explicit action selection, live `observe` sources, missing `contextMenus` graceful absence and localized success/error notice.
+- [ ] T016 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for sidebar row menu and session header menu takeover/release.
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Implement `packages/lark-bridge/src/client/lark-super-agent/session-menu.ts` registering `ctx.contextMenus` contributions for `session` and `sessionHeader` gated by `SessionControlStatus.active`, `SessionControlStatus.available`, `SessionControlStatus.tasks` and `SessionControlStatus.dispatchSessionId`.
-- [ ] T019 [US1] Wire optional `contextMenus` and locale injection for the menu contribution in `packages/lark-bridge/src/client/index.ts`.
+- [ ] T017 [US1] Implement `packages/lark-bridge/src/client/lark-super-agent/session-menu.ts` registering `ctx.contextMenus` contributions for `session` and `sessionHeader` gated by `SessionControlStatus.active`, `SessionControlStatus.available`, `SessionControlStatus.tasks` and `SessionControlStatus.dispatchSessionId`.
+- [ ] T018 [US1] Wire optional `contextMenus` and locale injection for the menu contribution in `packages/lark-bridge/src/client/index.ts`.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge full-check`, format, and commit Phase 2 with `[X]` markers.
 
@@ -68,13 +67,13 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T020 [P] [US2] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-command.test.ts` covering the single `manage` contribution, localized label/description, active/dispatch/archived availability, `toggle` action dispatch, refresh and localized toast.
-- [ ] T021 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser case for `/manage` toggling in both directions and error feedback.
+- [ ] T019 [P] [US2] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-command.test.ts` covering the single `manage` contribution, localized label/description, active/dispatch/archived availability, missing `commandUi` graceful absence, `toggle` action dispatch, refresh and localized toast.
+- [ ] T020 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser case for `/manage` toggling in both directions and error feedback.
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] Implement `packages/lark-bridge/src/client/lark-super-agent/session-command.ts` registering the single `manage` action through `ctx.commandUi` with gating and `toggle` invocation.
-- [ ] T023 [US2] Wire optional `commandUi` and locale injection for the command contribution in `packages/lark-bridge/src/client/index.ts`.
+- [ ] T021 [US2] Implement `packages/lark-bridge/src/client/lark-super-agent/session-command.ts` registering the single `manage` action through `ctx.commandUi` with gating and `toggle` invocation.
+- [ ] T022 [US2] Wire optional `commandUi` and locale injection for the command contribution in `packages/lark-bridge/src/client/index.ts`.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge full-check`, format, and commit Phase 3 with `[X]` markers.
 
@@ -89,13 +88,13 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T024 [P] [US3] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-style.test.ts` covering `managedSessionIds` selection from controller snapshots and safe session-id selector escaping without asserting CSS literals.
-- [ ] T025 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for blue bold managed titles, rename persistence, release restoration and cleanup after disabling the `lark-super-agent` row.
+- [ ] T023 [P] [US3] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-style.test.ts` covering `managedSessionIds` selection from controller snapshots and safe session-id selector escaping without asserting CSS literals.
+- [ ] T024 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser cases for blue bold managed titles, rename persistence, release restoration and cleanup after disabling the `lark-super-agent` row.
 
 ### Implementation for User Story 3
 
-- [ ] T026 [US3] Implement `packages/lark-bridge/src/client/lark-super-agent/session-style.ts` managing the scoped style element, selector escaping, lifecycle cleanup and active/available gating.
-- [ ] T027 [US3] Wire the style effect in `packages/lark-bridge/src/client/index.ts` so it follows controller updates and clears on dispose or row disable.
+- [ ] T025 [US3] Implement `packages/lark-bridge/src/client/lark-super-agent/session-style.ts` managing the scoped style element, selector escaping, lifecycle cleanup and active/available gating.
+- [ ] T026 [US3] Wire the style effect in `packages/lark-bridge/src/client/index.ts` so it follows controller updates and clears on dispose or row disable.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge full-check`, format, and commit Phase 4 with `[X]` markers.
 
@@ -105,12 +104,12 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 **Purpose**: 同步文档、补充真机后端用例、添加 changeset 并完成隔离真机与全量门禁
 
-- [ ] T028 [P] `[Real-Device: DSH]` Add backend RDT cases in `packages/lark-bridge/rdt/run-test.ts` for status/manage routes, quiet takeover/release without immediate delivery or wake, change-log injection on next pre-step and persistence after release.
-- [ ] T029 [P] `[Real-Device: DSH]` Add browser RDT cases in `packages/lark-bridge/rdt/browser-test.ts` for menu actions, `/manage`, title styling, row-disable gating and manual review session retention.
-- [ ] T030 [P] Update `packages/lark-bridge/README.md`, `packages/lark-bridge/docs/how-it-works.md`, `packages/lark-bridge/docs/dispatch-signals.md` and `packages/lark-bridge/docs/known-risks.md` for user-visible behavior, quiet change log, route ownership and selector risk.
-- [ ] T031 Add a verified changeset for `dsh-plugin-lark-bridge` via `node scripts/add-changeset.ts --pkg dsh-plugin-lark-bridge:minor --summary "为会话菜单和 /manage 命令增加接管与取消接管，并为被接管会话显示蓝色加粗标题"`.
-- [ ] T032 `[Real-Device: DSH]` Run isolated `real-device-test` with `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json`, `run-test.ts` and `browser-test.ts`; keep the GUI running for user review when all checks pass.
-- [ ] T033 Run `pnpm format`, `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-lark-bridge full-check`; fix any failures and mark all tasks `[X]` before the final phase commit.
+- [ ] T027 [P] `[Real-Device: DSH]` Add backend RDT cases in `packages/lark-bridge/rdt/run-test.ts` for status/manage routes, quiet takeover/release without immediate delivery or wake, change-log injection on next pre-step and persistence after release.
+- [ ] T028 [P] `[Real-Device: DSH]` Add browser RDT cases in `packages/lark-bridge/rdt/browser-test.ts` for menu actions, `/manage`, title styling, row-disable gating and manual review session retention.
+- [ ] T029 [P] Update `packages/lark-bridge/README.md`, `packages/lark-bridge/docs/how-it-works.md`, `packages/lark-bridge/docs/dispatch-signals.md` and `packages/lark-bridge/docs/known-risks.md` for user-visible behavior, quiet change log, route ownership and selector risk.
+- [ ] T030 Add a verified changeset for `dsh-plugin-lark-bridge` via `node scripts/add-changeset.ts --pkg dsh-plugin-lark-bridge:minor --summary "为会话菜单和 /manage 命令增加接管与取消接管，并为被接管会话显示蓝色加粗标题"`.
+- [ ] T031 `[Real-Device: DSH]` Run isolated `real-device-test` with `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json`, `run-test.ts` and `browser-test.ts`; keep the GUI running for user review when all checks pass.
+- [ ] T032 Run `pnpm format`, `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-lark-bridge full-check`; fix any failures and mark all tasks `[X]` before the final phase commit.
 
 ## Dependencies & Execution Order
 
