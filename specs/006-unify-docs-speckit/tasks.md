@@ -36,8 +36,8 @@ description: "Task list for 006 unify docs, constitution, speckit and skills"
 
 **Purpose**: 确立 L0 入口与变更期宪章的清晰边界，为全仓静态文档与 skills 改造提供唯一基线。
 
-- [ ] T004 [P] [US3] 重构 `.specify/constitution.md` 至 `v7.0.0`：收拢全仓变更期 `MUST`/`禁止`/`SHOULD` 硬门禁（原则 I–VIII，补齐单向文档层级、静态事实、`pnpm peers check`、`peerDependencies` 不进排除表、替换后同步更新测试/文档、敏感信息禁入提交历史、工具注册真机触发与各原则理由），删除所有 `../docs/` 链接、单包内部源码路径/用例编号硬编码、日常命令与重复的 6 行 Spec 阶段明细表
-- [ ] T005 [P] [US1] 更新根 `AGENTS.md`：补齐两条禁用句式、`issue` 场景示例、发布前敏感信息检查、`docs/known-risks.md` 与 `packages/<pkg>/rdt/` 索引，消除与宪章及 `docs/` 的重复正文
+- [X] T004 [P] [US3] 重构 `.specify/constitution.md` 至 `v7.0.0`：收拢全仓变更期 `MUST`/`禁止`/`SHOULD` 硬门禁（原则 I–VIII，补齐单向文档层级、静态事实、`pnpm peers check`、`peerDependencies` 不进排除表、替换后同步更新测试/文档、敏感信息禁入提交历史、工具注册真机触发与各原则理由），删除所有 `../docs/` 链接、单包内部源码路径/用例编号硬编码、日常命令与重复的 6 行 Spec 阶段明细表
+- [X] T005 [P] [US1] 更新根 `AGENTS.md`：补齐两条禁用句式、`issue` 场景示例、发布前敏感信息检查、`docs/known-risks.md` 与 `packages/<pkg>/rdt/` 索引，消除与宪章及 `docs/` 的重复正文
 
 ---
 
