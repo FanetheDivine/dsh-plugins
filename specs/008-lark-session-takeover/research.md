@@ -18,3 +18,48 @@
 - 本次功能的归属行为 `lark-super-agent` 行：该行当前未声明 `webServer` 依赖，新服务端入口应在该行内按可选服务注册；浏览器产物按包只挂在根行上，菜单、命令与样式需通过 `lark-super-agent` 行可用状态门控，行停用时不得保留入口或样式。
 - `packages/lark-bridge/src/index.ts` 当前注册路由只提供状态、检测与任务快照；新增写操作需沿用回环与同源校验，不向前端泄露内部错误细节。
 - 宪法约束：用户可见文案必须同时提供 `zh` 与 `en` 且键集一致，禁止硬编码界面字符串；前端样式优先复用宿主主题令牌；涉及真实交互的变更必须执行四重隔离真机测试；用户可见行为变化需更新 `README.md` 与包内相关文档，并添加 changeset。
+
+## Technical Decisions
+
+### Decision 1: 功能归属与启用门控
+
+- **Decision**: 服务端状态与操作路由注册在 `lark-super-agent` 行，使用可选注入的 `webServer` 与 `connection`；浏览器入口仍随根行的客户端包加载，但所有菜单、命令与标题样式都通过轮询 `/lark-super-agent/session/status` 判断该行是否可用，行停用时自动隐藏入口并清空样式。
+- **Rationale**: DSH 客户端产物只挂在包根行上，子行不能独立提供客户端模块；由 `lark-super-agent` 行拥有路由与操作，并以路由可用性门控界面，满足功能归属该行且停用后不残留入口。
+- **Alternatives considered**: 把客户端功能挂到主行并始终生效，会让停用 `lark-super-agent` 后仍保留入口；新增宿主 loader 状态路由放入主行会把功能状态带回主行。
+
+### Decision 2: 界面操作使用静默变化日志
+
+- **Decision**: 在调度工作区新增 `session-changes.json` 保存界面的接管与取消接管事件，记录标识、动作、会话、任务、标题与时间。界面动作不调用接管补发上报也不使用 `agent.steer`；`TaskLogInjector` 在调度会话下一次 `agent/pre-step` 注入尚未见过的 `<session_change>` 块，并在注入后清理记录。
+- **Rationale**: 任务日志在任务结束时迁入归档，无法承载取消接管的通知；复用归档通知的“持久化、下一次注入、按事件日志去重清理”模式可覆盖接管与取消接管，且不唤醒调度会话。
+- **Alternatives considered**: 写入任务日志会在取消接管时随任务归档而丢失；复用立即上报链路会唤醒调度会话并打断用户操作的静默性。
+
+### Decision 3: 服务层共享操作入口
+
+- **Decision**: `SuperAgentService` 新增界面操作入口 `applySessionAction(sessionId, action)`，`action` 取 `takeover`、`release` 或 `toggle`；`manageSession` 保留给 `session_manage` 工具并继续补发上报。界面 `takeover` 复用任务创建与提问清理逻辑但不补发上报，`release` 以 `unmanaged` 结束任务并写变化记录。
+- **Rationale**: 菜单需要显式动作以避免陈旧状态触发反向切换，`/manage` 需要服务端按当前台账原子决定方向；共享内部校验可保持错误语义与既有工具一致。
+- **Alternatives considered**: 在前端判断切换方向会产生并发竞态；复制一套任务创建逻辑会造成行为漂移。
+
+### Decision 4: 浏览器入口与状态同步
+
+- **Decision**: 新增 `ManagedSessionController`，启动后每 3 秒请求 `/lark-super-agent/session/status`，返回 `active`、`available`、`tasks` 与 `dispatchSessionId`。菜单通过 `ctx.contextMenus.register` 注册到 `session` 与 `sessionHeader` 目标，按状态切换文案；斜杠命令通过 `ctx.commandUi.register` 注册单个 `manage` 动作命令，执行时调用服务端 `toggle`。操作成功后立即刷新控制器并弹出本地化 Toast。
+- **Rationale**: 复用宿主原生命令与菜单服务，保持本地化文案与键盘可访问性；控制器同时驱动菜单状态、命令可用性与标题样式，状态来源统一。
+- **Alternatives considered**: 注册宿主命令只能使用静态英文描述，不符合前端字典约束；旧菜单槽位不能使用菜单数据动作与共享 Toast。
+
+### Decision 5: 侧栏标题样式注入
+
+- **Decision**: 客户端在 `ctx.effect` 中维护一个 `<style>` 元素，为 `tasks` 中的会话生成规则，命中 `[data-row-key="session:<id>"] > span:nth-of-type(2)`，设置 `color: var(--dsw-alias-link)` 与 `font-weight: 600`；控制器停用或任务清空时清空规则。
+- **Rationale**: 宿主未提供修改会话行标题样式的槽位，`data-row-key` 与行内标题元素是当前宿主稳定结构；主题令牌与宿主蓝色链接一致。
+- **Alternatives considered**: 在尾部槽位渲染标记并用父选择器同样依赖宿主结构；替换整行组件没有可用槽位。
+
+### Decision 6: 浏览器接口与错误契约
+
+- **Decision**: 新增 `/lark-super-agent/session/status` 与 `/lark-super-agent/session/manage` 两条同源路由，沿用回环、`Origin` 与 `connection.requestRejection` 校验；请求体限制 16 KiB 并校验字段；服务层使用 `BridgeError` 稳定错误码，前端按错误码映射本地化提示。
+- **Rationale**: 与现有路由安全边界一致，稳定错误码避免向前端泄露内部堆栈或会话异常文本。
+- **Alternatives considered**: 复用主行 `/lark-bridge/*` 路由会让接口归属主行，且 `/manage` 需要新的写操作语义。
+
+### Decision 7: 依赖与测试边界
+
+- **Decision**: 客户端使用结构化最小接口接入 `contextMenus` 与 `commandUi`，不新增 npm 依赖；纯逻辑与控制器通过依赖注入在 Node 单测覆盖，样式命中、菜单、命令与行停用通过隔离真机浏览器用例验证。
+- **Rationale**: 避免引入新的宿主客户端包版本与锁文件变更；`dsh-client-ui-context-menu` 与 `dsh-client-ui-commands` 在标准组合中提供对应服务。
+- **Alternatives considered**: 新增三个宿主客户端包依赖需要扩充 catalog 与最小发布年龄清单，收益仅为类型声明。
+
