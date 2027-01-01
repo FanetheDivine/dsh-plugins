@@ -5,7 +5,7 @@
 | 类别 | 定义 | 投递方式 | 成员 |
 | --- | --- | --- | --- |
 | 紧急 | 调度会话需要立刻响应 | `steer` 注入；空闲会话开始新一轮，运行中的会话并入下一步 | 飞书用户消息 `<lark-message>`、上报 `<task_session_message>`、失败 `<task_session_failure>` |
-| 重要 | 注入调度会话，无需立刻响应 | 先持久化，调度会话下一次 `agent/pre-step` 注入 | 归档通知 `<task_session_archived>`、任务日志 `<task_log_entry>`、任务快照 `<task_snapshot>` |
+| 重要 | 注入调度会话，无需立刻响应 | 先持久化，调度会话下一次 `agent/pre-step` 注入 | 归档通知 `<task_session_archived>`、任务日志 `<task_log_entry>`、任务快照 `<task_snapshot>`、会话接管变化 `<session_change>` |
 | 日志 | 不注入调度会话 | 落文件，调度会话按需读取 | 报告存档、任务日志文件、任务台账、工作区笔记 |
 
 ## 紧急
@@ -22,9 +22,10 @@
 
 - 任务日志：`session/event` 观察被管理会话，用户直接消息、用户主动停止与用户重启/恢复被中断的会话写入 `task-logs/<taskId>.jsonl`。
 - 归档通知：`workspace/session-archived` 触发时以 `session_archived` 结束任务并写 `archive-notices.json`；`workspace/session-deleted` 触发时以 `session_missing` 结束任务并写入带 `reason: 'session_missing'` 的条目。
+- 会话接管变化：用户从 DSH 界面接管或取消接管时写入 `session-changes.json`，不发送立即消息、不补发上报也不唤醒调度会话。
 - 任务快照：全新调度会话第一次 pre-step 生成 `<task_snapshot>`。
-- 注入消息来源为 `lark-task-log`，排在桥接提醒之后、本批第一条 `<lark-message>` 之前；顺序为任务快照、`<task_log_entry>`、`<task_session_archived>`。
-- 已注入判定扫描调度会话完整事件日志：日志条目看 `<task_log_entry id="…">`，归档通知看 `<task_session_archived id="…">`。压缩只改模型可见表层，事件日志仍在，因此不重复注入；请求失败没写入事件日志时，下一次 pre-step 重新注入。
+- 注入消息来源为 `lark-task-log`，排在桥接提醒之后、本批第一条 `<lark-message>` 之前；顺序为任务快照、`<task_log_entry>`、`<task_session_archived>`、`<session_change>`。
+- 已注入判定扫描调度会话完整事件日志：日志条目看 `<task_log_entry id="…">`，归档通知看 `<task_session_archived id="…">`，会话接管变化看 `<session_change id="…">`。压缩只改模型可见表层，事件日志仍在，因此不重复注入；请求失败没写入事件日志时，下一次 pre-step 重新注入。
 - 桥接提醒 `<system-reminder>` 在表层缺失时由 `agent/pre-step` 补注，同样不唤起会话。
 
 ## 日志

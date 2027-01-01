@@ -104,12 +104,12 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 **Purpose**: 同步文档、补充真机后端用例、添加 changeset 并完成隔离真机与全量门禁
 
-- [ ] T027 [P] `[Real-Device: DSH]` Add backend RDT cases in `packages/lark-bridge/rdt/run-test.ts` for status/manage routes, quiet takeover/release without immediate delivery or wake, change-log injection on next pre-step and persistence after release.
-- [ ] T028 [P] `[Real-Device: DSH]` Add browser RDT cases in `packages/lark-bridge/rdt/browser-test.ts` for menu actions, `/manage`, title styling, row-disable gating and manual review session retention.
-- [ ] T029 [P] Update `packages/lark-bridge/README.md`, `packages/lark-bridge/docs/how-it-works.md`, `packages/lark-bridge/docs/dispatch-signals.md` and `packages/lark-bridge/docs/known-risks.md` for user-visible behavior, quiet change log, route ownership and selector risk.
-- [ ] T030 Add a verified changeset for `dsh-plugin-lark-bridge` via `node scripts/add-changeset.ts --pkg dsh-plugin-lark-bridge:minor --summary "为会话菜单和 /manage 命令增加接管与取消接管，并为被接管会话显示蓝色加粗标题"`.
-- [ ] T031 `[Real-Device: DSH]` Run isolated `real-device-test` with `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json`, `run-test.ts` and `browser-test.ts`; keep the GUI running for user review when all checks pass.
-- [ ] T032 Run `pnpm format`, `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-lark-bridge full-check`; fix any failures and mark all tasks `[X]` before the final phase commit.
+- [X] T027 [P] `[Real-Device: DSH]` Add backend RDT cases in `packages/lark-bridge/rdt/run-test.ts` for status/manage routes, quiet takeover/release without immediate delivery or wake, change-log injection on next pre-step and persistence after release.
+- [X] T028 [P] `[Real-Device: DSH]` Add browser RDT cases in `packages/lark-bridge/rdt/browser-test.ts` for menu actions, `/manage`, title styling, row-disable gating and manual review session retention.
+- [X] T029 [P] Update `packages/lark-bridge/README.md`, `packages/lark-bridge/docs/how-it-works.md`, `packages/lark-bridge/docs/dispatch-signals.md` and `packages/lark-bridge/docs/known-risks.md` for user-visible behavior, quiet change log, route ownership and selector risk.
+- [X] T030 Add a verified changeset for `dsh-plugin-lark-bridge` via `node scripts/add-changeset.ts --pkg dsh-plugin-lark-bridge:minor --summary "为会话菜单和 /manage 命令增加接管与取消接管，并为被接管会话显示蓝色加粗标题"`.
+- [X] T031 `[Real-Device: DSH]` Run isolated `real-device-test` with `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json`, `run-test.ts` and `browser-test.ts`; keep the GUI running for user review when all checks pass.
+- [X] T032 Run `pnpm format`, `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-lark-bridge full-check`; fix any failures and mark all tasks `[X]` before the final phase commit.
 
 ## Dependencies & Execution Order
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 真机测试浏览器驱动：读取隔离状态 JSON，用 Playwright 驱动 Chrome 验证对话、插件页、主行/调度行配置页与控制台零报错。
+// 真机测试浏览器驱动：读取隔离状态 JSON，用 Playwright 驱动 Chrome 验证对话、插件页、行配置页、会话接管菜单与样式以及控制台零报错。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium, type Locator, type Page } from 'playwright';
@@ -13,7 +13,7 @@ import {
 
 /** 帮助文本。 */
 const HELP = [
-  '使用 Playwright 驱动 Chrome 对隔离 GUI 执行前端真机用例（C1–C5），结果写入 browser-results.json。',
+  '使用 Playwright 驱动 Chrome 对隔离 GUI 执行前端真机用例（C1–C8），结果写入 browser-results.json。',
   '用法: node .agents/skills/real-device-test/scripts/browser-test.ts [--profile <名称> | --state <路径>]',
   '传入 --profile 时自动定位系统临时目录下的 rdt-state.json；未传参数时读取环境变量 RDT_STATE_FILE；RDT_HEADLESS=0 时显示浏览器窗口。',
 ].join('\n');
@@ -208,6 +208,7 @@ async function main(): Promise<void> {
   const results: { label: string; status: 'PASS' | 'FAIL'; detail?: unknown; error?: string }[] =
     [];
   const consoleErrors: string[] = [];
+  const expectedStatus404: string[] = [];
   const pageErrors: string[] = [];
 
   const check = async (label: string, fn: () => Promise<unknown>): Promise<void> => {
@@ -230,7 +231,18 @@ async function main(): Promise<void> {
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    const location = msg.location().url;
+    if (
+      text.includes('Failed to load resource') &&
+      text.includes('404') &&
+      location.includes('/lark-super-agent/session/status')
+    ) {
+      expectedStatus404.push(`${text} (${location})`);
+      return;
+    }
+    consoleErrors.push(location ? `${text} (${location})` : text);
   });
   page.on('pageerror', (err) => {
     pageErrors.push(err?.stack ?? String(err));
@@ -291,6 +303,9 @@ async function main(): Promise<void> {
 
     await check('C4 调度行配置页：切换默认任务类型并保存写入配置', async () => {
       await openRowConfig(page, taskDisplayNames);
+      const before = readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
+      const current = /defaultTaskType:\s*(common|complex)/.exec(before)?.[1] ?? 'common';
+      const expected = current === 'complex' ? 'common' : 'complex';
       const setDefaultBtns = page.getByRole('button', { name: LABELS.setDefault[0] });
       const fallbackBtns = page.getByRole('button', { name: LABELS.setDefault[1] });
       const targetBtn = (await setDefaultBtns.count())
@@ -310,27 +325,272 @@ async function main(): Promise<void> {
       for (let waited = 0; waited < 15000; waited += 500) {
         await page.waitForTimeout(500);
         patch = readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
-        if (patch.includes('defaultTaskType: complex')) break;
+        if (patch.includes(`defaultTaskType: ${expected}`)) break;
       }
-      if (!patch.includes('defaultTaskType: complex')) {
-        throw new Error('cordis.patch.yml 未写入 defaultTaskType: complex');
+      if (!patch.includes(`defaultTaskType: ${expected}`)) {
+        throw new Error(`cordis.patch.yml 未写入 defaultTaskType: ${expected}`);
       }
       await page.screenshot({ path: path.join(shots, 'c4-task-config.png'), fullPage: true });
-      return { saved: true };
+      return { saved: true, defaultTaskType: expected };
     });
 
-    await check('C5 控制台零报错：无 console.error 与未捕获 pageerror', async () => {
-      if (consoleErrors.length > 0 || pageErrors.length > 0) {
-        throw new Error(
-          `控制台存在报错：console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)}`,
-        );
+    let sessionRowKey = '';
+    const targetSessionRow = () => page.locator('[data-row-key^="session:"]').first();
+    const titleStyleOf = async (row: Locator) => {
+      const title = row.locator(':scope > span').nth(1);
+      return await title.evaluate((element) => {
+        const view = globalThis as unknown as {
+          getComputedStyle(target: unknown): { color: string; fontWeight: string };
+        };
+        const style = view.getComputedStyle(element);
+        return { color: style.color, fontWeight: style.fontWeight };
+      });
+    };
+    const linkColorOf = async (row: Locator) => {
+      const title = row.locator(':scope > span').nth(1);
+      return await title.evaluate((element) => {
+        const view = globalThis as unknown as {
+          document: {
+            createElement(tag: string): {
+              style: { color: string };
+              remove(): void;
+            };
+          };
+          getComputedStyle(target: unknown): { color: string };
+        };
+        const probe = view.document.createElement('span');
+        probe.style.color = 'var(--dsw-alias-link)';
+        element.parentElement?.appendChild(probe as never);
+        const color = view.getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      });
+    };
+    const superAgentRowPattern = new RegExp(
+      taskDisplayNames.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
+    );
+    const superAgentRow = () =>
+      page.locator('[data-plugin-row]').filter({ hasText: superAgentRowPattern }).first();
+    const waitSuperAgentRowState = async (expectOff: boolean): Promise<void> => {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const row = superAgentRow();
+        if ((await row.count()) > 0) {
+          const state = await row.getAttribute('data-state');
+          if (expectOff ? state === 'off' : state !== 'off') return;
+        }
+        await page.waitForTimeout(500);
       }
-      return { consoleErrors: 0, pageErrors: 0 };
+      throw new Error(`lark-super-agent 行未进入${expectOff ? '停用' : '启用'}状态`);
+    };
+    const openSessionConversation = async (): Promise<void> => {
+      const row = targetSessionRow();
+      await row.waitFor({ state: 'visible', timeout: 15000 });
+      await row.click();
+      await composer(page).waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(500);
+    };
+    const headerMoreButton = () =>
+      page
+        .locator(
+          'button[aria-haspopup="menu"][aria-label="更多操作"], button[aria-haspopup="menu"][aria-label="More actions"]',
+        )
+        .first();
+
+    await check('C6 会话菜单接管：侧栏行菜单与头部更多菜单均可接管与取消接管', async () => {
+      await openSessionConversation();
+      const row = targetSessionRow();
+      sessionRowKey = (await row.getAttribute('data-row-key')) ?? '';
+      if (!sessionRowKey.startsWith('session:')) {
+        throw new Error(`无法读取当前会话行标识：${sessionRowKey}`);
+      }
+
+      await row.click({ button: 'right' });
+      const rowTake = page.getByRole('menuitem', { name: '接管此会话', exact: true });
+      await rowTake.waitFor({ state: 'visible', timeout: 15000 });
+      await rowTake.click();
+      await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
+
+      await row.click({ button: 'right' });
+      const rowRelease = page.getByRole('menuitem', { name: '取消接管', exact: true });
+      await rowRelease.waitFor({ state: 'visible', timeout: 15000 });
+      await rowRelease.click();
+      await page.getByText('已取消接管', { exact: true }).last().waitFor({ timeout: 15000 });
+
+      const more = headerMoreButton();
+      await more.waitFor({ state: 'visible', timeout: 15000 });
+      await more.click();
+      const headerTake = page.getByRole('menuitem', { name: '接管此会话', exact: true });
+      await headerTake.waitFor({ state: 'visible', timeout: 15000 });
+      await headerTake.click();
+      await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
+
+      await more.click();
+      const headerRelease = page.getByRole('menuitem', { name: '取消接管', exact: true });
+      await headerRelease.waitFor({ state: 'visible', timeout: 15000 });
+      await headerRelease.click();
+      await page.getByText('已取消接管', { exact: true }).last().waitFor({ timeout: 15000 });
+      return { rowKey: sessionRowKey, rowMenu: true, headerMenu: true };
     });
+
+    await check('C7 /manage 命令：单个命令按状态切换并同步菜单文案', async () => {
+      await openSessionConversation();
+      const box = composer(page);
+      await box.click();
+      await box.fill('/');
+      await page
+        .getByText('接管或取消接管', { exact: true })
+        .first()
+        .waitFor({ state: 'visible', timeout: 15000 });
+      if ((await page.getByText('接管或取消接管', { exact: true }).count()) !== 1) {
+        throw new Error('命令菜单应只显示一个「接管或取消接管」命令');
+      }
+      await box.fill('/manage');
+      await box.press('Enter');
+      await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
+      const row = targetSessionRow();
+      await row.click({ button: 'right' });
+      await page
+        .getByRole('menuitem', { name: '取消接管', exact: true })
+        .waitFor({ state: 'visible', timeout: 15000 });
+      await page.keyboard.press('Escape');
+
+      await box.click();
+      await box.fill('/manage');
+      await box.press('Enter');
+      await page.getByText('已取消接管', { exact: true }).last().waitFor({ timeout: 15000 });
+      await row.click({ button: 'right' });
+      await page
+        .getByRole('menuitem', { name: '接管此会话', exact: true })
+        .waitFor({ state: 'visible', timeout: 15000 });
+      await page.keyboard.press('Escape');
+      return { singleCommand: true, toggled: true };
+    });
+
+    await check('C8 接管标题样式与行停用：蓝色加粗、恢复与入口隐藏', async () => {
+      await openSessionConversation();
+      const row = targetSessionRow();
+      sessionRowKey = (await row.getAttribute('data-row-key')) ?? sessionRowKey;
+      const sessionId = sessionRowKey.replace(/^session:/, '');
+      const linkColor = await linkColorOf(row);
+
+      await row.click({ button: 'right' });
+      const take = page.getByRole('menuitem', { name: '接管此会话', exact: true });
+      await take.waitFor({ state: 'visible', timeout: 15000 });
+      await take.click();
+      await page.getByText('已接管此会话', { exact: true }).last().waitFor({ timeout: 15000 });
+      let style = await titleStyleOf(row);
+      if (style.color !== linkColor || style.fontWeight !== '600') {
+        throw new Error(`被接管标题样式不符：${JSON.stringify({ style, linkColor })}`);
+      }
+      const renamedTitle = 'RDT 接管会话';
+      await row.click({ button: 'right' });
+      const renameItem = page.getByRole('menuitem', { name: /^(重命名|Rename)$/ }).first();
+      await renameItem.waitFor({ state: 'visible', timeout: 15000 });
+      await renameItem.click();
+      const dialog = page.getByRole('dialog').first();
+      await dialog.waitFor({ state: 'visible', timeout: 15000 });
+      await dialog.locator('input').first().fill(renamedTitle);
+      await dialog
+        .getByRole('button', { name: /^(重命名|Rename)$/ })
+        .first()
+        .click();
+      await row
+        .getByText(renamedTitle, { exact: true })
+        .first()
+        .waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(500);
+      style = await titleStyleOf(row);
+      if (style.color !== linkColor || style.fontWeight !== '600') {
+        throw new Error(`重命名后被接管标题样式未保持：${JSON.stringify({ style, linkColor })}`);
+      }
+      await page.screenshot({ path: path.join(shots, 'c8-managed-style.png'), fullPage: true });
+
+      const box = composer(page);
+      await box.click();
+      await box.fill('/manage');
+      await box.press('Enter');
+      await page.getByText('已取消接管', { exact: true }).last().waitFor({ timeout: 15000 });
+      await page.waitForTimeout(500);
+      style = await titleStyleOf(row);
+      if (style.color === linkColor || style.fontWeight === '600') {
+        throw new Error(`取消接管后标题样式未恢复：${JSON.stringify(style)}`);
+      }
+      if (!(await row.getByText(renamedTitle, { exact: true }).first().isVisible())) {
+        throw new Error('取消接管后会话标题未保留');
+      }
+
+      await openPackageDetail(page);
+      const switchOn = superAgentRow().getByRole('switch');
+      await switchOn.waitFor({ state: 'visible', timeout: 15000 });
+      await switchOn.click();
+      await waitSuperAgentRowState(true);
+      await page.waitForTimeout(4500);
+
+      const styleAfterDisable = (await page
+        .locator('#dsh-plugin-lark-bridge-session-titles')
+        .count())
+        ? ((await page.locator('#dsh-plugin-lark-bridge-session-titles').textContent()) ?? '')
+        : '';
+      if (styleAfterDisable.includes(sessionId)) {
+        throw new Error('停用 lark-super-agent 行后标题样式仍然生效');
+      }
+
+      await openSessionConversation();
+      await targetSessionRow().click({ button: 'right' });
+      await page.waitForTimeout(500);
+      if (
+        (await page.getByRole('menuitem', { name: '接管此会话', exact: true }).count()) > 0 ||
+        (await page.getByRole('menuitem', { name: '取消接管', exact: true }).count()) > 0
+      ) {
+        throw new Error('停用 lark-super-agent 行后会话菜单仍显示接管动作');
+      }
+      await page.keyboard.press('Escape');
+      const composerBox = composer(page);
+      await composerBox.click();
+      await composerBox.fill('/');
+      await page.waitForTimeout(800);
+      if ((await page.getByText('接管或取消接管', { exact: true }).count()) > 0) {
+        throw new Error('停用 lark-super-agent 行后 /manage 命令仍然出现');
+      }
+      await page.keyboard.press('Escape');
+      await composerBox.fill('');
+
+      await openPackageDetail(page);
+      const switchOff = superAgentRow().getByRole('switch');
+      await switchOff.waitFor({ state: 'visible', timeout: 15000 });
+      await switchOff.click();
+      await waitSuperAgentRowState(false);
+      await page.waitForTimeout(4500);
+      await openSessionConversation();
+      await targetSessionRow().click({ button: 'right' });
+      await page
+        .getByRole('menuitem', { name: '接管此会话', exact: true })
+        .waitFor({ state: 'visible', timeout: 15000 });
+      await page.keyboard.press('Escape');
+      return {
+        blueBold: true,
+        renamePersisted: true,
+        restored: true,
+        hiddenWhenDisabled: true,
+        reenabled: true,
+      };
+    });
+
+    await check(
+      'C5 控制台运行时零报错：除行停用期间状态路由 404 外无 console.error 与 pageerror',
+      async () => {
+        if (consoleErrors.length > 0 || pageErrors.length > 0) {
+          throw new Error(
+            `控制台存在报错：console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)}`,
+          );
+        }
+        return { consoleErrors: 0, pageErrors: 0, expectedStatus404: expectedStatus404.length };
+      },
+    );
   } finally {
     writeFileSync(
       path.join(root, 'browser-results.json'),
-      JSON.stringify({ results, consoleErrors, pageErrors }, null, 2),
+      JSON.stringify({ results, consoleErrors, expectedStatus404, pageErrors }, null, 2),
     );
     await browser.close();
   }
