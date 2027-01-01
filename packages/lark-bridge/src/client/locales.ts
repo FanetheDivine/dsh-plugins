@@ -1,0 +1,166 @@
+/** 前端字典与命名空间。中文字典是键集事实源。 */
+import type { ModelKey } from '@deepseek-ai/dsh-client-ui-model-selection/src/client/locales.ts';
+
+/** 前端使用的字典命名空间，与插件名一致。 */
+export const NS = 'dsh-plugin-lark-bridge';
+
+/** 中文字典。 */
+export const zh = {
+  'auth.title': '飞书桥接设置',
+  'auth.description': '完成连接检查并选择工作区。命令需要在终端执行。',
+  'auth.ready': '飞书连接已就绪',
+  'auth.close': '本次不再提示',
+  'auth.openSettings': '打开设置',
+  'auth.name.cli': 'lark-cli',
+  'auth.name.bot': '机器人身份（bot）',
+  'auth.name.user': '用户身份（user）',
+  'auth.state.checking': '检测中…',
+  'auth.state.connected': '已连接',
+  'auth.state.disconnected': '未连接',
+  'auth.check.cli': '检测 lark-cli',
+  'auth.check.bot': '检测机器人身份',
+  'auth.check.user': '检测用户身份',
+  'auth.command.cli': 'npm install -g @larksuite/cli@latest',
+  'auth.command.bot': 'lark-cli config init',
+  'auth.command.user': 'lark-cli auth login --scope auth:user.id:read',
+  'auth.command.copy': '复制命令',
+  'auth.command.copied': '已复制',
+  'config.summary': '工作区、模型、预设与飞书连接',
+  'config.workspaceRoot.title': '工作区',
+  'config.workspaceRoot.description': '飞书消息注入到所选 DSH 工作区的会话。',
+  'config.workspaceRoot.invalid': '请选择一个已注册的工作区。',
+  'config.workspaceRoot.placeholder': '请选择工作区',
+  'config.workspaceRoot.empty': '暂无已注册工作区',
+  'config.sessionModel.label': '模型',
+  'config.sessionModel.description': '选择新建桥接会话时使用的模型。',
+  'config.sessionPreset.label': '预设',
+  'config.sessionPreset.description': '选择新建桥接会话时使用的预设。',
+  'config.sessionPreset.followHost': '跟随宿主默认',
+  'config.sessionPreset.loading': '加载中…',
+  'config.sessionPreset.unavailable': '不可用',
+  'config.sessionPreset.noService': '此部署不提供预设',
+  'config.sessionPreset.loadFailed': '预设加载失败',
+  'config.sessionPreset.retry': '重试',
+  'config.sessionPreset.menuLabel': '预设',
+  'config.saveSelection': '保存选择',
+  'config.unavailable': '配置不可用。',
+  'config.readOnly': '此部署以只读方式保存设置。',
+  'config.saveFailed': '此部署未接受这些值，已保留以便修改。',
+  'config.save': '保存',
+  'config.saving': '保存中…',
+  'taskConfig.summary': '普通与复杂任务的模型与预设',
+  'taskConfig.commonTask.label': '普通任务',
+  'taskConfig.commonTask.modelDescription':
+    '调度会话新建普通任务会话时使用的模型与推理等级；未选择时使用宿主默认。这里不改变调度会话自身的模型，它在「用飞书和DSH对话」配置页的「模型」中设置。',
+  'taskConfig.commonTask.presetDescription':
+    '调度会话新建普通任务会话时使用的预设；未选择时使用宿主默认。',
+  'taskConfig.complexTask.label': '复杂任务',
+  'taskConfig.complexTask.modelDescription':
+    '调度会话新建复杂任务会话时使用的模型与推理等级；未选择时使用宿主默认。',
+  'taskConfig.complexTask.presetDescription':
+    '调度会话新建复杂任务会话时使用的预设；未选择时使用宿主默认。',
+  'taskConfig.model.label': '模型',
+  'taskConfig.preset.label': '预设',
+  'taskConfig.taskType.default': '默认',
+  'taskConfig.taskType.setDefault': '设为默认',
+  'notify.title': '通知',
+  'notify.task': '任务',
+  'notify.collapse': '收起',
+  'notify.expand': '展开',
+  'notify.session': '会话',
+  'notify.attachments': '附件',
+  'notify.openSession': '打开会话',
+  'notify.openAttachment': '打开附件',
+  'notify.archived': '已归档',
+  'notify.ended': '已结束',
+  'notify.copy': '复制',
+  'notify.copied': '已复制',
+  'notify.footnotes': '脚注',
+} as const;
+
+/** 英文字典，键集与中文一致。 */
+export const en: Record<BridgeKey, string> = {
+  'auth.title': 'Lark bridge setup',
+  'auth.description': 'Check the connections and select a workspace. Run commands in a terminal.',
+  'auth.ready': 'Lark connections are ready',
+  'auth.close': 'Not now',
+  'auth.openSettings': 'Open settings',
+  'auth.name.cli': 'lark-cli',
+  'auth.name.bot': 'Bot identity',
+  'auth.name.user': 'User identity',
+  'auth.state.checking': 'Checking…',
+  'auth.state.connected': 'Connected',
+  'auth.state.disconnected': 'Disconnected',
+  'auth.check.cli': 'Check lark-cli',
+  'auth.check.bot': 'Check bot identity',
+  'auth.check.user': 'Check user identity',
+  'auth.command.cli': 'npm install -g @larksuite/cli@latest',
+  'auth.command.bot': 'lark-cli config init',
+  'auth.command.user': 'lark-cli auth login --scope auth:user.id:read',
+  'auth.command.copy': 'Copy command',
+  'auth.command.copied': 'Copied',
+  'config.summary': 'Workspace, model, preset, and Lark connections',
+  'config.workspaceRoot.title': 'Workspace',
+  'config.workspaceRoot.description': 'Lark messages are injected into the selected DSH workspace.',
+  'config.workspaceRoot.invalid': 'Select a registered workspace.',
+  'config.workspaceRoot.placeholder': 'Select a workspace',
+  'config.workspaceRoot.empty': 'No registered workspaces',
+  'config.sessionModel.label': 'Model',
+  'config.sessionModel.description': 'Choose the model new bridge sessions use.',
+  'config.sessionPreset.label': 'Preset',
+  'config.sessionPreset.description': 'Choose the preset new bridge sessions use.',
+  'config.sessionPreset.followHost': 'Follow Host default',
+  'config.sessionPreset.loading': 'Loading…',
+  'config.sessionPreset.unavailable': 'Unavailable',
+  'config.sessionPreset.noService': 'This deployment provides no presets.',
+  'config.sessionPreset.loadFailed': 'Could not load presets',
+  'config.sessionPreset.retry': 'Retry',
+  'config.sessionPreset.menuLabel': 'Preset',
+  'config.saveSelection': 'Save selection',
+  'config.unavailable': 'Configuration is unavailable.',
+  'config.readOnly': 'This deployment stores settings read-only.',
+  'config.saveFailed':
+    'The deployment did not accept these values; they were left for you to correct.',
+  'config.save': 'Save',
+  'config.saving': 'Saving…',
+  'taskConfig.summary': 'Models and presets for common and complex tasks',
+  'taskConfig.commonTask.label': 'Common task',
+  'taskConfig.commonTask.modelDescription':
+    'The model and reasoning effort for common task sessions the dispatch session creates; the Host default applies when none is chosen. This does not change the model of the dispatch session itself, which is set under "Model" on the "Talk to DSH from Lark" settings page.',
+  'taskConfig.commonTask.presetDescription':
+    'The preset the dispatch session uses for common task sessions; the Host default applies when none is chosen.',
+  'taskConfig.complexTask.label': 'Complex task',
+  'taskConfig.complexTask.modelDescription':
+    'The model and reasoning effort for complex task sessions the dispatch session creates; the Host default applies when none is chosen.',
+  'taskConfig.complexTask.presetDescription':
+    'The preset the dispatch session uses for complex task sessions; the Host default applies when none is chosen.',
+  'taskConfig.model.label': 'Model',
+  'taskConfig.preset.label': 'Preset',
+  'taskConfig.taskType.default': 'Default',
+  'taskConfig.taskType.setDefault': 'Set as default',
+  'notify.title': 'Notification',
+  'notify.task': 'Task',
+  'notify.collapse': 'Collapse',
+  'notify.expand': 'Expand',
+  'notify.session': 'Session',
+  'notify.attachments': 'Attachments',
+  'notify.openSession': 'Open session',
+  'notify.openAttachment': 'Open attachment',
+  'notify.archived': 'Archived',
+  'notify.ended': 'Ended',
+  'notify.copy': 'Copy',
+  'notify.copied': 'Copied',
+  'notify.footnotes': 'Footnotes',
+};
+
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    /** 飞书桥接前端文案，键集取自中文字典。 */
+    'dsh-plugin-lark-bridge': BridgeKey;
+    /** 复用官方模型选择器的文案命名空间。 */
+    model: ModelKey;
+  }
+}
+
+/** 飞书桥接前端可用的字典键。 */
+export type BridgeKey = keyof typeof zh;

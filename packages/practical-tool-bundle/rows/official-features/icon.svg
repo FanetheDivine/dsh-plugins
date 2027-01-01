@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img">
+  <title>Official feature switches</title>
+  <defs>
+    <linearGradient id="sw-on" x1="6" y1="8" x2="30" y2="17" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AC2FF" />
+      <stop offset="1" stop-color="#3E5CE6" />
+    </linearGradient>
+    <linearGradient id="sw-off" x1="6" y1="19" x2="30" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#94A3B8" />
+      <stop offset="1" stop-color="#64748B" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="7.5" width="24" height="9.5" rx="4.75" fill="url(#sw-on)" />
+  <circle cx="25.25" cy="12.25" r="3.1" fill="#FFFFFF" />
+  <rect x="6" y="19" width="24" height="9.5" rx="4.75" fill="url(#sw-off)" fill-opacity="0.72" />
+  <circle cx="10.75" cy="23.75" r="3.1" fill="#FFFFFF" />
+</svg>

@@ -1,0 +1,11 @@
+node_modules/
+**/dist/
+*.tsbuildinfo
+*.log
+*.zip
+*.tgz
+.DS_Store
+Thumbs.db
+
+# Nested worktrees (each is a full checkout, committed on its own branch)
+worktrees/

@@ -1,0 +1,195 @@
+/* lark_notify 成功通知卡片：头部（整块折叠热区 + 常显任务/会话行）、正文与底部常显附件 footer。
+   颜色与宿主对话正文一致；容器无内边距并裁切圆角，仅悬停头部时切换头部背景色。 */
+
+.dsh-lark-notify {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-markdown-code-block);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dsh-lark-notify-header {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+.dsh-lark-notify-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+@media (hover: hover) {
+  .dsh-lark-notify-header:hover {
+    background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover));
+  }
+}
+
+.dsh-lark-notify-head:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.dsh-lark-notify-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 10px;
+  min-width: 0;
+}
+
+.dsh-lark-notify-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.dsh-lark-notify-title {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.dsh-lark-notify-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dsh-lark-notify-toggle-icon {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--dsw-alias-label-secondary);
+  transition: transform 150ms ease;
+}
+
+.dsh-lark-notify-head[aria-expanded="true"] .dsh-lark-notify-toggle-icon {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-lark-notify-header,
+  .dsh-lark-notify-toggle-icon {
+    transition: none;
+  }
+}
+
+.dsh-lark-notify-body {
+  min-width: 0;
+  padding: 8px 14px 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+/* 宿主 compact Markdown 变体在根节点写三级色；通知正文在卡片内取回主前景色。 */
+.dsh-lark-notify-body > [data-markdown-variant="compact"] {
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-lark-notify-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.dsh-lark-notify-session {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.dsh-lark-notify-session-label {
+  flex: none;
+}
+
+.dsh-lark-notify-session-link,
+.dsh-lark-notify-attachment-link,
+.dsh-lark-notify-session-id {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: inherit;
+  text-align: left;
+}
+
+.dsh-lark-notify-session-link,
+.dsh-lark-notify-attachment-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+/* 附件在 footer，不依赖头部热区，保持常显下划线；会话链接悬停才出现下划线。 */
+.dsh-lark-notify-attachment-link {
+  text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .dsh-lark-notify-session-link:hover,
+  .dsh-lark-notify-attachment-link:not(:disabled):hover {
+    text-decoration: underline;
+  }
+}
+
+.dsh-lark-notify-session-link:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+.dsh-lark-notify-attachment-link:disabled {
+  cursor: default;
+}
+
+.dsh-lark-notify-session-id {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dsh-lark-notify-attachments {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.dsh-lark-notify-attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-lark-notify-archived,
+.dsh-lark-notify-ended {
+  flex: none;
+}

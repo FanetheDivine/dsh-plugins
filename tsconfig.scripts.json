@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "noEmit": true
+  },
+  "include": [
+    "scripts",
+    ".specify/scripts",
+    ".dsh/skills/*/scripts",
+    "packages/*/rdt",
+    "vitest.config.ts"
+  ]
+}

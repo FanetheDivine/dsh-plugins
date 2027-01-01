@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Run full-check on all packages
+        type: boolean
+        default: true
+
+jobs:
+  detect:
+    name: Detect affected packages
+    runs-on: ubuntu-latest
+    outputs:
+      run_root: ${{ steps.affected.outputs.run_root }}
+      has_packages: ${{ steps.affected.outputs.has_packages }}
+      packages: ${{ steps.affected.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compute affected scope
+        id: affected
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.all }}" = "true" ]; then
+            node scripts/affected.ts --all --github-output >> "$GITHUB_OUTPUT"
+          else
+            BASE_REF="origin/${{ github.base_ref || 'main' }}"
+            node scripts/affected.ts --base "$BASE_REF" --github-output >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  check-root:
+    name: Check root (scripts + tests + lint)
+    needs: detect
+    if: needs.detect.outputs.run_root == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run root check
+        run: pnpm check:root
+
+  check-package:
+    name: Check (${{ matrix.pkg.dir }})
+    needs: detect
+    if: needs.detect.outputs.has_packages == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: ${{ fromJson(needs.detect.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build upstream workspace dependencies
+        run: pnpm --filter "${{ matrix.pkg.name }}^..." build
+      - name: Run package full-check
+        run: pnpm --filter "${{ matrix.pkg.name }}" full-check
+
+  ci-status:
+    name: CI
+    needs: [detect, check-root, check-package]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify upstream jobs
+        run: |
+          if [ "${{ needs.detect.result }}" != "success" ]; then exit 1; fi
+          if [ "${{ needs.check-root.result }}" = "failure" ] || [ "${{ needs.check-root.result }}" = "cancelled" ]; then exit 1; fi
+          if [ "${{ needs.check-package.result }}" = "failure" ] || [ "${{ needs.check-package.result }}" = "cancelled" ]; then exit 1; fi
