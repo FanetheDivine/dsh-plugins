@@ -16,6 +16,7 @@ DSH 插件 Monorepo，要求 Node.js >= 24.9.0，使用 pnpm workspace 与 `cata
 
 ## 常用命令
 
+- 仓库初始化：`pnpm i`
 - 根级检查：`pnpm check:root`、`pnpm lint`、`pnpm lint:fix`、`pnpm format`
 - 全仓检查与构建：`pnpm check`、`pnpm build`、`pnpm full-check`
 - 单包开发与验证：`pnpm --filter <pkg> dev`、`pnpm --filter <pkg> check`、`pnpm --filter <pkg> full-check`

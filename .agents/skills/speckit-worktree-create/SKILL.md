@@ -5,7 +5,7 @@ description: Start a Spec Kit feature.
 
 # Create Feature Worktree
 
-Create a feature branch and nested worktree at `worktrees/<NNN>-<short-name>`, then continue with `/speckit-specify`.
+Create a feature branch and nested worktree at `worktrees/<NNN>-<short-name>`, initialize the repository, then continue with `/speckit-specify`.
 
 ## Steps
 
@@ -30,4 +30,11 @@ Create a feature branch and nested worktree at `worktrees/<NNN>-<short-name>`, t
    - When `IN_WORKTREE` is `true`, reuse the current worktree.
    - On failure, report the error and stop.
 
-4. Switch the session working directory to `WORKTREE_PATH`, or make all file paths relative to it. Report `BRANCH_NAME` and `WORKTREE_PATH`, then run `/speckit-specify`.
+4. Switch the session working directory to `WORKTREE_PATH`, or make all file paths relative to it.
+
+5. Initialize the repository in `WORKTREE_PATH` following the repository's initialization convention, such as the repository initialization command in `AGENTS.md`:
+
+   - When `IN_WORKTREE` is `true` and the worktree is already initialized, skip re-initialization.
+   - On failure, report the error and stop.
+
+6. Report `BRANCH_NAME` and `WORKTREE_PATH`, then run `/speckit-specify`.
