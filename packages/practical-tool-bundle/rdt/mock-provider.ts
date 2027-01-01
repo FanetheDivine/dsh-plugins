@@ -99,14 +99,6 @@ async function waitForStepRelease(signal: AbortSignal | undefined): Promise<void
   rmSync(release);
 }
 
-/** 等待请求被用户中止；缺省信号或已中止时立即返回。 */
-function waitForAbort(signal: AbortSignal | undefined): Promise<void> {
-  if (signal === undefined || signal.aborted) return Promise.resolve();
-  return new Promise((resolve) => {
-    signal.addEventListener('abort', () => resolve(), { once: true });
-  });
-}
-
 /** 注册 mock LLM adapter 并向测试上下文暴露调用记录。 */
 export function apply(ctx: MockHostContext): void {
   class Mock extends LlmAdapter {
@@ -194,34 +186,6 @@ export function apply(ctx: MockHostContext): void {
           },
         };
         yield { type: 'finish', reason: { kind: 'stop' } };
-        return;
-      }
-      let waitAbortActive = false;
-      for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
-        const message = messages[idx];
-        if (message?.role !== 'user') continue;
-        const text = textOf([message]).trim();
-        if (text === '' || text.startsWith('<system-reminder>')) continue;
-        waitAbortActive = text.includes('[RDT_WAIT_ABORT]');
-        break;
-      }
-      if (waitAbortActive) {
-        yield {
-          type: 'block-end',
-          index: 0,
-          block: { type: 'text', text: 'mock：等待中止' },
-        };
-        const ready = join(root, 'wait-abort.ready');
-        writeFileSync(ready, '');
-        try {
-          await waitForAbort(o.signal);
-        } finally {
-          rmSync(ready, { force: true });
-        }
-        yield {
-          type: 'finish',
-          reason: { kind: 'aborted', failure: { message: 'aborted', code: 'ABORTED' } },
-        };
         return;
       }
       let triggerIndex = -1;
@@ -374,55 +338,29 @@ export function apply(ctx: MockHostContext): void {
         (message) =>
           message?.role === 'user' && textOf([message]).includes('[RDT_CLASSIC_MARKDOWN]'),
       );
-      let dirLinkRequest: 'dir' | 'file' | undefined;
-      for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
-        const msg = messages[idx];
-        if (msg?.role !== 'user') continue;
-        const match = /\[RDT_DIR_LINK:(dir|file)\]/.exec(textOf([msg]));
-        if (match !== null) {
-          dirLinkRequest = match[1] === 'file' ? 'file' : 'dir';
-          break;
-        }
-      }
-      let dirLinkText: string | undefined;
-      if (dirLinkRequest !== undefined) {
-        try {
-          const linkTargets = JSON.parse(
-            readFileSync(join(root, 'dir-link.json'), 'utf8'),
-          ) as Record<string, unknown>;
-          const target = linkTargets[dirLinkRequest];
-          if (typeof target === 'string' && target.trim() !== '') {
-            dirLinkText = `[${target}](${target})`;
-          }
-        } catch {
-          // 缺少 dir-link.json 时按普通回复处理
-        }
-      }
-      const text =
-        dirLinkText ??
-        (isClassicMarkdownSample
+      const text = isClassicMarkdownSample
+        ? [
+            '# Classic Heading One',
+            '',
+            'Paragraph with **bold text**, `inline_code`, and [Example Link](https://example.com).',
+            '',
+            'Second paragraph for spacing check.',
+            '',
+            '> Blockquote sample line.',
+            '',
+            '- First item',
+            '- Second item',
+            '',
+            '## Classic Heading Two',
+            '',
+            '### Classic Heading Three',
+          ].join('\n')
+        : showcaseIndex >= 0
           ? [
-              '# Classic Heading One',
-              '',
-              'Paragraph with **bold text**, `inline_code`, and [Example Link](https://example.com).',
-              '',
-              'Second paragraph for spacing check.',
-              '',
-              '> Blockquote sample line.',
-              '',
-              '- First item',
-              '- Second item',
-              '',
-              '## Classic Heading Two',
-              '',
-              '### Classic Heading Three',
+              'mock：搜索演示完成，工具调用见「轨迹」页签，结果如下：',
+              ...showcaseResults.map((result) => `- ${result}`),
             ].join('\n')
-          : showcaseIndex >= 0
-            ? [
-                'mock：搜索演示完成，工具调用见「轨迹」页签，结果如下：',
-                ...showcaseResults.map((result) => `- ${result}`),
-              ].join('\n')
-            : 'mock：已收到');
+          : 'mock：已收到';
       yield { type: 'block-end', index: 0, block: { type: 'text', text } };
       yield {
         type: 'usage',

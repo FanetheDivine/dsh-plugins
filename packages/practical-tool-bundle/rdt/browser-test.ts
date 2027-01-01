@@ -18,6 +18,11 @@ import { dirname, join } from 'node:path';
 import { chromium, type Locator, type Page } from 'playwright';
 
 import {
+  formatMockText,
+  formatMockToolCall,
+  formatMockTurn,
+} from '../../../.agents/skills/real-device-test/scripts/mock-directive.ts';
+import {
   assertIsolationInvariants,
   readRdtState,
   resolveStateTarget,
@@ -169,6 +174,17 @@ const results: CaseResult[] = [];
 
 /** 供人工审查的搜索工具展示会话。 */
 let showcase: { readonly sessionKey: string; readonly prompt: string } | undefined;
+
+/** 供人工审查的目录/文件链接验证会话（Spec 2）。 */
+let dirLinkShowcase:
+  | { readonly sessionKey: string; readonly dirPath: string; readonly filePath: string }
+  | undefined;
+
+/** 供人工审查的 15 秒等待中断验证命令（Spec 3）。 */
+const continueAbortCommand =
+  process.platform === 'win32'
+    ? formatMockToolCall('pwsh', { command: 'Start-Sleep -Seconds 15' })
+    : formatMockToolCall('bash', { command: 'sleep 15' });
 
 /** 运行一条用例并记录结果。 */
 async function check(label: string, fn: () => Promise<unknown>): Promise<void> {
@@ -390,7 +406,7 @@ async function submitPrompt(text: string): Promise<void> {
   for (let index = 0; index < lines.length; index += 1) {
     if (index > 0) await page.keyboard.press('Shift+Enter');
     const line = lines[index];
-    if (line) await page.keyboard.type(line);
+    if (line) await page.keyboard.insertText(line);
   }
   const send = page.getByRole('button', { name: '发送消息' });
   assert.equal(await send.isEnabled(), true, '发送按钮不可用');
@@ -619,14 +635,27 @@ function writeReport(): void {
     '## 浏览器与路由',
     ...table(results),
     '',
-    ...(showcase === undefined
+    ...(showcase === undefined && dirLinkShowcase === undefined
       ? []
       : [
-          '## 展示会话',
-          `- 侧栏条目：\`${showcase.sessionKey}\``,
-          `- 提示词：${showcase.prompt}`,
-          `- 截图：${join(shotsDir, 'e12-showcase.png')}`,
-          '- 打开隔离 GUI，在侧栏选择该会话查看 `glob` 与 `grep` 的工具调用和结果。',
+          '## 人工审查会话与命令',
+          ...(dirLinkShowcase === undefined
+            ? []
+            : [
+                `- Spec 2 目录/文件链接验证会话：\`${dirLinkShowcase.sessionKey}\``,
+                `  - 目录链接：\`${dirLinkShowcase.dirPath}\`（点击后打开目录浏览 Tab，重复点击复用同一 Tab）`,
+                `  - 文件链接：\`${dirLinkShowcase.filePath}\`（点击后打开文件预览 Tab）`,
+                `  - 截图：${join(shotsDir, 'c9-dir-link.png')}`,
+              ]),
+          `- Spec 3 中途中断继续验证命令：\`${continueAbortCommand}\``,
+          '  - 在任意会话输入框粘贴发送后，运行期间点击「停止生成」，再点击输入框右侧继续三角验证继续生成。',
+          ...(showcase === undefined
+            ? []
+            : [
+                `- 搜索工具展示会话：\`${showcase.sessionKey}\``,
+                `  - 提示词：${showcase.prompt}`,
+                `  - 截图：${join(shotsDir, 'e12-showcase.png')}`,
+              ]),
           '',
         ]),
     '## 发现的问题',
@@ -1205,86 +1234,6 @@ try {
     assert.equal(await activeRightTab(page), 'README.md', '点击预览旁 @ 改变了当前标签');
     await page.screenshot({ path: join(shots, 'c8-search-preview.png'), fullPage: true });
     return { chips: snapshot.chips, tab: await activeRightTab(page) };
-  });
-
-  await check('C9 对话目录路径链接打开目录浏览并保持文件链接行为', async () => {
-    const dirPath = toSlashPath(join(WORKSPACE, 'src'));
-    const filePath = toSlashPath(join(WORKSPACE, 'src', 'sample.ts'));
-    const closeRightPanel = async () => {
-      if ((await page.locator('[data-sidebar-right-panel][data-sidebar-right-open]').count()) > 0) {
-        await page.locator('[data-sidebar-right-toggle]').first().click();
-        await page.waitForFunction(
-          () =>
-            document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]') === null,
-          undefined,
-          { timeout: 10000 },
-        );
-      }
-    };
-    writeFileSync(
-      join(root, 'dir-link.json'),
-      JSON.stringify({ dir: dirPath, file: filePath }),
-      'utf8',
-    );
-    const reloaded = await page.goto(url, { waitUntil: 'domcontentloaded' });
-    if (reloaded?.status() !== 200)
-      throw new Error(`重新打开 GUI 失败：HTTP ${reloaded?.status()}`);
-    await page.waitForTimeout(2500);
-    await dismissWelcome(page);
-    await selectWorkspaceDraft();
-    await selectPreset('标准模式');
-    await submitPrompt('[RDT_DIR_LINK:dir]');
-
-    await closeRightPanel();
-    const dirLink = page.getByRole('button', { name: dirPath, exact: true }).last();
-    await dirLink.waitFor({ state: 'visible', timeout: 30000 });
-    await dirLink.click();
-    const dirPage = page.locator('[data-dsh-sft-dir-page]').last();
-    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
-    const dirRoot = (await dirPage.getAttribute('data-dsh-sft-dir-root')) ?? '';
-    assert.equal(
-      dirRoot.replaceAll('\\', '/').toLowerCase(),
-      dirPath.toLowerCase(),
-      `目录路径链接打开的根目录不符：${dirRoot}`,
-    );
-
-    const tabsBefore = await page.locator('[data-sidebar-right-panel] [role="tab"]').count();
-    await closeRightPanel();
-    await dirLink.click();
-    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
-    await page.waitForTimeout(600);
-    assert.equal(
-      await page.locator('[data-dsh-sft-dir-page]').count(),
-      1,
-      '重复点击同一目录链接产生了重复目录浏览 Tab',
-    );
-    assert.equal(
-      await page.locator('[data-sidebar-right-panel] [role="tab"]').count(),
-      tabsBefore,
-      '重复点击同一目录链接改变了侧栏 Tab 数量',
-    );
-
-    await submitPrompt('[RDT_DIR_LINK:file]');
-    await closeRightPanel();
-    const fileLink = page.getByRole('button', { name: filePath, exact: true }).last();
-    await fileLink.waitFor({ state: 'visible', timeout: 30000 });
-    await fileLink.click();
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-sidebar-right-panel] [role="tab"][aria-selected="true"]')
-          ?.textContent?.includes('sample.ts') ?? false,
-      undefined,
-      { timeout: 15000 },
-    );
-    assert.equal(await activeRightTab(page), 'sample.ts', '文件路径链接未按文件预览打开');
-    assert(
-      (await page.locator('[data-textpreview-url]').count()) > 0,
-      '文件路径链接缺少文本预览容器',
-    );
-    await page.screenshot({ path: join(shots, 'c9-dir-link.png'), fullPage: true });
-    rmSync(join(root, 'dir-link.json'), { force: true });
-    return { dirRoot, tabsBefore, fileTab: await activeRightTab(page) };
   });
 
   await check('E1 真实会话、探针快照与工具写入压力', async () => {
@@ -3067,14 +3016,18 @@ try {
     const sendButton = page.getByRole('button', { name: '发送消息' }).last();
     const replyText = page.getByText('mock：已收到', { exact: true });
     const userRows = page.locator('[data-chat-flow-kind="user"]');
+    const receipt = page.getByText('已请求继续生成', { exact: true });
 
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
     assert.equal(await continueButton.count(), 0, '空白会话不应显示继续三角');
     assert.equal(await sendButton.isDisabled(), true, '空白会话发送按钮应保持禁用');
 
-    await submitPrompt('普通消息触发继续按钮');
-    await replyText.last().waitFor({ state: 'visible', timeout: 30000 });
+    await submitPrompt(formatMockText('文本回复触发继续按钮'));
+    await page
+      .getByText('文本回复触发继续按钮', { exact: true })
+      .last()
+      .waitFor({ state: 'visible', timeout: 30000 });
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
     assert.equal(await continueButton.isDisabled(), false, '正常完成后继续按钮应可用');
     const repliesBeforeText = await replyText.count();
@@ -3099,36 +3052,40 @@ try {
 
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
-    await submitPrompt('[RDT_WAIT_ABORT] 中止当前回答');
-    await waitForFile(join(root, 'wait-abort.ready'), 20000);
+    await submitPrompt(continueAbortCommand);
     const stopButton = page.getByRole('button', { name: '停止生成' }).last();
-    await stopButton.waitFor({ state: 'visible', timeout: 10000 });
+    await stopButton.waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(800);
     await stopButton.click();
-    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
-    const repliesBeforeAbort = await replyText.count();
-    const usersBeforeAbort = await userRows.count();
+    await continueButton.waitFor({ state: 'visible', timeout: 20000 });
+    const requestsBeforeAbort = countRequests();
+    assert.equal(await receipt.count(), 0, '中止继续点击前不应出现空继续回执');
     await continueButton.click();
-    await waitForLocatorCount(userRows, usersBeforeAbort + 1, 15000);
-    assert.equal(
-      (await userRows.last().innerText()).split('\n')[0]?.trim(),
-      'continue',
-      `中止后继续应发送 continue 用户消息：${await userRows.last().innerText()}`,
-    );
-    await waitForLocatorCount(replyText, repliesBeforeAbort + 1, 30000);
+    await receipt.last().waitFor({ state: 'visible', timeout: 15000 });
+    const deadlineAbort = Date.now() + 15000;
+    while (Date.now() < deadlineAbort && countRequests() <= requestsBeforeAbort) {
+      await page.waitForTimeout(150);
+    }
+    assert(countRequests() > requestsBeforeAbort, '中止后点击继续未产生新的模型请求');
+    await page
+      .getByText('mock：工具返回', { exact: false })
+      .last()
+      .waitFor({ state: 'visible', timeout: 30000 });
+    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
 
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
-    await submitPrompt('[RDT_FORCE_TURN_ERROR] 非文本错误继续');
-    await page
-      .getByText('mock：第一段回复后出错', { exact: true })
-      .last()
-      .waitFor({ state: 'visible', timeout: 20000 });
+    await submitPrompt(
+      formatMockTurn([
+        { kind: 'tool-calls', calls: [{ name: 'read', args: { file_path: 'README.md' } }] },
+        { kind: 'finish-error', message: 'mock forced error' },
+      ]),
+    );
     await page
       .locator('[data-chat-flow-kind="turn-error"]')
       .last()
       .waitFor({ state: 'visible', timeout: 20000 });
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
-    const receipt = page.getByText('已请求继续生成', { exact: true });
     assert.equal(await receipt.count(), 0, '点击前不应出现空继续回执');
     await continueButton.click();
     await receipt.last().waitFor({ state: 'visible', timeout: 15000 });
@@ -3196,7 +3153,13 @@ try {
     await page.locator(`[data-row-key="${continueRowKey}"]`).first().click();
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
     await page.screenshot({ path: join(shots, 'e17-continue-switch.png'), fullPage: true });
-    return { textContinue: true, abortContinue: true, emptyContinue: true, toggle: true };
+    return {
+      textContinue: true,
+      abortContinue: true,
+      abortCommand: continueAbortCommand,
+      emptyContinue: true,
+      toggle: true,
+    };
   });
 
   await check('E16 更宽的右栏不挤压对话区并按左侧栏边界拖拽', async () => {
@@ -3793,6 +3756,96 @@ try {
     );
     showcase = { sessionKey, prompt };
     return { calls: calls.length, sessionKey };
+  });
+
+  await check('C9 对话目录路径链接打开目录浏览并保持文件链接行为', async () => {
+    const errsBefore = consoleErrors.length;
+    const dirPath = toSlashPath(join(WORKSPACE, 'src'));
+    const filePath = toSlashPath(join(WORKSPACE, 'src', 'sample.ts'));
+    const closeRightPanel = async () => {
+      if ((await page.locator('[data-sidebar-right-panel][data-sidebar-right-open]').count()) > 0) {
+        await page.locator('[data-sidebar-right-toggle]').first().click();
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]') === null,
+          undefined,
+          { timeout: 10000 },
+        );
+      }
+    };
+    const reloaded = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    if (reloaded?.status() !== 200)
+      throw new Error(`重新打开 GUI 失败：HTTP ${reloaded?.status()}`);
+    await page.waitForTimeout(2500);
+    await dismissWelcome(page);
+    await selectWorkspaceDraft();
+    await selectPreset('标准模式');
+    await submitPrompt(formatMockText(`[${dirPath}](${dirPath})`));
+
+    await closeRightPanel();
+    const dirLink = page.getByRole('button', { name: dirPath, exact: true }).last();
+    await dirLink.waitFor({ state: 'visible', timeout: 30000 });
+    await dirLink.click();
+    const dirPage = page.locator('[data-dsh-sft-dir-page]').last();
+    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
+    const dirRoot = (await dirPage.getAttribute('data-dsh-sft-dir-root')) ?? '';
+    assert.equal(
+      dirRoot.replaceAll('\\', '/').toLowerCase(),
+      dirPath.toLowerCase(),
+      `目录路径链接打开的根目录不符：${dirRoot}`,
+    );
+
+    const tabsBefore = await page.locator('[data-sidebar-right-panel] [role="tab"]').count();
+    await closeRightPanel();
+    await dirLink.click();
+    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(600);
+    assert.equal(
+      await page.locator('[data-dsh-sft-dir-page]').count(),
+      1,
+      '重复点击同一目录链接产生了重复目录浏览 Tab',
+    );
+    assert.equal(
+      await page.locator('[data-sidebar-right-panel] [role="tab"]').count(),
+      tabsBefore,
+      '重复点击同一目录链接改变了侧栏 Tab 数量',
+    );
+
+    await closeRightPanel();
+    await submitPrompt(formatMockText(`[${filePath}](${filePath})`));
+    await closeRightPanel();
+    const fileLink = page.getByRole('button', { name: filePath, exact: true }).last();
+    await fileLink.waitFor({ state: 'visible', timeout: 30000 });
+    await fileLink.click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-sidebar-right-panel] [role="tab"][aria-selected="true"]')
+          ?.textContent?.includes('sample.ts') ?? false,
+      undefined,
+      { timeout: 15000 },
+    );
+    assert.equal(await activeRightTab(page), 'sample.ts', '文件路径链接未按文件预览打开');
+    assert(
+      (await page.locator('[data-textpreview-url]').count()) > 0,
+      '文件路径链接缺少文本预览容器',
+    );
+    const sessionKey = await page.evaluate(() => {
+      const row =
+        document.querySelector(
+          '[data-row-key^="session:"][aria-current="true"], [data-row-key^="session:"][data-active="true"]',
+        ) ?? document.querySelector('[data-row-key^="session:"]');
+      return row?.getAttribute('data-row-key') ?? '';
+    });
+    assert(sessionKey !== '', '未找到 C9 目录链接验证会话的侧栏条目');
+    await page.screenshot({ path: join(shots, 'c9-dir-link.png'), fullPage: true });
+    assert.equal(
+      consoleErrors.length,
+      errsBefore,
+      `C9 期间控制台新增了 ${consoleErrors.length - errsBefore} 条 error：${consoleErrors[errsBefore] ?? ''}`,
+    );
+    dirLinkShowcase = { sessionKey, dirPath, filePath };
+    return { sessionKey, dirRoot, tabsBefore, fileTab: await activeRightTab(page) };
   });
 } catch (err) {
   console.error(err);

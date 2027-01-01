@@ -1,10 +1,16 @@
 // 真机测试纯逻辑单元测试：覆盖四重隔离路径重叠、安全清理边界、profile 校验、状态文件读写、锁定宿主版本与 GUI 日志解析。
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { buildPresetRegistryPatchLines } from '../.agents/skills/real-device-test/scripts/plugin-ops.ts';
+import {
+  buildPresetRegistryPatchLines,
+  resolveMockPluginPaths,
+  syncMockFiles,
+  writeIsolationCordisPatch,
+} from '../.agents/skills/real-device-test/scripts/plugin-ops.ts';
 import {
   assertCleanableRunRoot,
   assertIsolationInvariants,
@@ -378,5 +384,90 @@ describe('宿主锁定版本、profile 命名、状态文件与 GUI 日志解析
       '  config:',
       '    legacyEnabled: true',
     ]);
+  });
+});
+
+describe('rdt-mock 独立目录同步与 HMR 补丁配置', () => {
+  it('resolveMockPluginPaths 返回独立 rdt-mock 子目录与文件路径', () => {
+    const profileDir = path.join('/tmp', 'dsh-rdt-runs', 'rdt-1', 'profile');
+    expect(resolveMockPluginPaths(profileDir)).toEqual({
+      mockDir: path.join(profileDir, 'rdt-mock'),
+      providerPath: path.join(profileDir, 'rdt-mock', 'mock-provider.ts'),
+      directivePath: path.join(profileDir, 'rdt-mock', 'mock-directive.ts'),
+    });
+  });
+
+  it('syncMockFiles 同步并改写相对 mock-directive 导入，源文件缺失时抛错', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'rdt-mock-sync-test-'));
+    try {
+      const srcDir = path.join(dir, 'src');
+      const profileDir = path.join(dir, 'profile');
+      const directiveSrc = path.join(srcDir, 'mock-directive.ts');
+      const missingSrc = path.join(srcDir, 'missing.ts');
+
+      expect(() =>
+        syncMockFiles({
+          profileDir,
+          mockProviderSrc: missingSrc,
+          mockDirectiveSrc: directiveSrc,
+        }),
+      ).toThrow(/mock-provider 源文件不存在/);
+
+      writeFileSync(
+        path.join(dir, 'provider.ts'),
+        "import { plain } from '../../../.agents/skills/real-device-test/scripts/mock-directive.ts';\nexport const ok = Boolean(plain);\n",
+        'utf8',
+      );
+      expect(() =>
+        syncMockFiles({
+          profileDir,
+          mockProviderSrc: path.join(dir, 'provider.ts'),
+          mockDirectiveSrc: missingSrc,
+        }),
+      ).toThrow(/mock-directive 源文件不存在/);
+
+      writeFileSync(path.join(dir, 'directive.ts'), 'export const plain = () => "";\n', 'utf8');
+      const synced = syncMockFiles({
+        profileDir,
+        mockProviderSrc: path.join(dir, 'provider.ts'),
+        mockDirectiveSrc: path.join(dir, 'directive.ts'),
+      });
+      expect(synced).toEqual(resolveMockPluginPaths(profileDir));
+      expect(readFileSync(synced.providerPath, 'utf8')).toBe(
+        "import { plain } from './mock-directive.ts';\nexport const ok = Boolean(plain);\n",
+      );
+      expect(readFileSync(synced.directivePath, 'utf8')).toBe('export const plain = () => "";\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('writeIsolationCordisPatch 将 rdt-mock 指向独立子目录并自动去重纳入 hmr.config.root', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'rdt-patch-hmr-test-'));
+    try {
+      const profileDir = path.join(dir, 'profile');
+      const patchFile = path.join(profileDir, 'cordis.patch.yml');
+      const distRoot = path.join(dir, 'pkg', 'dist');
+      const { mockDir, providerPath } = resolveMockPluginPaths(profileDir);
+
+      writeIsolationCordisPatch({
+        patchFile,
+        profileDir,
+        hmrRoots: [distRoot, mockDir],
+        welcome: '2027-01',
+      });
+
+      const content = readFileSync(patchFile, 'utf8');
+      const slashDist = distRoot.replace(/\\/g, '/');
+      const slashMock = mockDir.replace(/\\/g, '/');
+      expect(content).toContain(
+        `root: [${JSON.stringify(slashDist)}, ${JSON.stringify(slashMock)}]`,
+      );
+      expect(content).toContain(
+        `name: ${JSON.stringify(pathToFileURL(path.resolve(providerPath)).href)}`,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
