@@ -41,8 +41,8 @@ description: "Task list for deepening skill-folder sidebar icon color"
 
 **Purpose**: 在真实隔离 DSH 宿主上完成端到端真机回归与截图审查，确认交付前全量门禁通过。
 
-- [ ] T004 按 `specs/007-skill-folder-icon-color/quickstart.md` 搭建 `skill-folder` 隔离真机环境，依次运行 `packages/skill-folder/rdt/run-test.ts` 与 `packages/skill-folder/rdt/browser-test.ts` 验证全部后端与前端用例通过且控制台零报错
-- [ ] T005 检查真机输出截图（`c0-sidebar-expanded.png`、`c0-sidebar-rail.png`、`c0-sidebar-dark-switched.png`）并确认 `pnpm --filter dsh-plugin-skill-folder full-check` 退出码为 0
+- [X] T004 按 `specs/007-skill-folder-icon-color/quickstart.md` 搭建 `skill-folder` 隔离真机环境，依次运行 `packages/skill-folder/rdt/run-test.ts` 与 `packages/skill-folder/rdt/browser-test.ts` 验证全部后端与前端用例通过且控制台零报错
+- [X] T005 检查真机输出截图（`c0-sidebar-expanded.png`、`c0-sidebar-rail.png`、`c0-sidebar-dark-switched.png`）并确认 `pnpm --filter dsh-plugin-skill-folder full-check` 退出码为 0
 
 ---
 
