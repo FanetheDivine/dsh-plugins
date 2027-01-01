@@ -74,16 +74,16 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 ### Tests for Phase 5
 
-- [ ] T012 [P] [US4] 在根单测中补充 `MOCK_STEP` 连续多步、单步多工具并行、动态 `tools` 可见性推进、`MOCK_ERROR`、`formatMock*` 往返与 Turn 边界切分用例 in tests/rdt-mock-directive.test.ts
-- [ ] T013 [P] [US4] 在根单测中补充 `buildPresetRegistryPatchLines` 预设补丁生成边界用例 in tests/rdt-isolation.test.ts
+- [X] T012 [P] [US4] 在根单测中补充 `MOCK_STEP` 连续多步、单步多工具并行、动态 `tools` 可见性推进、`MOCK_ERROR`、`formatMock*` 往返与 Turn 边界切分用例 in tests/rdt-mock-directive.test.ts
+- [X] T013 [P] [US4] 在根单测中补充 `buildPresetRegistryPatchLines` 预设补丁生成边界用例 in tests/rdt-isolation.test.ts
 
 ### Implementation for Phase 5
 
-- [ ] T014 [P] [US4] 扩展 `mock-directive.ts` 与 `mock-provider.ts` 支持 `MOCK_STEP` 多步、`MOCK_ERROR`、Turn 边界切分与 `formatMock*` 构造器 in .agents/skills/real-device-test/scripts/mock-directive.ts and .agents/skills/real-device-test/scripts/mock-provider.ts
-- [ ] T015 [P] [US4] 扩展 `plugin-ops.ts` 与 `setup-env.ts` 支持 `defaultPreset` / `legacyPresetsEnabled` 统一生成 `agent-preset-registry` 隔离补丁 in .agents/skills/real-device-test/scripts/plugin-ops.ts and .agents/skills/real-device-test/scripts/setup-env.ts
-- [ ] T016 [P] [US4] 升级 `session-ops.ts` 支持 0.4.1 `agentPresets` 挂载指定预设会话、`runToolTurn`、`runStepsTurn`、`parseRdtCliArgs` 与 `createRdtTestRunner` in .agents/skills/real-device-test/scripts/session-ops.ts
-- [ ] T017 [P] [US4] 新增 `browser-ops.ts` 封装通用 Playwright 启停、弹窗/工作区/预设切换、0.4.1 插件详情页与配置页打开、工具卡片展开及结果落盘 in .agents/skills/real-device-test/scripts/browser-ops.ts
-- [ ] T018 [US4] 更新 `SKILL.md` 记录通用库模块、`defaultPreset` 与 `MOCK_STEP` / `MOCK_ERROR` 指令说明 in .agents/skills/real-device-test/SKILL.md
+- [X] T014 [P] [US4] 扩展 `mock-directive.ts` 与 `mock-provider.ts` 支持 `MOCK_STEP` 多步、`MOCK_ERROR`、Turn 边界切分与 `formatMock*` 构造器 in .agents/skills/real-device-test/scripts/mock-directive.ts and .agents/skills/real-device-test/scripts/mock-provider.ts
+- [X] T015 [P] [US4] 扩展 `plugin-ops.ts` 与 `setup-env.ts` 支持 `defaultPreset` / `legacyPresetsEnabled` 统一生成 `agent-preset-registry` 隔离补丁 in .agents/skills/real-device-test/scripts/plugin-ops.ts and .agents/skills/real-device-test/scripts/setup-env.ts
+- [X] T016 [P] [US4] 升级 `session-ops.ts` 支持 0.4.1 `agentPresets` 挂载指定预设会话、`runToolTurn`、`runStepsTurn`、`parseRdtCliArgs` 与 `createRdtTestRunner` in .agents/skills/real-device-test/scripts/session-ops.ts
+- [X] T017 [P] [US4] 新增 `browser-ops.ts` 封装通用 Playwright 启停、弹窗/工作区/预设切换、0.4.1 插件详情页与配置页打开、工具卡片展开及结果落盘 in .agents/skills/real-device-test/scripts/browser-ops.ts
+- [X] T018 [US4] 更新 `SKILL.md` 记录通用库模块、`defaultPreset` 与 `MOCK_STEP` / `MOCK_ERROR` 指令说明 in .agents/skills/real-device-test/SKILL.md
 
 **Checkpoint**: 通用库升级完成，`pnpm check:root` 全通。
 

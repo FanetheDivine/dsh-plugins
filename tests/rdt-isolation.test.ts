@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { buildPresetRegistryPatchLines } from '../.agents/skills/real-device-test/scripts/plugin-ops.ts';
 import {
   assertCleanableRunRoot,
   assertIsolationInvariants,
@@ -348,5 +349,34 @@ describe('宿主锁定版本、profile 命名、状态文件与 GUI 日志解析
     expect(shouldReuseRunningGui({ ...base, stateGuiUrl: '   ' })).toBe(false);
     expect(shouldReuseRunningGui({ ...base, alive: false })).toBe(false);
     expect(shouldReuseRunningGui({ ...base, reachable: false })).toBe(false);
+  });
+
+  it('buildPresetRegistryPatchLines 按预设配置生成 agent-preset-registry 补丁行', () => {
+    expect(buildPresetRegistryPatchLines()).toEqual([]);
+    expect(buildPresetRegistryPatchLines({})).toEqual([]);
+    expect(buildPresetRegistryPatchLines({ defaultPreset: 'standard' })).toEqual([
+      '- id: agent-preset-registry',
+      '  config:',
+      '    default: "standard"',
+      '    legacyEnabled: true',
+    ]);
+    expect(
+      buildPresetRegistryPatchLines({ defaultPreset: 'standard', legacyPresetsEnabled: false }),
+    ).toEqual([
+      '- id: agent-preset-registry',
+      '  config:',
+      '    default: "standard"',
+      '    legacyEnabled: false',
+    ]);
+    expect(buildPresetRegistryPatchLines({ defaultPreset: 'ptc' })).toEqual([
+      '- id: agent-preset-registry',
+      '  config:',
+      '    default: "ptc"',
+    ]);
+    expect(buildPresetRegistryPatchLines({ legacyPresetsEnabled: true })).toEqual([
+      '- id: agent-preset-registry',
+      '  config:',
+      '    legacyEnabled: true',
+    ]);
   });
 });

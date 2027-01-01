@@ -193,6 +193,13 @@ export function apply(ctx: MockHostContext): void {
         messages: o.messages,
         tools: o.tools,
       });
+      if (plan.kind === 'finish-error') {
+        yield {
+          type: 'finish',
+          reason: { kind: 'error', failure: { message: plan.message, code: 'INTERNAL' } },
+        };
+        return;
+      }
       if (plan.kind === 'tool-calls') {
         for (let index = 0; index < plan.calls.length; index += 1) {
           const call = plan.calls[index];

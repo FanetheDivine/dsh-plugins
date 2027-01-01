@@ -2,6 +2,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatMockError,
+  formatMockStep,
+  formatMockText,
+  formatMockToolCall,
+  formatMockTurn,
   hasInlineDirectiveTurn,
   isToolResultMessage,
   type MockMessage,
@@ -260,5 +265,192 @@ describe('hasInlineDirectiveTurn 与既有触发标记回合区分', () => {
         msg('user', '普通消息'),
       ]),
     ).toBe(false);
+  });
+});
+
+describe('MOCK_STEP 单 turn 连续多 step、并行多工具与 MOCK_ERROR 编排', () => {
+  it('解析含 MOCK_STEP 分隔的多步指令（含单步并行多工具、定向文本与 MOCK_ERROR）', () => {
+    const script = [
+      'MOCK_TOOL:mcp_manage {"command":"active","server":"demo"}',
+      'MOCK_STEP',
+      'MOCK_TOOL:mcp__demo__ping_mcp {"text":"a"}',
+      'MOCK_TOOL:mcp__demo__ping_mcp {"text":"b"}',
+      'MOCK_STEP',
+      'MOCK_TEXT:全部完成',
+    ].join('\n');
+
+    expect(parseMockDirective(script)).toEqual({
+      kind: 'steps',
+      steps: [
+        {
+          kind: 'tool-calls',
+          calls: [
+            {
+              name: 'mcp_manage',
+              arguments: JSON.stringify({ command: 'active', server: 'demo' }),
+            },
+          ],
+        },
+        {
+          kind: 'tool-calls',
+          calls: [
+            { name: 'mcp__demo__ping_mcp', arguments: JSON.stringify({ text: 'a' }) },
+            { name: 'mcp__demo__ping_mcp', arguments: JSON.stringify({ text: 'b' }) },
+          ],
+        },
+        { kind: 'text', text: '全部完成' },
+      ],
+    });
+
+    expect(parseMockDirective('MOCK_ERROR:forced failure')).toEqual({
+      kind: 'finish-error',
+      message: 'forced failure',
+    });
+    expect(parseMockDirective('MOCK_ERROR:   ')).toMatchObject({ kind: 'error' });
+  });
+
+  it('拒绝空 step、首尾多余 MOCK_STEP 或任一步语法非法（原子报错）', () => {
+    expect(parseMockDirective('MOCK_STEP\nMOCK_TOOL:demo_echo')).toBeNull();
+    expect(parseMockDirective('MOCK_TOOL:demo_echo\nMOCK_STEP\n')).toMatchObject({ kind: 'error' });
+    expect(
+      parseMockDirective('MOCK_TOOL:demo_echo\nMOCK_STEP\n\nMOCK_STEP\nMOCK_TEXT:ok'),
+    ).toMatchObject({ kind: 'error' });
+    expect(parseMockDirective('MOCK_TOOL:demo_echo\nMOCK_STEP\n普通文本无指令前缀')).toMatchObject({
+      kind: 'error',
+    });
+  });
+
+  it('planMockResponse 在同一 turn 内按 step 推进，每步校验最新 tools 列表并在结束后汇总结果', () => {
+    const directive = formatMockTurn([
+      {
+        kind: 'tool-calls',
+        calls: [{ name: 'mcp_manage', args: { command: 'active', server: 'demo' } }],
+      },
+      {
+        kind: 'tool-calls',
+        calls: [
+          { name: 'mcp__demo__ping_mcp', args: { text: 'first' } },
+          { name: 'mcp__demo__ping_mcp', args: { text: 'second' } },
+        ],
+      },
+    ]);
+
+    // Step 0：此时仅 mcp_manage 可用
+    const step0 = planMockResponse({
+      messages: [msg('user', directive), msg('user', '<system-reminder>ctx</system-reminder>')],
+      tools: [{ name: 'mcp_manage' }],
+    });
+    expect(step0).toEqual({
+      kind: 'tool-calls',
+      calls: [
+        { name: 'mcp_manage', arguments: JSON.stringify({ command: 'active', server: 'demo' }) },
+      ],
+    });
+
+    // Step 1：宿主执行 mcp_manage 后注入目录更新 user 消息，最新 tools 已出现 mcp__demo__ping_mcp
+    const step1Messages: MockMessage[] = [
+      msg('user', directive),
+      msg('assistant', ''),
+      msg('tool', 'activated demo'),
+      msg('user', '<system-reminder>MCP catalog updated</system-reminder>'),
+    ];
+    expect(hasInlineDirectiveTurn(step1Messages)).toBe(true);
+    const step1 = planMockResponse({
+      messages: step1Messages,
+      tools: [{ name: 'mcp_manage' }, { name: 'mcp__demo__ping_mcp' }],
+    });
+    expect(step1).toEqual({
+      kind: 'tool-calls',
+      calls: [
+        { name: 'mcp__demo__ping_mcp', arguments: JSON.stringify({ text: 'first' }) },
+        { name: 'mcp__demo__ping_mcp', arguments: JSON.stringify({ text: 'second' }) },
+      ],
+    });
+
+    // Step 2：全部步骤已完成，汇总最近一步两条工具结果
+    const step2Messages: MockMessage[] = [
+      ...step1Messages,
+      msg('assistant', ''),
+      msg('tool', 'pong:first'),
+      msg('tool', 'pong:second'),
+    ];
+    expect(hasInlineDirectiveTurn(step2Messages)).toBe(true);
+    expect(
+      planMockResponse({
+        messages: step2Messages,
+        tools: [{ name: 'mcp_manage' }, { name: 'mcp__demo__ping_mcp' }],
+      }),
+    ).toEqual({
+      kind: 'text',
+      text: 'mock：工具返回 pong:first\npong:second',
+    });
+
+    // 下一 turn 发送普通消息时不泄露上一 turn 的多步指令
+    const nextTurnMessages: MockMessage[] = [
+      ...step2Messages,
+      msg('assistant', 'mock：工具返回 pong:first\npong:second'),
+      msg('user', '普通消息'),
+    ];
+    expect(hasInlineDirectiveTurn(nextTurnMessages)).toBe(false);
+    expect(planMockResponse({ messages: nextTurnMessages, tools: [] })).toEqual({
+      kind: 'text',
+      text: 'mock：已收到',
+    });
+  });
+
+  it('后续 step 依赖工具缺失时原子拦截，MOCK_TEXT / MOCK_ERROR 提前结束本 turn', () => {
+    const directive = formatMockTurn([
+      { kind: 'tool-calls', calls: [{ name: 'step_one' }] },
+      { kind: 'tool-calls', calls: [{ name: 'missing_in_step_two' }] },
+    ]);
+    expect(
+      planMockResponse({
+        messages: [msg('user', directive), msg('assistant', ''), msg('tool', 'ok')],
+        tools: [{ name: 'step_one' }],
+      }),
+    ).toEqual({ kind: 'text', text: 'mock：工具不可用 (missing_in_step_two)' });
+
+    const errorTurn = formatMockTurn([
+      { kind: 'tool-calls', calls: [{ name: 'read', args: { file_path: 'README.md' } }] },
+      { kind: 'finish-error', message: 'mock forced error' },
+    ]);
+    expect(
+      planMockResponse({
+        messages: [msg('user', errorTurn), msg('assistant', ''), msg('tool', 'content')],
+        tools: [{ name: 'read' }],
+      }),
+    ).toEqual({ kind: 'finish-error', message: 'mock forced error' });
+
+    const customFinalText = formatMockTurn([
+      { kind: 'tool-calls', calls: [{ name: 'ping' }] },
+      { kind: 'text', text: 'custom done' },
+    ]);
+    expect(
+      planMockResponse({
+        messages: [msg('user', customFinalText), msg('assistant', ''), msg('tool', 'pong')],
+        tools: [{ name: 'ping' }],
+      }),
+    ).toEqual({ kind: 'text', text: 'custom done' });
+  });
+
+  it('formatMock* 构造器无损往返并拒绝空输入', () => {
+    expect(formatMockText('hi')).toBe('MOCK_TEXT:hi');
+    expect(formatMockError('boom')).toBe('MOCK_ERROR:boom');
+    expect(formatMockToolCall('workspace_list')).toBe('MOCK_TOOL:workspace_list {}');
+    expect(formatMockToolCall('demo_echo', { text: 'ok' })).toBe(
+      'MOCK_TOOL:demo_echo {"text":"ok"}',
+    );
+    expect(
+      formatMockStep({
+        kind: 'tool-calls',
+        calls: [{ name: 'a' }, { name: 'b', args: { n: 2 } }],
+      }),
+    ).toBe('MOCK_TOOL:a {}\nMOCK_TOOL:b {"n":2}');
+
+    expect(() => formatMockText('   ')).toThrow();
+    expect(() => formatMockError('   ')).toThrow();
+    expect(() => formatMockToolCall('  ')).toThrow();
+    expect(() => formatMockStep({ kind: 'tool-calls', calls: [] })).toThrow();
+    expect(() => formatMockTurn([])).toThrow();
   });
 });

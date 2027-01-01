@@ -184,6 +184,21 @@ export function installPluginWithState(
   });
 }
 
+/** 按预设配置生成 agent-preset-registry 隔离补丁行。 */
+export function buildPresetRegistryPatchLines(options?: {
+  readonly defaultPreset?: string;
+  readonly legacyPresetsEnabled?: boolean;
+}): string[] {
+  const defaultPreset = options?.defaultPreset?.trim() ?? '';
+  const legacyEnabled =
+    options?.legacyPresetsEnabled ?? (defaultPreset === 'standard' ? true : undefined);
+  if (!defaultPreset && legacyEnabled === undefined) return [];
+  const lines = ['- id: agent-preset-registry', '  config:'];
+  if (defaultPreset) lines.push(`    default: ${JSON.stringify(defaultPreset)}`);
+  if (legacyEnabled !== undefined) lines.push(`    legacyEnabled: ${String(legacyEnabled)}`);
+  return lines;
+}
+
 /** 写入或叠加隔离 profile 的 cordis.patch.yml。 */
 export function writeIsolationCordisPatch(options: {
   readonly patchFile: string;
@@ -191,6 +206,8 @@ export function writeIsolationCordisPatch(options: {
   readonly hmrRoots: readonly string[];
   readonly welcome: string;
   readonly pluginLines?: readonly string[];
+  readonly defaultPreset?: string;
+  readonly legacyPresetsEnabled?: boolean;
   readonly preserveExisting?: boolean;
 }): void {
   const q = (s: string): string => JSON.stringify(s);
@@ -204,11 +221,18 @@ export function writeIsolationCordisPatch(options: {
     if (existing === '[]') existing = '';
   }
 
+  const presetLines = buildPresetRegistryPatchLines({
+    ...(options.defaultPreset ? { defaultPreset: options.defaultPreset } : {}),
+    ...(options.legacyPresetsEnabled !== undefined
+      ? { legacyPresetsEnabled: options.legacyPresetsEnabled }
+      : {}),
+  });
   const hmrList = options.hmrRoots.map((r) => q(slash(r))).join(', ');
   const lines = [
     '# RDT_ISOLATION_BEGIN',
     '# 真机测试隔离配置：停用真实模型，会话与存储写入独立 profile 目录，mock provider 由末尾 insert 加载。',
     ...(options.pluginLines ?? []),
+    ...presetLines,
     '- id: hmr',
     '  config:',
     `    root: [${hmrList}]`,
