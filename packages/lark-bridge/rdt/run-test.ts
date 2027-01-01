@@ -88,7 +88,7 @@ interface MockAdapterHandle {
 /** Loader 条目最小结构。 */
 interface LoaderEntry {
   options: { id?: string; name?: string };
-  fiber: { state: number; uid?: string };
+  fiber: { state: number; id?: string };
   update(patch: { config: Record<string, unknown> }): Promise<void>;
 }
 
@@ -405,15 +405,15 @@ async function main(): Promise<void> {
 
     await check('B2 热更新不重启与未知配置键恢复', async () => {
       assert(mainEntry, `loader 中找不到 ${state.plugin}`);
-      const uid = mainEntry.fiber?.uid;
-      assert(uid, '主行未激活');
+      const fiberId = mainEntry.fiber?.id;
+      assert(fiberId, '主行未激活');
       await config({
         sessionPreset: 'sa-dispatch',
         sessionProvider: 'mock',
         sessionModel: 'mock-model',
       });
       assert.equal(mainEntry.fiber.state, FIBER_ACTIVE);
-      assert.equal(mainEntry.fiber?.uid, uid, 'volatile 配置不应重新挂载插件');
+      assert.equal(mainEntry.fiber?.id, fiberId, 'volatile 配置不应重新挂载插件');
 
       let rejected = false;
       try {
@@ -426,7 +426,7 @@ async function main(): Promise<void> {
 
       await config();
       assert.equal(mainEntry.fiber.state, FIBER_ACTIVE, '恢复配置后主行应重新激活');
-      return { uid, rejectedAtUpdate: rejected, recovered: true };
+      return { fiberId, rejectedAtUpdate: rejected, recovered: true };
     });
 
     await check('B3 SA-调度会话预设与调度工具加载', async () => {
