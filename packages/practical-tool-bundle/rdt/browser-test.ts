@@ -2475,15 +2475,43 @@ try {
 
   await check('E10 glob 与 grep 相对 path 匹配', async () => {
     const external = join(dirname(WORKSPACE), 'external-repo');
+    const externalShared = join(dirname(WORKSPACE), 'external-shared');
     rmSync(external, { recursive: true, force: true });
-    const files = ['src/client/a.ts', 'src/client/deep/b.ts', 'src/c.ts', 'store/pkg/lib/x.ts'];
+    rmSync(externalShared, { recursive: true, force: true });
+    mkdirSync(join(external, '.git'), { recursive: true });
+    writeFileSync(join(external, '.gitignore'), 'node_modules/\nvendor/\n**/dist/\n');
+    const files = [
+      'src/client/a.ts',
+      'src/client/deep/b.ts',
+      'src/c.ts',
+      'src/dist/ignored.ts',
+      'vendor/third-party/dist/v.js',
+      'node_modules/.pnpm/pkg@1/node_modules/pkg/lib/x.ts',
+      'node_modules/.pnpm/pkg@1/node_modules/pkg/dist/built.js',
+      'node_modules/.pnpm/@scope+sub@1/node_modules/@scope/sub/dist/entry.js',
+    ];
     for (let i = 0; i < 120; i += 1) files.push(`many/sub/${i}.txt`);
     for (const file of files) {
       mkdirSync(dirname(join(external, file)), { recursive: true });
       writeFileSync(join(external, file), 'needle\n');
     }
-    mkdirSync(join(external, 'node_modules'));
-    symlinkSync(join(external, 'store/pkg'), join(external, 'node_modules/pkg'), 'junction');
+    mkdirSync(externalShared, { recursive: true });
+    writeFileSync(join(externalShared, 'helper.ts'), 'needle\n');
+
+    const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+    const pnpmPkg = join(external, 'node_modules/.pnpm/pkg@1/node_modules/pkg');
+    const pnpmScoped = join(external, 'node_modules/.pnpm/@scope+sub@1/node_modules/@scope/sub');
+    mkdirSync(join(external, 'node_modules/@scope'), { recursive: true });
+    mkdirSync(join(external, 'node_modules/.pnpm/pkg@1/node_modules/@scope'), { recursive: true });
+    mkdirSync(join(external, 'libs'), { recursive: true });
+    symlinkSync(pnpmPkg, join(external, 'node_modules/pkg'), linkType);
+    symlinkSync(pnpmScoped, join(external, 'node_modules/@scope/sub'), linkType);
+    symlinkSync(
+      pnpmScoped,
+      join(external, 'node_modules/.pnpm/pkg@1/node_modules/@scope/sub'),
+      linkType,
+    );
+    symlinkSync(externalShared, join(external, 'libs/shared'), linkType);
 
     interface SearchCase {
       readonly name: 'glob' | 'grep';
@@ -2511,10 +2539,67 @@ try {
         has: [join('node_modules', 'pkg', 'lib', 'x.ts')],
       },
       {
+        name: 'glob',
+        args: { path: join(external, 'node_modules'), pattern: 'pkg/**' },
+        has: [
+          join('node_modules', 'pkg', 'lib', 'x.ts'),
+          join('node_modules', 'pkg', 'dist', 'built.js'),
+        ],
+        lacks: ['entry.js'],
+      },
+      {
+        name: 'glob',
+        args: { path: join(external, 'node_modules/@scope'), pattern: '**/*' },
+        has: [join('node_modules', '@scope', 'sub', 'dist', 'entry.js')],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'node_modules'), pattern: 'needle' },
+        has: [
+          join('node_modules', 'pkg', 'dist', 'built.js'),
+          join('node_modules', '@scope', 'sub', 'dist', 'entry.js'),
+        ],
+        lacks: ['.pnpm'],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'node_modules/pkg'), pattern: 'needle' },
+        has: [
+          join('node_modules', 'pkg', 'lib', 'x.ts'),
+          join('node_modules', 'pkg', 'dist', 'built.js'),
+        ],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'node_modules/.pnpm'), pattern: 'needle' },
+        has: ['Found 3 matches', 'built.js', 'entry.js'],
+      },
+      {
+        name: 'glob',
+        args: { path: join(external, 'libs'), pattern: '**/*.ts' },
+        has: [join('libs', 'shared', 'helper.ts')],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'libs'), pattern: 'needle' },
+        has: ['Found 1 match', join('libs', 'shared', 'helper.ts')],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'vendor/third-party'), pattern: 'needle' },
+        has: ['Found 1 match', join('vendor', 'third-party', 'dist', 'v.js')],
+      },
+      {
         name: 'grep',
         args: { path: external, include: 'src/client/*.ts', pattern: 'needle' },
         has: ['Found 1 match', 'a.ts'],
         lacks: ['b.ts', 'c.ts'],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'src'), pattern: 'needle' },
+        has: ['a.ts', 'b.ts', 'c.ts'],
+        lacks: ['ignored.ts'],
       },
       {
         name: 'grep',

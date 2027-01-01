@@ -76,9 +76,9 @@ description: "Task list for better-search explicit path ignore relaxation and sy
 
 **Purpose**: 扩展隔离真机验证并执行受影响包全量门禁。
 
-- [ ] T011 在 `packages/practical-tool-bundle/rdt/browser-test.ts` 与 `packages/practical-tool-bundle/rdt/cases.md` 扩展 E10 与 E12 用例，覆盖 pnpm 风格软链目录（`node_modules`、`node_modules/@scope`、`node_modules/.pnpm`）及非 `node_modules` 软链与被忽略目录的真实宿主 ripgrep 搜索
-- [ ] T012 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，确认类型检查、Biome lint、`test:code`、压缩构建与 `test:dist` 全部通过（退出码 0）
-- [ ] T013 按 `specs/008-better-search-pnpm/quickstart.md` 运行 `packages/practical-tool-bundle` 隔离真机测试，验证 E1、E9、E10、E11、E12 全部通过且浏览器控制台零报错
+- [X] T011 在 `packages/practical-tool-bundle/rdt/browser-test.ts` 与 `packages/practical-tool-bundle/rdt/cases.md` 扩展 E10 与 E12 用例，覆盖 pnpm 风格软链目录（`node_modules`、`node_modules/@scope`、`node_modules/.pnpm`）及非 `node_modules` 软链与被忽略目录的真实宿主 ripgrep 搜索
+- [X] T012 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，确认类型检查、Biome lint、`test:code`、压缩构建与 `test:dist` 全部通过（退出码 0）
+- [X] T013 按 `specs/008-better-search-pnpm/quickstart.md` 运行 `packages/practical-tool-bundle` 隔离真机测试，验证 E1、E9、E10、E11、E12 全部通过且浏览器控制台零报错
 
 ---
 
