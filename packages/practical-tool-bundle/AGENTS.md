@@ -1,26 +1,25 @@
-# dsh-plugin-practical-tool-bundle 包专属约束
+# 项目说明
 
-本文件补充根宪章 [constitution.md](../../.specify/constitution.md) 中仅适用于 `dsh-plugin-practical-tool-bundle` 的原则。
+DSH 插件 `dsh-plugin-practical-tool-bundle`（中文标题「DSH实用工具组合包」）。仓库通用命令、工作区规则、Spec Kit 流程与写作规范见根 [AGENTS.md](../../AGENTS.md)，硬性工程原则见根[宪章](../../.specify/constitution.md)。
 
-## 工具变更性能与引用稳定
+一个包内按顺序包含 5 个功能行：
 
-在会话作用域注册工具影子、调整工具限制或包装工具定义的能力 MUST 满足：
+- **简洁模式**：15 工具，`read` 上限 1000 行，统一控制完整静态系统提示词与官方工具描述。
+- **Agent 优化**：精简工具 Schema、允许 Shell 并行、后台任务等待规范、`pwsh` 替换为 `bash`、`change_workdir`、更好的 `grep` & `glob`。
+- **体验优化**：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、非正常结束 Turn 允许 Fork、经典 Markdown 样式。
+- **小工具**：重启按钮、清理会话按钮。
+- **官方插件配置**：在单面板集中配置并开关官方可选特性。
 
-- 事件合批：通过 `src/tool-change-coordinator.ts` 的 `subscribeToolsChange()` 监听 `tools/change`。同一批事件中每项能力最多全量同步一次，同步次数与事件数无关。
-- 自写入屏蔽：注册、释放影子与调整限制在 `suppressToolsChange()` 内执行，由此产生的事件不触发任何能力重同步。
-- 引用稳定：底层工具定义与影子选项未变化时，重同步后复用同一影子对象。根注册表的包装对象按底层对象引用缓存。
-- 快照完整：影子读取或包装的宿主字段列入 `src/tool-shadow-reuse.ts` 的源快照，字段变化时重建影子。
-- 原始定义：通过 `resolveToolRegistration()` 读取底层定义。
-- 验证覆盖：新增受管工具或包装字段时，同步补充引用稳定单测，并通过真机用例 E1 与 E9。
+开发与升级核对要点：
 
-## 宿主 glob 与 grep 的替换
+- 本包构建开启 `tsdown --minify` 且输出无 `.d.ts` 声明文件。
+- 涉及工具影子注册、限制调整或工具包装时遵循根[宪章](../../.specify/constitution.md)原则 VIII。
+- 升级 `@deepseek-ai/dsh` 版本时按[开发文档](../../docs/development.md#宿主-glob-与-grep-的替换)核对 `betterSearch`。
 
-宿主 `glob` 与 `grep` 的 `pattern` 与 `include` 相对会话工作目录匹配，`path` 只限定搜索范围。Agent 优化行的 `betterSearch` 能力重新实现这两个工具，使二者相对 `path` 匹配。
+# 文档索引
 
-每次更新 `dsh` 版本 MUST 检查新版本 `@deepseek-ai/dsh-tool-fs-search` 的实现：
-
-1. 阅读 `runRipgrep`、`buildGlobCommand` 与 `buildGrepCommand`，确认 ripgrep 的工作目录与 `path` 的传递方式。
-2. 运行真机用例 E11。该用例关闭 Agent 优化中的「更好的 grep & glob」开关，并断言宿主 `glob` 的当前行为。
-3. 按结论处理：
-   - 宿主已相对 `path` 匹配：移除「更好的 grep & glob」能力、Agent 优化配置项 `betterSearch`、对应源码、测试、文档与真机用例，并删除本节。
-   - 宿主行为保持现状：核对该能力依赖的宿主导出，并通过真机用例 E10。
+- [README.md](./README.md)：面向用户的功能简介。
+- [how-it-works.md](./docs/how-it-works.md)：行结构、路由与前端装卸机制。
+- [known-risks.md](./docs/known-risks.md)：已知风险与宿主限制。
+- [rdt/cases.md](./rdt/cases.md)：本包隔离真机测试用例与断言清单。
+- [rdt/pitfalls.md](./rdt/pitfalls.md)：本包真机测试排错与宿主漂移记录。

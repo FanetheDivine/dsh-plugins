@@ -48,16 +48,16 @@ description: "Task list for per-package AGENTS.md and rule placement refactor"
 
 ### Tests for User Story 1
 
-- [ ] T008 [US1] Add 6-package `AGENTS.md` coverage, link validity, index completeness, and no-duplication tests in `tests/package-agents-docs.test.ts`
+- [X] T008 [US1] Add 6-package `AGENTS.md` coverage, link validity, index completeness, and no-duplication tests in `tests/package-agents-docs.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T009 [P] [US1] Refactor to lean package overview and doc index in `packages/practical-tool-bundle/AGENTS.md`
-- [ ] T010 [P] [US1] Create lean package overview and doc index in `packages/skill-folder/AGENTS.md`
-- [ ] T011 [P] [US1] Create lean package overview and doc index in `packages/better-mcp/AGENTS.md`
-- [ ] T012 [P] [US1] Create lean package overview, `.d.ts` contract, and doc index in `packages/meta-tools/AGENTS.md`
-- [ ] T013 [P] [US1] Create lean package overview, `workspace:*` contract, and doc index in `packages/lark-bridge/AGENTS.md`
-- [ ] T014 [P] [US1] Create lean template scaffold notes and doc index in `packages/template/AGENTS.md`
+- [X] T009 [P] [US1] Refactor to lean package overview and doc index in `packages/practical-tool-bundle/AGENTS.md`
+- [X] T010 [P] [US1] Create lean package overview and doc index in `packages/skill-folder/AGENTS.md`
+- [X] T011 [P] [US1] Create lean package overview and doc index in `packages/better-mcp/AGENTS.md`
+- [X] T012 [P] [US1] Create lean package overview, `.d.ts` contract, and doc index in `packages/meta-tools/AGENTS.md`
+- [X] T013 [P] [US1] Create lean package overview, `workspace:*` contract, and doc index in `packages/lark-bridge/AGENTS.md`
+- [X] T014 [P] [US1] Create lean template scaffold notes and doc index in `packages/template/AGENTS.md`
 
 **Checkpoint**: 6 个子包 `AGENTS.md` 全部就位且通过文档结构与链接单测。
 

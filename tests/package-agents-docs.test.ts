@@ -61,3 +61,99 @@ describe('规则归属单一事实源（总宪章与开发文档）', () => {
     expect(staleHits).toEqual([]);
   });
 });
+
+/** 提取 Markdown 中的相对文件链接（排除 http(s) 与纯锚点）。 */
+function extractRelativeLinks(markdown: string): string[] {
+  const links: string[] = [];
+  const regex = /\[[^\]]*\]\(([^)]+)\)/g;
+  for (const match of markdown.matchAll(regex)) {
+    const raw = (match[1] ?? '').trim();
+    if (!raw || /^https?:\/\//i.test(raw) || raw.startsWith('#')) continue;
+    const withoutHash = raw.split('#')[0] ?? '';
+    if (withoutHash) links.push(withoutHash);
+  }
+  return links;
+}
+
+describe('全仓子包精简版 AGENTS.md 覆盖与链接完整性', () => {
+  const packagesDir = path.join(ROOT, 'packages');
+  const pkgDirs = readdirSync(packagesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+
+  it('全部 6 个插件子包均包含 AGENTS.md 且不含重复根级通用章节或本机路径', () => {
+    expect(pkgDirs).toEqual([
+      'better-mcp',
+      'lark-bridge',
+      'meta-tools',
+      'practical-tool-bundle',
+      'skill-folder',
+      'template',
+    ]);
+
+    const forbiddenHeadings = [
+      '# 主工作区',
+      '# 开发流程',
+      '# 写作规范',
+      '## 工具变更性能与引用稳定',
+      '## 宿主 glob 与 grep 的替换',
+    ];
+
+    for (const dir of pkgDirs) {
+      const agentsPath = path.join(packagesDir, dir, 'AGENTS.md');
+      expect(existsSync(agentsPath), `缺少 packages/${dir}/AGENTS.md`).toBe(true);
+      const content = readFileSync(agentsPath, 'utf8');
+      expect(content, `${dir} 应引用根 AGENTS.md`).toContain('../../AGENTS.md');
+      for (const heading of forbiddenHeadings) {
+        expect(content, `${dir} 不应重复 ${heading}`).not.toContain(heading);
+      }
+      expect(content, `${dir} 不得含 Windows 盘符路径`).not.toMatch(/[A-Za-z]:\\/);
+    }
+  });
+
+  it('各子包 AGENTS.md 索引全部包内现有 Markdown 文档且所有相对链接目标均存在', () => {
+    for (const dir of pkgDirs) {
+      const pkgRoot = path.join(packagesDir, dir);
+      const agentsPath = path.join(pkgRoot, 'AGENTS.md');
+      const content = readFileSync(agentsPath, 'utf8');
+      const links = extractRelativeLinks(content);
+
+      const resolvedTargets = new Set<string>();
+      for (const link of links) {
+        const target = path.resolve(pkgRoot, link);
+        expect(existsSync(target), `packages/${dir}/AGENTS.md 死链: ${link}`).toBe(true);
+        resolvedTargets.add(path.relative(pkgRoot, target).replace(/\\/g, '/'));
+      }
+
+      const expectedDocs = [
+        'README.md',
+        ...collectFiles(path.join(pkgRoot, 'docs'), ['.md']).map((rel) =>
+          rel.replace(`packages/${dir}/`, ''),
+        ),
+        ...collectFiles(path.join(pkgRoot, 'rdt'), ['.md']).map((rel) =>
+          rel.replace(`packages/${dir}/`, ''),
+        ),
+      ];
+      for (const docRel of expectedDocs) {
+        expect(
+          resolvedTargets.has(docRel),
+          `packages/${dir}/AGENTS.md 遗漏包内文档索引: ${docRel}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('特殊契约子包在 AGENTS.md 中明确声明关键约束', () => {
+    const meta = readFileSync(path.join(packagesDir, 'meta-tools', 'AGENTS.md'), 'utf8');
+    expect(meta).toContain('.d.ts');
+
+    const lark = readFileSync(path.join(packagesDir, 'lark-bridge', 'AGENTS.md'), 'utf8');
+    expect(lark).toContain('workspace:*');
+    expect(lark).toContain('dsh-plugin-meta-tools');
+
+    const tmpl = readFileSync(path.join(packagesDir, 'template', 'AGENTS.md'), 'utf8');
+    expect(tmpl).toContain('private');
+    expect(tmpl).toContain('../../docs/template-conversion.md');
+  });
+});
