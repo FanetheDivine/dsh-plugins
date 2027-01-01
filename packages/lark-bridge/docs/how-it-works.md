@@ -45,7 +45,7 @@
 
 ## 配置
 
-`readConfig` 展开 `.volatile()` 引用后交给 `resolveConfig` 严格校验。当前读取 `workspaceRoot`、`sessionProvider`、`sessionModel`、`sessionEffort` 与 `sessionPreset`；旧 `profile`、`ownerOpenId`、`larkCli`、`sessionTitle` 与 `authCheckOnStartup` 被接受并丢弃。
+`readConfig` 展开 `.volatile()` 引用后交给 `resolveConfig` 严格校验。读取 `workspaceRoot`、`sessionProvider`、`sessionModel`、`sessionEffort` 与 `sessionPreset`；`profile`、`ownerOpenId`、`larkCli`、`sessionTitle` 与 `authCheckOnStartup` 作为兼容忽略键接受并丢弃。
 
 `sessionProvider` 与 `sessionModel` 同时非空才构成模型选择，`sessionEffort` 只在模型成立时生效。`sessionPreset` 缺省为 `sa-dispatch`，空值表示跟随宿主默认预设。空白与半组配置按未配置处理。
 
@@ -216,18 +216,18 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 成功的 `lark_notify` 在对话中显示完整正文与所属任务：
 
-- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（保留原始路径）与 `task_id`；任务名称取自结果元数据的 `taskTitle`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
+- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案识别三种格式（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（保留原始路径）与 `task_id`；任务名称取自结果元数据的 `taskTitle`；会话取自结果元数据的 `taskSessionId`，缺失时回退读取 `sessionId`。
 - Definition 产出 `lark-notify` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
 - 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，文本模式与卡片模式一律默认展开，正文交给宿主 `MarkdownText` 的 compact 变体渲染。
 - 整个头部作为正文折叠热区（卡片模式显示总结，文本模式显示「通知」标题），悬停头部任意位置时切换头部背景色；正文位于分隔线下方。
 - 标题行下方、正文分隔线上方常显任务行与会话行（折叠正文时不收起）：
-  - 任务行显示「任务名称 任务id」（优先实时活跃任务名称，其次持久化 `taskTitle`，历史缺失时仅显示 `taskId`）。任务未结束且目标会话可打开时渲染为链接按钮，悬停时出现下划线，点击调用 `ctx.uiWorkspace.openSession` 且不改变展开状态；任务已结束时取消链接样式并在行尾显示「已结束」标签；任务未结束但会话不可打开时仅显示只读文本。
+  - 任务行显示「任务名称 任务id」（优先实时活跃任务名称，其次持久化 `taskTitle`，缺失时仅显示 `taskId`）。任务未结束且目标会话可打开时渲染为链接按钮，悬停时出现下划线，点击调用 `ctx.uiWorkspace.openSession` 且不改变展开状态；任务已结束时取消链接样式并在行尾显示「已结束」标签；任务未结束但会话不可打开时仅显示只读文本。
   - 会话行通过 `useSessions` 读取实时会话标题并显示「会话标题 会话id」（无独立标题或标题等于 `sessionId` 时仅显示 `sessionId`），并通过 `useWorkspaces` 读取工作区成员关系与归档状态：未归档目标渲染为链接按钮，悬停时出现下划线，点击跳转且不改变展开状态；已归档目标取消链接并显示「已归档」标签，未知目标仅显示只读文本。
   - 任务行与会话行中的标签、状态标签、只读文本与行间空白点击同样切换折叠。
   - 没有 `task_id` 且没有会话元数据时省略头部元信息区。
 - 卡片底部 footer 仅保留附件列表并在折叠态常显，无附件时不渲染 footer。附件链接常显下划线，与会话链接共用颜色与指针声明，点击把原始路径交给宿主的 `openFile`，由宿主按卡片所在会话的工作目录解析并在右侧栏打开该文件；宿主未提供 `openFile` 时附件按钮禁用，名称仍可读。
 - 正文容器带宿主的选区来源标记 `data-text-interaction-source`，选中正文后宿主的「引用文本」可用；标题热区、头部任务/会话行与底部附件区都在来源之外。
-- 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数、正文为空且没有附件时不产生空卡片；历史结果缺少元数据时只显示正文。
+- 进行中、失败与中断沿用宿主默认工具行。加载窗口缺少调用参数、正文为空且没有附件时不产生空卡片；结果缺少元数据时只显示正文。
 
 ## 调度服务与预设叠加
 
@@ -285,7 +285,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 - `tools/pre-execute` 保留其他钩子的拒绝或取消；其余被管理提问直接交给环绕钩子，跳过交互审批。`tools/execute` 返回成功值 `{ answers: [] }`，表示没有实际用户答案；`tools/post-execute` 将模型可见的正文设为 S。
 - S 的固定正文为 `src/lark-super-agent/managed/task-rules.ts` 的 `TASK_RULES_TEXT`。它明确告知模型当前轮次输出的最后一段文本将被反馈给用户，要求在最终文本中提供充足的任务背景（任务目标、当前进展与阻塞点）和详细问题（含选项、影响与建议），然后结束当前轮次，且不要重复调用 `ask_user_question`。插件不复制或记录调用的题面或选项，也不补发提问。
-- 自动上报统一以 `kind="progress"`、`origin="turn_end"` 存档与投递，由调度会话阅读报告正文决定任务置为 `waiting_user` 还是 `in_progress`。`send_report` 与 `ask_intercept` 来源仅为历史报告保留。
+- 自动上报统一以 `kind="progress"`、`origin="turn_end"` 存档与投递，由调度会话阅读报告正文决定任务置为 `waiting_user` 还是 `in_progress`。报告读取同时兼容 `send_report` 与 `ask_intercept` 来源值。
 - 会话开始被管理时及插件加载后，插件会结束已在等待的提问。等待中的调用可通过信号中止；加载前已等待的请求由网关私有接口取消。只有这类等待被插件结束时才排队 `source.kind="lark-task-rules"` 的提醒；新拦截只返回工具结果。
 
 ## 任务会话模型与预设
@@ -324,7 +324,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 - `message-task-status.json`、`workspaces.json` 与 `dispatch-notes.json` 均用 zod 校验。校验不通过时按空台账处理，`dispatch_note_list` 返回 `invalid: true` 与警告，`dispatch_note_update` / `dispatch_note_remove` 报校验失败，`dispatch_note_add` 覆盖恢复；`dispatch-notes.json` 损坏不阻断任务归档。
 - 任务标题与工作区笔记为单行文本。任务消息正文允许多行。
-- 台账校验不通过时，`task_update` 与 `task_end` 报告台账校验失败，不再返回 `task not found`。
+- 台账校验不通过时，`task_update` 与 `task_end` 直接报告台账校验失败。
 - JSON 先写临时文件再重命名，同一工作区的写入与 git 操作串行执行。
 - 首次写笔记时，若调度工作区根目录不是 git 仓库顶层，程序执行 `git init`。
 - 程序用路径限定的 `git add` 与 `git commit` 提交本次文件，提交作者沿用本机 git 配置。
@@ -349,7 +349,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 投递按工作区一条队列串行，顺序等于存档顺序；新建调度会话单飞，多个上报共享同一个会话。投递失败会重新解析或重建后重试一次。
 - `steer` 之后让出两个微任务：会话已空闲且消息仍在 `next-step` 队列时，移除并改为 `followup`，与飞书消息注入共用同一段收尾逻辑（`src/steering.ts`）。上报与失败通知都经此投递；归档通知不走这段链路。
 - 注入块含 `sessionid`、`reportid`、`taskid`、`kind` 与 `origin` 属性，以及 `<report_path>`、`<attachment_paths>`、`<unread_reports>` 与 `<instructions>`：路径相对调度工作区根、以 `/` 分隔，报告位于 `reports/<taskId>/<reportId>.md`。块内没有正文，调度会话自行读取文件。任务结束后报告移到 `archive/<taskId>/reports/`，调度提示词要求读取失败时改读该位置。闭合标签与属性值会转义。
-- 未读报告按台账记录汇总：任务台账新增 `deliveredReportIds`，未读为 `reportIds` 减去它。每次投递列出全部任务的未读报告并要求先读任务与报告；新建调度会话额外带 `<task_snapshot>`。投递成功后把列出的报告写进 `deliveredReportIds` 并提交；标记失败只记 `warning`，下次可能重复列出。旧台账按全部已投递初始化。
+- 未读报告按台账记录汇总：任务台账以 `deliveredReportIds` 记录已投递报告，未读为 `reportIds` 减去它；缺少该字段的台账按全部已投递初始化。每次投递列出全部任务的未读报告并要求先读任务与报告；新建调度会话额外带 `<task_snapshot>`。投递成功后把列出的报告写进 `deliveredReportIds` 并提交；标记失败只记 `warning`，下次可能重复列出。
 - git 提交失败只记 `warning`，投递照常执行。
 - 自动上报在轮次正常结束、文本非空且会话没有运行中的子代理时触发，类型固定为 `progress`、来源记为 `turn_end`；未送达只写日志。
 - 接管补发在 `session_manage` 建立任务后执行，判定与轮次自动上报相同：最后轮次已正常结束、文本非空、无运行中子代理。轮次结束后状态保留到下一次 `turn/start`，补发读取该状态。
@@ -362,7 +362,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 任务日志让调度会话知道用户直接在任务会话 GUI 里做过什么。三类信号的划分见 [dispatch-signals.md](./dispatch-signals.md)。
 
 - 全局行在 `session/event` 中观察被管理会话：`source.kind` 为 `user` 的 `user/message` 写 `user_message` 条目；`source.kind` 为 `retry` 的 `user/message` 写 `user_restart` 条目；`turn/end` 的原因为 `{ kind: 'aborted', reason: { kind: 'user' } }` 且会话不在 `workspaceRegistry.archivedSessionIds` 时写 `user_stop` 条目。
-- 用户在任务会话里重启或恢复被中断的轮次时，宿主用 `source.kind` 为 `retry` 的空 `user/message` 继续该会话；插件据此写 `user_restart`，调度会话不再只看到最后一条失败。
+- 用户在任务会话里重启或恢复被中断的轮次时，宿主用 `source.kind` 为 `retry` 的空 `user/message` 继续该会话；插件据此写 `user_restart`，使调度会话感知用户的重试动作。
 - 宿主归档会话并停止活动时，先写归档集合再以同样的 `{ kind: 'user' }` 取消轮次，所以归档引发的取消按归档集合排除。
 - 条目 `id` 是 `<任务会话 id>:<事件 seq>`；追加在工作区串行队列内完成，写前重新读台账确认任务仍未结束，文件内已有同 `id` 则跳过。原文超过 2000 字符时截断并标记 `truncated`。
 - 写日志不唤醒调度会话。

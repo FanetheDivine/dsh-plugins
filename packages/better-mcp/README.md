@@ -12,4 +12,4 @@ DSH 插件 `dsh-plugin-better-mcp`：用一个面板管理 MCP 服务器，让�
 
 每个 workspace 可以有独立的 MCP 实例，获得类似 Claude Code `.mcp.json` 的项目隔离体验。
 
-![已配置的 MCP 面板](https://raw.githubusercontent.com/FanetheDivine/dsh-plugin-better-mcp/main/docs/assets/panel.png)
+![已配置的 MCP 面板](https://raw.githubusercontent.com/FanetheDivine/dsh-plugins/main/packages/better-mcp/docs/assets/panel.png)

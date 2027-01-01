@@ -10,7 +10,6 @@ DSH 插件 `dsh-plugin-lark-bridge`：通过 `lark-cli` 的 bot 身份接收飞�
 - [README.md](./README.md)：面向用户的插件简介、使用与预设。
 - [how-it-works.md](./docs/how-it-works.md)：插件构造、鉴权、消息与会话流程。
 - [dispatch-signals.md](./docs/dispatch-signals.md)：调度信号的紧急、重要、日志三类与投递方式。
-- [known-risks.md](./docs/known-risks.md)：已知风险与宿主限制。
-- [change-categories.md](./docs/change-categories.md)：本包 spec 的变更类别说明。
-- [rdt/cases.md](./rdt/cases.md)：本包隔离真机测试用例说明。
-- [rdt/pitfalls.md](./rdt/pitfalls.md)：本包真机测试排错记录。
+- [known-risks.md](./docs/known-risks.md)：本包已知风险与宿主限制。
+- [rdt/cases.md](./rdt/cases.md)：本包隔离真机测试用例清单。
+- [rdt/pitfalls.md](./rdt/pitfalls.md)：本包专属真机排错记录。

@@ -64,7 +64,3 @@
 - 模型切换从会话的下一步生效，正在进行的回合保持原模型。
 - 停止 subagent 会话时，AI 所在会话必须是它的上级。
 - 按会话 id 查找不读日志；按标题查找时，最多检索最近的 200 个会话。
-
-## 开发
-
-安装、配置键、工具契约与本地开发见 [docs/development.md](./docs/development.md) 与 [docs/how-it-works.md](./docs/how-it-works.md)。
