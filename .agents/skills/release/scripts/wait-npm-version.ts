@@ -14,7 +14,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-import { resolvePackageDir } from '../../../../scripts/release-archive.ts';
+import { resolvePackageDir } from '../../../../scripts/affected.ts';
 
 /** 帮助文本。 */
 const HELP = [

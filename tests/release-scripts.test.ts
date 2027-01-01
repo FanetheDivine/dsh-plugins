@@ -1,48 +1,217 @@
-// 发布与归档脚本纯函数单测：覆盖 tag 格式解析、CHANGELOG 归档计划与 publish-guard 查询。
+// 发布与 changeset 脚本纯函数单测：覆盖非交互式 add-changeset、拓扑批量发布、协议残留校验、npm 版本校验、publish-guard 与 wait-npm-version。
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { resolveWaitTarget } from '../.agents/skills/release/scripts/wait-npm-version.ts';
+import {
+  buildChangesetPlan,
+  formatChangesetMarkdown,
+  parsePackageBumpSpec,
+  sanitizeChangesetSlug,
+} from '../scripts/add-changeset.ts';
+import type { WorkspacePackage } from '../scripts/affected.ts';
+import {
+  assertResolvedTarballManifest,
+  isSupportedNpmVersion,
+  planPublishTargets,
+  sortPublishOrder,
+} from '../scripts/changeset-publish.ts';
 import { isVersionPublished } from '../scripts/publish-guard.ts';
-import { planArchive } from '../scripts/release-archive.ts';
-import { formatReleaseTag, parseReleaseTag } from '../scripts/release-package.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-describe('release-package tag 工具', () => {
-  it('构造与解析 <pkg-name>@<version> tag', () => {
-    const tag = formatReleaseTag('dsh-plugin-lark-bridge', '0.4.33');
-    expect(tag).toBe('dsh-plugin-lark-bridge@0.4.33');
-    expect(parseReleaseTag(tag)).toEqual({
-      name: 'dsh-plugin-lark-bridge',
-      version: '0.4.33',
-    });
-    expect(parseReleaseTag('dsh-plugin-meta-tools@0.2.4-rc.1')).toEqual({
+const WORKSPACE_PACKAGES: readonly WorkspacePackage[] = [
+  {
+    dir: 'better-mcp',
+    name: 'dsh-plugin-better-mcp',
+    version: '0.1.14',
+    private: false,
+    workspaceDeps: [],
+  },
+  {
+    dir: 'lark-bridge',
+    name: 'dsh-plugin-lark-bridge',
+    version: '0.4.32',
+    private: false,
+    workspaceDeps: ['dsh-plugin-meta-tools'],
+  },
+  {
+    dir: 'meta-tools',
+    name: 'dsh-plugin-meta-tools',
+    version: '0.2.3',
+    private: false,
+    workspaceDeps: [],
+  },
+  {
+    dir: 'template',
+    name: 'dsh-plugin-template',
+    version: '0.0.12',
+    private: true,
+    workspaceDeps: [],
+  },
+];
+
+describe('add-changeset 纯逻辑', () => {
+  it('支持按短目录名与完整包名解析升级声明，并拒绝私有包、未知包与非法级别', () => {
+    expect(parsePackageBumpSpec('meta-tools:minor', WORKSPACE_PACKAGES)).toEqual({
       name: 'dsh-plugin-meta-tools',
-      version: '0.2.4-rc.1',
+      type: 'minor',
     });
-    expect(parseReleaseTag('v0.4.33')).toBeNull();
-    expect(parseReleaseTag('@0.4.33')).toBeNull();
+    expect(parsePackageBumpSpec('dsh-plugin-lark-bridge:patch', WORKSPACE_PACKAGES)).toEqual({
+      name: 'dsh-plugin-lark-bridge',
+      type: 'patch',
+    });
+
+    expect(() => parsePackageBumpSpec('template:patch', WORKSPACE_PACKAGES)).toThrow(/私有包/);
+    expect(() => parsePackageBumpSpec('unknown-pkg:patch', WORKSPACE_PACKAGES)).toThrow(/未找到/);
+    expect(() => parsePackageBumpSpec('meta-tools:prerelease', WORKSPACE_PACKAGES)).toThrow(
+      /非法升级级别/,
+    );
+    expect(() => parsePackageBumpSpec('meta-tools', WORKSPACE_PACKAGES)).toThrow(/格式/);
+  });
+
+  it('清洗 slug 并拒绝空 slug', () => {
+    expect(sanitizeChangesetSlug('Fix Meta Tools! 2027')).toBe('fix-meta-tools-2027');
+    expect(sanitizeChangesetSlug('---hello__world---')).toBe('hello-world');
+    expect(() => sanitizeChangesetSlug('中文!!!')).toThrow(/slug/);
+  });
+
+  it('渲染按包名排序的标准 changeset Markdown，并拦截重复包或空说明', () => {
+    const md = formatChangesetMarkdown(
+      [
+        { name: 'dsh-plugin-meta-tools', type: 'minor' },
+        { name: 'dsh-plugin-better-mcp', type: 'patch' },
+      ],
+      '  修复工具参数校验并增强日志输出  ',
+    );
+    expect(md).toBe(
+      [
+        '---',
+        '"dsh-plugin-better-mcp": patch',
+        '"dsh-plugin-meta-tools": minor',
+        '---',
+        '',
+        '修复工具参数校验并增强日志输出',
+        '',
+      ].join('\n'),
+    );
+
+    expect(() =>
+      formatChangesetMarkdown(
+        [
+          { name: 'dsh-plugin-meta-tools', type: 'patch' },
+          { name: 'dsh-plugin-meta-tools', type: 'minor' },
+        ],
+        'dup',
+      ),
+    ).toThrow(/重复/);
+    expect(() =>
+      formatChangesetMarkdown([{ name: 'dsh-plugin-meta-tools', type: 'patch' }], '   '),
+    ).toThrow(/说明/);
+  });
+
+  it('buildChangesetPlan 生成指定名称的 changeset 写入计划', () => {
+    const plan = buildChangesetPlan({
+      specs: ['meta-tools:minor'],
+      summary: '新增批量查询接口',
+      workspacePackages: WORKSPACE_PACKAGES,
+      name: 'Add Batch Query',
+    });
+    expect(plan.fileName).toBe('add-batch-query.md');
+    expect(plan.content).toContain('"dsh-plugin-meta-tools": minor');
+    expect(plan.content).toContain('新增批量查询接口');
   });
 });
 
-describe('release-archive planArchive', () => {
-  it('有条目时生成归档文件、剥离可选 ## Unreleased 并重置 CHANGELOG.md', () => {
-    const plan = planArchive(
-      '# Changelog\n\n## Unreleased\n\n- feat: add x\n',
-      '1.2.3',
-      '2027-01-01',
-    );
-    expect(plan.body).toBe('- feat: add x');
-    expect(plan.files.map((f) => f.rel)).toEqual(['changelogs/CHANGE.1.2.3.md', 'CHANGELOG.md']);
+describe('changeset-publish 纯逻辑', () => {
+  it('按 workspace 依赖拓扑排序，保证上游 meta-tools 先于下游 lark-bridge 且排除私有包', () => {
+    const ordered = sortPublishOrder(WORKSPACE_PACKAGES);
+    expect(ordered.map((p) => p.name)).toEqual([
+      'dsh-plugin-better-mcp',
+      'dsh-plugin-meta-tools',
+      'dsh-plugin-lark-bridge',
+    ]);
+    expect(ordered.some((p) => p.name === 'dsh-plugin-template')).toBe(false);
   });
 
-  it('空模板或空 ## Unreleased 不产生归档文件', () => {
-    expect(planArchive('# Changelog\n', '1.2.3', '2027-01-01').files).toEqual([]);
-    expect(
-      planArchive('# Changelog\n\n## Unreleased\n', '1.2.3', '2027-01-01').files.map((f) => f.rel),
-    ).toEqual(['CHANGELOG.md']);
+  it('检测循环依赖、缺失版本号与公开包依赖私有包并抛出明确错误', () => {
+    const cyclic: WorkspacePackage[] = [
+      { dir: 'a', name: 'pkg-a', version: '1.0.0', private: false, workspaceDeps: ['pkg-b'] },
+      { dir: 'b', name: 'pkg-b', version: '1.0.0', private: false, workspaceDeps: ['pkg-a'] },
+    ];
+    expect(() => sortPublishOrder(cyclic)).toThrow(/循环依赖/);
+
+    const missingVersion: WorkspacePackage[] = [
+      { dir: 'a', name: 'pkg-a', private: false, workspaceDeps: [] },
+    ];
+    expect(() => sortPublishOrder(missingVersion)).toThrow(/version/);
+
+    const dependsOnPrivate: WorkspacePackage[] = [
+      { dir: 'priv', name: 'pkg-priv', version: '1.0.0', private: true, workspaceDeps: [] },
+      {
+        dir: 'pub',
+        name: 'pkg-pub',
+        version: '1.0.0',
+        private: false,
+        workspaceDeps: ['pkg-priv'],
+      },
+    ];
+    expect(() => sortPublishOrder(dependsOnPrivate)).toThrow(/私有/);
+  });
+
+  it('校验 tarball manifest 无未解析的 workspace: 或 catalog: 协议', () => {
+    expect(() =>
+      assertResolvedTarballManifest(
+        JSON.stringify({
+          name: 'dsh-plugin-lark-bridge',
+          version: '0.4.32',
+          dependencies: { 'dsh-plugin-meta-tools': '0.2.3' },
+        }),
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      assertResolvedTarballManifest(
+        JSON.stringify({
+          name: 'dsh-plugin-lark-bridge',
+          dependencies: { 'dsh-plugin-meta-tools': 'workspace:*' },
+        }),
+      ),
+    ).toThrow(/workspace:/);
+
+    expect(() =>
+      assertResolvedTarballManifest(
+        JSON.stringify({
+          name: 'dsh-plugin-better-mcp',
+          devDependencies: { '@deepseek-ai/dsh-agent': 'catalog:' },
+        }),
+      ),
+    ).toThrow(/catalog:/);
+
+    expect(() => assertResolvedTarballManifest('not-json')).toThrow(/JSON/);
+  });
+
+  it('planPublishTargets 保持拓扑顺序并幂等跳过已上线版本', async () => {
+    const ordered = sortPublishOrder(WORKSPACE_PACKAGES);
+    const published = new Set(['dsh-plugin-better-mcp@0.1.14']);
+    const plan = await planPublishTargets(ordered, async (name, version) =>
+      published.has(`${name}@${version}`),
+    );
+    expect(plan.skipped.map((p) => p.name)).toEqual(['dsh-plugin-better-mcp']);
+    expect(plan.toPublish.map((p) => p.name)).toEqual([
+      'dsh-plugin-meta-tools',
+      'dsh-plugin-lark-bridge',
+    ]);
+  });
+
+  it('校验 npm 版本满足 OIDC Trusted Publishing 最低要求 (>= 11.5.1)', () => {
+    expect(isSupportedNpmVersion('11.5.1')).toBe(true);
+    expect(isSupportedNpmVersion('11.6.0')).toBe(true);
+    expect(isSupportedNpmVersion('12.0.0')).toBe(true);
+    expect(isSupportedNpmVersion('11.5.0')).toBe(false);
+    expect(isSupportedNpmVersion('10.9.2')).toBe(false);
+    expect(isSupportedNpmVersion('invalid')).toBe(false);
   });
 });
 

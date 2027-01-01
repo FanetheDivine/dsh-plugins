@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { resolvePackageDir } from './release-archive.ts';
+import { resolvePackageDir } from './affected.ts';
 
 /** registry 根地址，只在测试中通过参数替换 fetch 实现。 */
 const REGISTRY = 'https://registry.npmjs.org';

@@ -2,95 +2,42 @@ name: Publish
 
 on:
   push:
-    tags:
-      - 'dsh-plugin-*@*'
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: publish-main
+  cancel-in-progress: false
 
 jobs:
   publish:
-    name: Publish package to npm (trusted publishing)
-    permissions:
-      id-token: write   # npm OIDC 换取发布令牌 / 生成 provenance
-      contents: read
+    name: Version Packages or Publish to npm (Changesets + OIDC)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
         with:
-          version: 11.7.0
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
           cache: pnpm
-
-      - name: Parse release tag
-        id: tag
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          node -e '
-            const fs = require("node:fs");
-            const path = require("node:path");
-            const tag = process.argv[1];
-            const idx = tag.lastIndexOf("@");
-            if (idx <= 0) { console.error("非法 tag 格式:", tag); process.exit(1); }
-            const name = tag.slice(0, idx);
-            const version = tag.slice(idx + 1);
-            const dirs = fs.readdirSync("packages", { withFileTypes: true }).filter(d => d.isDirectory());
-            let matched = null;
-            for (const d of dirs) {
-              const p = path.join("packages", d.name, "package.json");
-              if (!fs.existsSync(p)) continue;
-              const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
-              if (pkg.name === name) { matched = { dir: d.name, pkg }; break; }
-            }
-            if (!matched) { console.error("未找到包:", name); process.exit(1); }
-            if (matched.pkg.private === true) { console.error("禁止发布私有包:", name); process.exit(1); }
-            if (matched.pkg.version !== version) {
-              console.error(`tag 版本 (${version}) 与 package.json (${matched.pkg.version}) 不一致`);
-              process.exit(1);
-            }
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\nversion=${version}\ndir=${matched.dir}\n`);
-          ' "$TAG"
-
-      - name: Check npm supports OIDC (>= 11.5.1)
-        run: |
-          npm --version
-          node -e "const [major, minor] = process.argv[1].split('.').map(Number); if (major < 11 || (major === 11 && minor < 5)) { console.error('trusted publishing 需要 npm >= 11.5.1'); process.exit(1); }" "$(npm --version)"
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Build upstream workspace dependencies
-        run: pnpm --filter "${{ steps.tag.outputs.name }}^..." build
-
-      - name: Run package full-check
-        run: pnpm --filter "${{ steps.tag.outputs.name }}" full-check
-
-      - name: Check published version
-        id: published
-        run: node scripts/publish-guard.ts --pkg "${{ steps.tag.outputs.name }}" >> "$GITHUB_OUTPUT"
-
-      - name: Skip publish (version already on npm)
-        if: steps.published.outputs.exists == 'true'
-        run: echo "目标版本 ${{ steps.tag.outputs.name }}@${{ steps.tag.outputs.version }} 已在 npm，跳过发布"
-
-      - name: Pack tarball with pnpm (resolves workspace:* and catalog:)
-        if: steps.published.outputs.exists != 'true'
-        id: pack
-        run: |
-          mkdir -p "$RUNNER_TEMP/pack"
-          pnpm --filter "${{ steps.tag.outputs.name }}" pack --pack-destination "$RUNNER_TEMP/pack"
-          TGZ=$(ls "$RUNNER_TEMP/pack"/*.tgz | head -n 1)
-          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
-          tar -xOzf "$TGZ" package/package.json > "$RUNNER_TEMP/pack/manifest.json"
-          node -e '
-            const raw = require("node:fs").readFileSync(process.argv[1], "utf8");
-            if (raw.includes("\"workspace:") || raw.includes("\"catalog:")) {
-              console.error("tarball manifest 仍包含未解析的 workspace: 或 catalog: 协议");
-              process.exit(1);
-            }
-          ' "$RUNNER_TEMP/pack/manifest.json"
-
-      - name: Publish tarball to npm
-        if: steps.published.outputs.exists != 'true'
-        run: npm publish "${{ steps.pack.outputs.tgz }}"
+      - name: Create Release Pull Request or Publish to npm
+        uses: changesets/action@v1
+        with:
+          version: pnpm version-packages
+          publish: pnpm release:publish
+          title: 'chore(release): version packages'
+          commit: 'chore(release): version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

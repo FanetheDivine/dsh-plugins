@@ -54,14 +54,14 @@ description: "Task list for 010-optimize-github-workflows (GitHub Actions harden
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T006 [US3] `[Unit: Function I/O]` 重构 `tests/release-scripts.test.ts`，覆盖 `scripts/add-changeset.ts`（短名/全名解析、私有包拒绝、非法级别拒绝、重复包冲突、slug 清洗、Markdown 渲染）与 `scripts/changeset-publish.ts`（私有包过滤、Kahn 拓扑排序、`meta-tools` 先于 `lark-bridge`、环检测、公开依赖私有报错、manifest 协议残留拦截、`planPublishTargets` 幂等跳过、npm >= 11.5.1 校验），并保留 `publish-guard` 与 `wait-npm-version` 测试
+- [X] T006 [US3] `[Unit: Function I/O]` 重构 `tests/release-scripts.test.ts`，覆盖 `scripts/add-changeset.ts`（短名/全名解析、私有包拒绝、非法级别拒绝、重复包冲突、slug 清洗、Markdown 渲染）与 `scripts/changeset-publish.ts`（私有包过滤、Kahn 拓扑排序、`meta-tools` 先于 `lark-bridge`、环检测、公开依赖私有报错、manifest 协议残留拦截、`planPublishTargets` 幂等跳过、npm >= 11.5.1 校验），并保留 `publish-guard` 与 `wait-npm-version` 测试
 
 ### Implementation for User Story 3
 
-- [ ] T007 [P] [US3] 新建 `scripts/add-changeset.ts`（`#!/usr/bin/env node`、仅依赖 `node:*`、含 `-h`/`--help` 与可执行位），实现 `parsePackageBumpSpec`、`sanitizeChangesetSlug`、`formatChangesetMarkdown`、`buildChangesetPlan` 及非交互写入 `.changeset/<slug>.md`
-- [ ] T008 [P] [US3] 新建 `scripts/changeset-publish.ts`（`#!/usr/bin/env node`、仅依赖 `node:*`、含 `-h`/`--help`、`--dry-run` 与可执行位），实现 `sortPublishOrder`、`assertResolvedTarballManifest`、`planPublishTargets`、`isSupportedNpmVersion` 及完整拓扑校验、打包、OIDC `npm publish` 与 `pnpm changeset tag` 流程
-- [ ] T009 [P] [US3] 更新 `scripts/publish-guard.ts` 与 `.agents/skills/release/scripts/wait-npm-version.ts`，将 `resolvePackageDir` 导入源从 `scripts/release-archive.ts` 切换至 `scripts/affected.ts`
-- [ ] T010 [US3] 更新 `.github/workflows/publish.yml`：保持文件名不变，改由 `push`（`branches: [main]`）与 `workflow_dispatch` 触发，声明 `permissions`（`contents: write`、`pull-requests: write`、`id-token: write`）、串行 `concurrency`（`cancel-in-progress: false`）与 `timeout-minutes: 30`，移除 `pnpm/action-setup@v4` 硬编码 `version`，使用 `changesets/action@v1` 自动维护 `Version Packages` PR 并通过 `pnpm release:publish` 执行批量发布
+- [X] T007 [P] [US3] 新建 `scripts/add-changeset.ts`（`#!/usr/bin/env node`、仅依赖 `node:*`、含 `-h`/`--help` 与可执行位），实现 `parsePackageBumpSpec`、`sanitizeChangesetSlug`、`formatChangesetMarkdown`、`buildChangesetPlan` 及非交互写入 `.changeset/<slug>.md`
+- [X] T008 [P] [US3] 新建 `scripts/changeset-publish.ts`（`#!/usr/bin/env node`、仅依赖 `node:*`、含 `-h`/`--help`、`--dry-run` 与可执行位），实现 `sortPublishOrder`、`assertResolvedTarballManifest`、`planPublishTargets`、`isSupportedNpmVersion` 及完整拓扑校验、打包、OIDC `npm publish` 与 `pnpm changeset tag` 流程
+- [X] T009 [P] [US3] 更新 `scripts/publish-guard.ts` 与 `.agents/skills/release/scripts/wait-npm-version.ts`，将 `resolvePackageDir` 导入源从 `scripts/release-archive.ts` 切换至 `scripts/affected.ts`
+- [X] T010 [US3] 更新 `.github/workflows/publish.yml`：保持文件名不变，改由 `push`（`branches: [main]`）与 `workflow_dispatch` 触发，声明 `permissions`（`contents: write`、`pull-requests: write`、`id-token: write`）、串行 `concurrency`（`cancel-in-progress: false`）与 `timeout-minutes: 30`，移除 `pnpm/action-setup@v4` 硬编码 `version`，使用 `changesets/action@v1` 自动维护 `Version Packages` PR 并通过 `pnpm release:publish` 执行批量发布
 
 **Checkpoint**: 运行 `pnpm check:root` 与 `quickstart.md` 步骤 1–4 演练，执行 `pnpm format` 并提交 Phase 3（含 `[X]` 勾选）。
 
