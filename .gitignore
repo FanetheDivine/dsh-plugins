@@ -1,0 +1,18 @@
+node_modules/
+**/dist/
+coverage/
+*.tsbuildinfo
+*.log
+*.zip
+*.tgz
+.env
+.env.*
+results.json
+browser-results.json
+shots/
+.rdt-pinned
+.DS_Store
+Thumbs.db
+
+# Nested worktrees (each is a full checkout, committed on its own branch)
+worktrees/

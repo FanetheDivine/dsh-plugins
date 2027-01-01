@@ -1,0 +1,105 @@
+{
+  "name": "dsh-plugin-skill-folder",
+  "version": "0.1.12",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "description": "Visually group and fold global skills so a session does not load every skill at once.",
+  "keywords": [
+    "dsh",
+    "deepseek",
+    "harness",
+    "plugin",
+    "skill",
+    "skills",
+    "folder"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FanetheDivine/dsh-plugins.git",
+    "directory": "packages/skill-folder"
+  },
+  "homepage": "https://github.com/FanetheDivine/dsh-plugins/tree/main/packages/skill-folder#readme",
+  "bugs": {
+    "url": "https://github.com/FanetheDivine/dsh-plugins/issues"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs"
+    },
+    "./client": {
+      "default": "./dist/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "license": "MIT",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "scripts": {
+    "dev": "tsdown --watch --logLevel warn",
+    "build": "tsdown --minify --logLevel warn && pnpm test:dist --reporter=minimal --silent=passed-only",
+    "check": "pnpm typecheck && pnpm lint --diagnostic-level=error && pnpm test:code --reporter=minimal --silent=passed-only",
+    "full-check": "pnpm check && pnpm build",
+    "typecheck": "tsc -p tsconfig.host.json && tsc -p tsconfig.client.json && tsc -p tsconfig.test.json",
+    "test:code": "vitest run --project code",
+    "test:dist": "vitest run --project dist",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@deepseek-ai/cordis": "catalog:",
+    "@deepseek-ai/cordis-plugin-loader": "catalog:",
+    "@deepseek-ai/dsh-agent": "catalog:",
+    "@deepseek-ai/dsh-client-locale": "catalog:",
+    "@deepseek-ai/dsh-client-store": "catalog:",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "catalog:",
+    "@deepseek-ai/dsh-client-ui-primitives": "catalog:",
+    "@deepseek-ai/dsh-client-ui-renderer": "catalog:",
+    "@deepseek-ai/dsh-client-ui-settings": "catalog:",
+    "@deepseek-ai/dsh-client-ui-sidebar": "catalog:",
+    "@deepseek-ai/dsh-client-ui-slots": "catalog:",
+    "@deepseek-ai/dsh-tools": "catalog:",
+    "@deepseek-ai/schemastery": "catalog:",
+    "@dnd-kit/core": "6.3.1",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "clsx": "catalog:",
+    "immer": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
+  }
+}

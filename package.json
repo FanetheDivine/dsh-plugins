@@ -1,0 +1,39 @@
+{
+  "name": "dsh-plugins",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FanetheDivine/dsh-plugins.git"
+  },
+  "scripts": {
+    "check:root": "pnpm typecheck:root && pnpm lint --diagnostic-level=error && pnpm test:root --reporter=minimal --silent=passed-only",
+    "typecheck:root": "tsc -p tsconfig.scripts.json && tsc -p tsconfig.test.json",
+    "test:root": "vitest run",
+    "check": "pnpm check:root && pnpm -r check",
+    "build": "pnpm -r build",
+    "full-check": "pnpm check:root && pnpm -r full-check",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "affected": "node scripts/affected.ts",
+    "changeset": "changeset",
+    "changeset:add": "node scripts/add-changeset.ts",
+    "version-packages": "changeset version",
+    "release:publish": "node scripts/changeset-publish.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@changesets/cli": "catalog:",
+    "@types/node": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}

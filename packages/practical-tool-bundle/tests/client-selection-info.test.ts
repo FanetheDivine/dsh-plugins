@@ -1,0 +1,136 @@
+// 编辑态选区信息测试：Unicode 码点计数、行列格式、选区汇总与编辑器选区回调。
+import { EditorSelection, type EditorState } from '@codemirror/state';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// 在 Node 无 DOM 环境中模拟最小 EditorView，驱动真实 EditorState 与选区更新回调
+vi.mock('@codemirror/view', async () => {
+  const actual = await vi.importActual<typeof import('@codemirror/view')>('@codemirror/view');
+  class MockEditorView {
+    state: EditorState;
+    scrollDOM = {
+      scrollTop: 0,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    destroyed = false;
+    constructor(config: { state: EditorState }) {
+      this.state = config.state;
+    }
+    dispatch(spec: Parameters<EditorState['update']>[0]): void {
+      if (this.destroyed) return;
+      const tr = this.state.update(spec);
+      this.state = tr.state;
+      for (const listener of this.state.facet(actual.EditorView.updateListener)) {
+        listener({
+          docChanged: tr.docChanged,
+          selectionSet: tr.selection !== undefined,
+          focusChanged: false,
+          state: tr.state,
+          transactions: [tr],
+        } as never);
+      }
+    }
+    focus(): void {}
+    coordsAtPos(): null {
+      return null;
+    }
+    destroy(): void {
+      this.destroyed = true;
+    }
+  }
+  return {
+    ...actual,
+    EditorView: Object.assign(MockEditorView, {
+      lineWrapping: actual.EditorView.lineWrapping,
+      editable: actual.EditorView.editable,
+      decorations: actual.EditorView.decorations,
+      updateListener: actual.EditorView.updateListener,
+      scrollIntoView: actual.EditorView.scrollIntoView,
+    }),
+  };
+});
+
+import { sidebarDraftStore } from '../src/client/sidebar-file-tools/draft-store.ts';
+import {
+  type CodeEditorSelection,
+  EditableCodeEditor,
+} from '../src/client/sidebar-file-tools/editor-engine.ts';
+import {
+  countSelectionChars,
+  formatSelectionRange,
+  summarizeSelection,
+} from '../src/client/sidebar-file-tools/selection-info.ts';
+
+afterEach(() => {
+  sidebarDraftStore.dispose();
+  vi.restoreAllMocks();
+});
+
+describe('编辑态选区信息纯逻辑', () => {
+  it('按 Unicode 码点统计字数并包含空格与换行', () => {
+    expect(countSelectionChars('')).toBe(0);
+    expect(countSelectionChars('ab c')).toBe(4);
+    expect(countSelectionChars('第一行\n第二行')).toBe(7);
+    expect(countSelectionChars('a😀b')).toBe(3);
+    expect(countSelectionChars('e\u0301')).toBe(2);
+  });
+
+  it('格式化为 1-based L行:C列-L行:C列 范围', () => {
+    expect(formatSelectionRange({ startLine: 1, startCol: 3, endLine: 2, endCol: 5 })).toBe(
+      'L1:C3-L2:C5',
+    );
+    expect(formatSelectionRange({ startLine: 10, startCol: 1, endLine: 10, endCol: 12 })).toBe(
+      'L10:C1-L10:C12',
+    );
+  });
+
+  it('汇总选区文本与起止行列并支持以换行结尾的终点', () => {
+    expect(
+      summarizeSelection({
+        startLine: 1,
+        startCol: 3,
+        endLine: 2,
+        endCol: 1,
+        text: '\nab😀',
+      }),
+    ).toEqual({ count: 4, range: 'L1:C3-L2:C1' });
+  });
+
+  it('编辑器主选区回调输出起止行列与文本，并在清空选区时回调 null', () => {
+    const reports: Array<CodeEditorSelection | null> = [];
+    const editor = new EditableCodeEditor({} as HTMLElement, {
+      text: '一二\nab',
+      path: 'notes.txt',
+      wrap: false,
+      readOnly: false,
+      phrases: {},
+      onChange: () => undefined,
+      onSave: () => undefined,
+      onSelectionChange: (selection) => reports.push(selection),
+    });
+
+    editor.view.dispatch({ selection: EditorSelection.range(2, 5) });
+    expect(reports.at(-1)).toMatchObject({
+      startLine: 1,
+      startCol: 3,
+      endLine: 2,
+      endCol: 3,
+      text: '\nab',
+      from: 2,
+      to: 5,
+    });
+
+    editor.view.dispatch({ selection: EditorSelection.range(0, 2) });
+    expect(reports.at(-1)).toMatchObject({
+      startLine: 1,
+      startCol: 1,
+      endLine: 1,
+      endCol: 3,
+      text: '一二',
+    });
+
+    editor.view.dispatch({ selection: EditorSelection.cursor(2) });
+    expect(reports.at(-1)).toBeNull();
+    editor.destroy();
+  });
+});

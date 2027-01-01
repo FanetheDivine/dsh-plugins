@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img">
+  <title>Experience optimization</title>
+  <defs>
+    <linearGradient id="exp-bg" x1="5.5" y1="5.5" x2="30.5" y2="30.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8" />
+      <stop offset="0.55" stop-color="#6366F1" />
+      <stop offset="1" stop-color="#4F46E5" />
+    </linearGradient>
+  </defs>
+  <rect x="5.5" y="5.5" width="25" height="25" rx="6.6" fill="url(#exp-bg)" />
+  <path d="M10.4 12.2H25.6 M10.4 18H25.6 M10.4 23.8H25.6" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M10.4 12.2H21 M10.4 18H14.5 M10.4 23.8H20" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="21.2" cy="12.2" r="2.45" fill="#FFFFFF" />
+  <circle cx="14.5" cy="18" r="2.45" fill="#FFFFFF" />
+  <circle cx="20.2" cy="23.8" r="2.45" fill="#FFFFFF" />
+</svg>

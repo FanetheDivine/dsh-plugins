@@ -1,0 +1,166 @@
+// 包内容回归测试：npm pack --dry-run 校验 tarball 进出包边界、全部构建产物与 exports 声明一致性。
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+
+import { assertFreshDist, expectedBuildProducts } from './support/dist-freshness.ts';
+import { packedFilePaths } from './support/pack-report.ts';
+
+/** 仓库根目录（tests/ 的上一级）。 */
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** 禁止进入发布 tarball 的仓库内部目录前缀。 */
+const FORBIDDEN_PREFIXES = [
+  'src/',
+  'tests/',
+  'scripts/',
+  'rdt/',
+  'specs/',
+  '.specify/',
+  '.agents/',
+] as const;
+
+/** 列出 package.json exports 中指向静态文件的非通配相对路径。 */
+function declaredStaticExportPaths(): string[] {
+  const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+    exports?: Record<string, unknown>;
+  };
+  const out = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (typeof value === 'string') {
+      const normalized = value.replace(/^\.\//, '');
+      if (!normalized.includes('*')) out.add(normalized);
+      return;
+    }
+    if (value !== null && typeof value === 'object') {
+      for (const child of Object.values(value as Record<string, unknown>)) visit(child);
+    }
+  };
+  visit(pkg.exports);
+  return [...out];
+}
+
+/** 列出 rows 下声明的子路径元数据文件。 */
+function rowLocaleFiles(): string[] {
+  const rowsDir = path.join(ROOT, 'rows');
+  const out: string[] = [];
+  for (const entry of readdirSync(rowsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    out.push(`rows/${entry.name}/locale/en.json`, `rows/${entry.name}/locale/zh.json`);
+  }
+  return out;
+}
+
+/** 必须进包的全部文件（全量构建产物、exports 目标、静态资源、补丁、元数据与 README）。 */
+function requiredPackedFiles(): string[] {
+  const set = new Set<string>([
+    ...expectedBuildProducts(ROOT),
+    ...declaredStaticExportPaths(),
+    ...rowLocaleFiles(),
+    'assets/launcher.cjs',
+    'cordis.patch.yml',
+    'README.md',
+    'locale/en.json',
+    'locale/zh.json',
+  ]);
+  return [...set].sort();
+}
+
+/** 执行 npm pack --dry-run --json，返回 tarball 内文件路径集合。 */
+function readPackedPaths(): Set<string> {
+  assertFreshDist(ROOT);
+  const res =
+    process.platform === 'win32'
+      ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'npm pack --dry-run --json'], {
+          cwd: ROOT,
+          encoding: 'utf8',
+          maxBuffer: 20 * 1024 * 1024,
+        })
+      : spawnSync('npm', ['pack', '--dry-run', '--json'], {
+          cwd: ROOT,
+          encoding: 'utf8',
+          maxBuffer: 20 * 1024 * 1024,
+        });
+  if (res.status !== 0) {
+    throw new Error(`npm pack --dry-run 失败：${String(res.stderr ?? res.stdout ?? '未知错误')}`);
+  }
+  const report: unknown = JSON.parse(String(res.stdout ?? '[]'));
+  return new Set(packedFilePaths(report));
+}
+
+/** 递归列出指定目录下全部文件（相对该目录的 POSIX 路径）。 */
+function walkFiles(dir: string, prefix = ''): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full, rel));
+    else out.push(rel);
+  }
+  return out;
+}
+
+describe('npm 包内容（npm pack --dry-run）', () => {
+  it('tarball 含全部构建产物、exports 目标、静态资源、补丁与元数据，不含内部开发目录', () => {
+    const packed = readPackedPaths();
+    const missing = requiredPackedFiles().filter((file) => !packed.has(file));
+    expect(missing).toEqual([]);
+
+    const forbidden = [...packed].filter((file) =>
+      FORBIDDEN_PREFIXES.some((prefix) => file.startsWith(prefix)),
+    );
+    expect(forbidden).toEqual([]);
+  }, 30_000);
+
+  it('build 开启压缩且 dev 保持未压缩，dist 中 JS/MJS 总原始体积不超过 1500 KB', () => {
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+      scripts?: Record<string, string>;
+    };
+    expect(pkg.scripts?.build).toContain('--minify');
+    expect(pkg.scripts?.dev).not.toContain('--minify');
+
+    const distDir = path.join(ROOT, 'dist');
+    const scriptFiles = walkFiles(distDir).filter(
+      (file) => file.endsWith('.js') || file.endsWith('.mjs'),
+    );
+    const totalBytes = scriptFiles.reduce(
+      (sum, file) => sum + readFileSync(path.join(distDir, file)).length,
+      0,
+    );
+    expect(scriptFiles.length).toBeGreaterThan(0);
+    expect(totalBytes).toBeLessThanOrEqual(1500 * 1024);
+  });
+
+  it('产物不包含任何 .d.ts 或 .d.ts.map，dist 总体积与 gzip 大小均满足门槛', () => {
+    const distDir = path.join(ROOT, 'dist');
+    const allFiles = walkFiles(distDir);
+    let totalRaw = 0;
+    let totalGzip = 0;
+    const dtsFiles: string[] = [];
+
+    for (const file of allFiles) {
+      const buf = readFileSync(path.join(distDir, file));
+      totalRaw += buf.length;
+      totalGzip += gzipSync(buf).length;
+      if (file.endsWith('.d.ts') || file.endsWith('.d.ts.map')) dtsFiles.push(file);
+    }
+
+    expect(dtsFiles).toEqual([]);
+    expect(totalRaw).toBeLessThanOrEqual(1700 * 1024);
+    expect(totalGzip).toBeLessThanOrEqual(600 * 1024);
+  });
+
+  it('双语字典仅打包进 client.js，client.sft-shared.js 不含全量字典且不超过 65 KB', () => {
+    const distDir = path.join(ROOT, 'dist');
+    const clientEntry = readFileSync(path.join(distDir, 'client.js'), 'utf8');
+    const sftSharedBuf = readFileSync(path.join(distDir, 'client.sft-shared.js'));
+    const sftShared = sftSharedBuf.toString('utf8');
+
+    expect(clientEntry).toContain('归档未置顶会话并永久删除已归档会话');
+    expect(sftShared).not.toContain('归档未置顶会话并永久删除已归档会话');
+    expect(sftSharedBuf.length).toBeLessThanOrEqual(65 * 1024);
+  });
+});

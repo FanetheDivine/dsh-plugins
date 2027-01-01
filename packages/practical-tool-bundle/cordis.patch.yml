@@ -1,0 +1,115 @@
+# 本包由一行根行与五个功能行组成：根行提供前端产物与聚合状态路由，功能行依次提供
+# 简洁模式预设、Agent 优化、体验优化、小工具与官方插件配置。
+# 停用任一行或关闭行内开关只下线对应路由、provider 或界面块，其余功能照常运行；前端从根行的状态路由得知可用项。
+# Declaration only; no global/host configuration is touched.
+- insert:
+    # 根行：携带浏览器半部与 GET /api/dsh-practical-tools/status。
+    - id: dsh-plugin-practical-tool-bundle
+      name: dsh-plugin-practical-tool-bundle
+    # 简洁模式预设：声明与标准模式一致，shell 由平台的 bash/pwsh 行提供。
+    - id: preset-lite
+      name: dsh-plugin-practical-tool-bundle/lite-preset
+      config:
+        id: lite
+        name: 简洁模式
+        order: 2
+        description: 精简工具与提示词的轻量对话预设。
+        subagent: true
+        web: true
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: ''
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+              readLimit: 1000
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+          - id: lite-send-message
+            name: dsh-plugin-practical-tool-bundle/lite-send-message
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: codex-behavior
+            name: dsh-plugin-practical-tool-bundle/codex-behavior
+    # Agent 优化：精简工具 Schema、后台任务等待规范、pwsh 替换为 bash、change_workdir 与更好的 grep & glob。
+    - id: agent-optimization
+      name: dsh-plugin-practical-tool-bundle/agent-optimization
+      config:
+        slimToolSchema: true
+        jobBackgroundWait: true
+        bashInsteadOfPwsh: true
+        changeWorkdir: true
+        betterSearch: true
+    # 体验优化：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能与推理报错自动重试。
+    - id: experience-optimization
+      name: dsh-plugin-practical-tool-bundle/experience-optimization
+      config:
+        sidebarFileTools: true
+        keepTerminalMounted: true
+        disableTransitions: true
+        claudeSkills: true
+        reasoningReset: true
+    # 小工具：侧栏底部重启按钮与清理会话按钮。
+    - id: widgets
+      name: dsh-plugin-practical-tool-bundle/widgets
+      config:
+        restart: true
+        sweeper: true
+    # 官方插件配置：上下文压缩参数与官方宿主行开关。
+    - id: official-features
+      name: dsh-plugin-practical-tool-bundle/official-features
+      config:
+        compaction:
+          thresholdRatio: 0.4
+          retainRatio: 0.05

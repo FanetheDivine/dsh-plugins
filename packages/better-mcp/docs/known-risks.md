@@ -1,0 +1,50 @@
+# 已知风险
+
+本文件记录 `dsh-plugin-better-mcp` 独有的运行风险与宿主限制。
+
+## OAuth
+
+- 服务器必须返回标准 `401` 与授权元数据；只支持静态 token 的服务器无法登录。
+- 没有动态注册端点时需手动填写客户端标识、密钥与回调地址。
+- 钉死回调地址的服务器占用固定回环端口；端口被占用时授权启动失败。
+- 授权启动失败时，默认浏览器显示含原始原因的错误页。
+- 成功回调页调用 `window.close()`；浏览器阻止脚本关窗时保留完成提示。
+- 刷新令牌失效后需要重新授权。
+- Figma 只接受 MCP catalog 中的客户端。插件使用 `Codex` 动态注册完成兼容，授权页显示 Codex 身份；Figma 收紧校验后可能失效，正式接入需要 DSH 加入 catalog。
+- 部分厂商的授权服务器声明多种客户端认证方式，实际只实现其中一种；令牌换码失败时面板显示原始错误。
+- 借第三方授权时会把该服务的访问权限授予以插件名注册的客户端，可在该服务里撤销。
+
+## 会话可见性
+
+- 隐藏工具依赖宿主的 `tools.restrict` 与 `agent/pre-step`；宿主调整这两个接口后可见性失效。
+- 工具归属按 `mcp__<server>__` 前缀判断；其他来源注册了同前缀的工具时也会被隐藏。
+- `mcp_manage` 的选择与配置目录通过 `agent.inject` 立即持久化到 Agent 的 `nextStep` 待处理队列。
+- `agent.inject` 不唤醒 idle Agent。
+- `cancel` 默认可能清除 `pending`，导致待处理目录丢失。
+- 已 claim 的输入若被拒绝或取消，可能未成为 `user/message`，随输入注入的目录也可能未进入会话日志。
+- 后续 `agent/pre-step` 会按最新目录兜底，但不恢复未成为 `user/message` 的输入。
+- 宿主缺少 `agents` 或 `sessionProjections` 服务时，所有服务器的工具对所有会话可见，模型没有 `mcp_manage`。
+- 目录消息占用上下文，长度随服务器数量与简介长度增长。
+- 共享服务器 instructions 依赖宿主 `mcp:<serverName>` section 命名、`agent/pre-step` 与 `session.surface.nodes`；宿主调整后需要同步适配。
+- instructions 写入表层日志，active 期间占用上下文；压缩移出后由下一步补注入。
+
+## 工作区实例
+
+- active 会等待宿主连接重试预算结束；最终失败或取消时返回错误并恢复 inactive。
+- MCP Manager 的全局对账串行执行；其他实例清理缓慢时，当前关闭可能延迟。
+- 关闭等待超时不代表进程已退出。`cleanup-unknown` 与清理失败都不能作为删除目录的许可。
+- 清理失败会保留 Manager 状态并阻止同名替换；按宿主要求重启 Host 恢复。
+- 成功清理只确认插件拥有的直接 stdio 子进程已关闭。分离孙进程、终端、编辑器或其他程序仍可能占用目录。
+- Agent-local 代理依赖 `ToolDefinition` 的完整执行与内容投影契约；宿主调整该契约时工具与图片结果需要重新验证。
+- 本插件不提供工作区实例的资源读取；共享服务器资源由宿主提供。宿主行停用的影响见 [host-service-dependencies.md](./host-service-dependencies.md)。
+- 工作区实例由 `mcpManager` 挂载，宿主可能以内部名注册 resource provider；内部名守卫与提示过滤负责隔离，宿主调整资源工具名或提示格式后需要同步适配。
+- instructions 过滤依赖宿主系统提示的 `mcp:<serverName>` section 命名；宿主调整后需要同步适配。
+- 工作区缺失在下一步与 active 前检测，不对空闲会话持续轮询目录。
+
+## 面板与前端槽位
+
+- 只有本插件配置的服务器可编辑；外部插件管理的服务器只读。
+- 配置被更高层覆盖时保存返回 409，配置保持不变。
+- 删除服务器会清除授权与客户端密钥，无法撤销。
+- 前端依赖宿主的 `sidebar.footer.action` 与 `plugins.bundle.config` 槽位；宿主调整槽位后入口消失。
+- `pluginNavigation` 缺失时侧栏动作不注册，配置页仍可通过插件页入口打开。

@@ -1,0 +1,176 @@
+{
+  "name": "dsh-plugin-practical-tool-bundle",
+  "version": "2.0.46",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "description": "让 DSH 变得更好用",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FanetheDivine/dsh-plugins.git",
+    "directory": "packages/practical-tool-bundle"
+  },
+  "homepage": "https://github.com/FanetheDivine/dsh-plugins/tree/main/packages/practical-tool-bundle#readme",
+  "bugs": {
+    "url": "https://github.com/FanetheDivine/dsh-plugins/issues"
+  },
+  "author": "Fane",
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "deepseek",
+    "harness",
+    "plugin",
+    "session-sweeper",
+    "restart",
+    "claude-skills",
+    "official-features"
+  ],
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs"
+    },
+    "./lite-preset": {
+      "import": "./dist/lite-preset.mjs"
+    },
+    "./lite-preset/locale/*.json": "./rows/lite-preset/locale/*.json",
+    "./lite-preset/icon": "./rows/lite-preset/icon.svg",
+    "./agent-optimization": {
+      "import": "./dist/agent-optimization.mjs"
+    },
+    "./agent-optimization/locale/*.json": "./rows/agent-optimization/locale/*.json",
+    "./agent-optimization/icon": "./rows/agent-optimization/icon.svg",
+    "./experience-optimization": {
+      "import": "./dist/experience-optimization.mjs"
+    },
+    "./experience-optimization/locale/*.json": "./rows/experience-optimization/locale/*.json",
+    "./experience-optimization/icon": "./rows/experience-optimization/icon.svg",
+    "./widgets": {
+      "import": "./dist/widgets.mjs"
+    },
+    "./widgets/locale/*.json": "./rows/widgets/locale/*.json",
+    "./widgets/icon": "./rows/widgets/icon.svg",
+    "./official-features": {
+      "import": "./dist/official-features.mjs"
+    },
+    "./official-features/locale/*.json": "./rows/official-features/locale/*.json",
+    "./official-features/icon": "./rows/official-features/icon.svg",
+    "./codex-behavior": {
+      "import": "./dist/codex-behavior.mjs"
+    },
+    "./lite-send-message": {
+      "import": "./dist/lite-send-message.mjs"
+    },
+    "./client": {
+      "default": "./dist/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "rows",
+    "assets/*",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "scripts": {
+    "dev": "tsdown --watch --logLevel warn",
+    "build": "tsdown --minify --logLevel warn && pnpm test:dist --reporter=minimal --silent=passed-only",
+    "check": "pnpm typecheck && pnpm lint --diagnostic-level=error && pnpm test:code --reporter=minimal --silent=passed-only",
+    "full-check": "pnpm check && pnpm build",
+    "typecheck": "tsc -p tsconfig.host.json && tsc -p tsconfig.client.json && tsc -p tsconfig.test.json",
+    "test:code": "vitest run --project code",
+    "test:dist": "vitest run --project dist",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write ."
+  },
+  "dependencies": {
+    "yaml": "catalog:"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.1-alpha.3",
+    "@deepseek-ai/dsh-app-boot": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-home-paths": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-llm": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-session": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-session-store": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-shell": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-skill": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-tools": ">=0.4.1-alpha.2",
+    "@deepseek-ai/dsh-working-directory": ">=0.4.1-alpha.2",
+    "@deepseek-ai/schemastery": "~3.21.1-alpha.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-vue": "^0.1.3",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@deepseek-ai/cordis": "catalog:",
+    "@deepseek-ai/cordis-plugin-loader": "catalog:",
+    "@deepseek-ai/dsh-app-boot": "catalog:",
+    "@deepseek-ai/dsh-client-locale": "catalog:",
+    "@deepseek-ai/dsh-client-store": "catalog:",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "catalog:",
+    "@deepseek-ai/dsh-client-ui-primitives": "catalog:",
+    "@deepseek-ai/dsh-client-ui-renderer": "catalog:",
+    "@deepseek-ai/dsh-client-ui-sidebar": "catalog:",
+    "@deepseek-ai/dsh-client-ui-slots": "catalog:",
+    "@deepseek-ai/dsh-client-ui-workspace": "catalog:",
+    "@deepseek-ai/dsh-file-reference": "catalog:",
+    "@deepseek-ai/dsh-home-paths": "catalog:",
+    "@deepseek-ai/dsh-host-open-in-app": "catalog:",
+    "@deepseek-ai/dsh-llm": "catalog:",
+    "@deepseek-ai/dsh-session": "catalog:",
+    "@deepseek-ai/dsh-session-store": "catalog:",
+    "@deepseek-ai/dsh-shell": "catalog:",
+    "@deepseek-ai/dsh-skill": "catalog:",
+    "@deepseek-ai/dsh-tools": "catalog:",
+    "@deepseek-ai/dsh-util-workspace-path": "catalog:",
+    "@deepseek-ai/dsh-working-directory": "catalog:",
+    "@deepseek-ai/schemastery": "catalog:",
+    "@lezer/highlight": "^1.2.5",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}
