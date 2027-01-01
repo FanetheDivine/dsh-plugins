@@ -86,10 +86,12 @@
 
 Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`）在全部会话的作用域内覆盖宿主 `glob` 与 `grep`，包含 PTC 会话。升级核对与移除条件见 [known-risks.md](./known-risks.md#宿主-glob-与-grep-核对)。
 
-- 搜索根目录：
+- 搜索根目录与显式 `path` 放宽：
   - 宿主在会话工作目录启动 ripgrep，`pattern` 与 `include` 因此相对会话工作目录匹配。
   - 本能力把 `path` 作为 ripgrep 的工作目录，`pattern` 与 `include` 相对 `path` 匹配。
   - `grep` 的 `path` 为文件时，工作目录取其所在目录。
+  - 祖先忽略规则解除（`src/better-search/ignore.ts`）：当 `grep` 显式传入指向目录的 `path`，且目标目录被祖先 `.gitignore`、`.ignore`、`.rgignore` 或 `.git/info/exclude` 排除（或经由符号链接跨越所属 Git 仓库边界）时，自动向 ripgrep 传入 `--no-ignore-parent` 屏蔽外层祖先忽略文件，同时保留目标目录自身内部的忽略文件；缺省 `path` 与常规受追踪目录维持原有忽略行为。
+  - 符号链接子目录发现（`src/better-search/symlinks.ts`）：当 `glob` 或 `grep` 显式传入指向目录的 `path` 时，通过三级优先有界 BFS（非隐藏真实目录 → 已发现软链目标内部 → 隐藏真实目录）发现有效符号链接/联接点子目录，剔除悬空软链、循环软链、软链文件与同可见度内部互链后，按 16 KiB 命令行字节预算分批作为显式位置参数传给 ripgrep 并合并去重；`grep` 同步遵守当前生效的忽略规则与隐藏目录过滤；缺省 `path` 保持默认不展开符号链接子目录。
 - 复用宿主实现：`src/host-modules.ts` 从运行中的 DSH 安装加载 `@deepseek-ai/dsh-tool-fs-search`，沿用其参数构建、进程启动与结果解析函数。模块缺失或导出不符时记录告警并保留宿主工具。
 - 参数处理：
   - 去掉开头的 `./`，Windows 上把作为分隔符的反斜杠换成 `/`。

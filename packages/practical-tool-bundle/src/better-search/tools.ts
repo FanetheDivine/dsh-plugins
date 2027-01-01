@@ -7,6 +7,8 @@ import { stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { isRecord } from '../utils.ts';
+import { loadDirectoryIgnoreRules, shouldDisableParentIgnore } from './ignore.ts';
+import { batchSearchTargets, discoverSymlinkSubdirs } from './symlinks.ts';
 
 /** 重新实现的工具名。 */
 export const SEARCH_TOOL_NAMES = ['glob', 'grep'] as const;
@@ -84,7 +86,7 @@ export interface SearchDeps {
 
 const PATH_BASE =
   'absolute or relative to the session working directory. Defaults to the session working directory. ' +
-  'Symlinked directories inside it are not followed, so set path to the linked directory itself to search it.';
+  'Setting path explicitly searches symlinked subdirectories inside it; default workspace searches skip symlinked directories.';
 
 /** 各工具的顶层描述与参数 Schema。 */
 const TOOL_TEXT: Readonly<
@@ -113,7 +115,7 @@ const TOOL_TEXT: Readonly<
     description:
       'Search file contents with a ripgrep regular expression. Returns matching lines with line numbers, grouped by file; ' +
       'a result over the inline limit reports where the complete match list was saved. ' +
-      'Directory searches skip hidden files and files ignored by .gitignore.',
+      'Directory searches skip hidden files and files ignored by .gitignore; setting path to an ignored directory disables ancestor ignore files while keeping ignore files inside path.',
     parameters: {
       type: 'object',
       properties: {
@@ -176,12 +178,11 @@ async function resolveTarget(
   return { root: dirname(absolute), file: basename(absolute) };
 }
 
-/** 按宿主口径解释退出码：部分失败且已有结果时返回诊断，其余失败抛错。 */
-function partialDiagnostics(
+/** 检查单次 ripgrep 退出码；语法错误或未知退出码立即抛错，退出码 2 返回诊断供汇总。 */
+function inspectBatchExit(
   host: HostSearchModule,
   toolName: string,
   run: RipgrepRun,
-  found: number,
 ): string | undefined {
   if (run.exitCode === 0 || run.exitCode === 1) return undefined;
   if (/regex parse error|error parsing glob/i.test(run.stderr)) {
@@ -190,13 +191,55 @@ function partialDiagnostics(
       'SEARCH_INVALID_PATTERN',
     );
   }
-  if (run.exitCode !== 2 || found === 0) {
+  if (run.exitCode !== 2) {
     throw new host.SearchError(
       `${toolName} search failed (exit ${run.exitCode})${run.stderr === '' ? '' : `: ${run.stderr}`}`,
       'SEARCH_FAILED',
     );
   }
   return run.stderr;
+}
+
+/** 汇总所有批次的退出码 2 诊断：全部无结果时抛错，已有结果时返回合并诊断。 */
+function finalizePartialDiagnostics(
+  host: HostSearchModule,
+  toolName: string,
+  partialErrors: readonly string[],
+  found: number,
+): string | undefined {
+  if (partialErrors.length === 0) return undefined;
+  const combined = partialErrors.filter((text) => text !== '').join('\n');
+  if (found === 0) {
+    throw new host.SearchError(
+      `${toolName} search failed (exit 2)${combined === '' ? '' : `: ${combined}`}`,
+      'SEARCH_FAILED',
+    );
+  }
+  return combined;
+}
+
+/** 在 `--` 之前插入一个 ripgrep 选项，无 `--` 时追加在末尾。 */
+function insertFlagBeforeSeparator(argv: readonly string[], flag: string): string[] {
+  const sepIndex = argv.indexOf('--');
+  if (sepIndex === -1) return [...argv, flag];
+  return [...argv.slice(0, sepIndex), flag, ...argv.slice(sepIndex)];
+}
+
+/** 为一批位置参数构造 ripgrep 命令参数；无额外软链目标时原样返回基础 argv。 */
+function applyBatchTargets(
+  isGlob: boolean,
+  baseArgv: readonly string[],
+  batch: readonly string[],
+  hasExtraTargets: boolean,
+): string[] {
+  if (!hasExtraTargets) return [...baseArgv];
+  const sepIndex = baseArgv.indexOf('--');
+  if (sepIndex !== -1) {
+    return [...baseArgv.slice(0, sepIndex + 1), ...batch];
+  }
+  if (isGlob) return [...baseArgv, '--', ...batch];
+  const tail = baseArgv[baseArgv.length - 1];
+  return tail === '.' ? [...baseArgv.slice(0, -1), ...batch] : [...baseArgv, ...batch];
 }
 
 /** 在本地执行一次搜索，返回宿主输出 Schema 对应的规范结果值。 */
@@ -211,48 +254,106 @@ async function search(
   const input = isGlob ? host.parseGlobArgs(args) : host.parseGrepArgs(args);
   const workdir = await deps.workdirOf(exec.agent, exec.signal);
   const target = await resolveTarget(toolName, workdir, input.path);
+  const normalizedGlob = isGlob
+    ? normalizeGlob('pattern', input.pattern, deps.platform)
+    : input.include !== undefined
+      ? normalizeGlob('include', input.include, deps.platform)
+      : undefined;
+
+  const explicitDir = input.path !== undefined && target.file === undefined;
+  const noIgnoreParent =
+    !isGlob && explicitDir && (await shouldDisableParentIgnore(target.root, deps.platform));
+  const symlinkTargets = explicitDir
+    ? await discoverSymlinkSubdirs(target.root, {
+        includeHidden: isGlob,
+        ...(isGlob ? {} : { ignore: await loadDirectoryIgnoreRules(target.root, !noIgnoreParent) }),
+        globFilter: normalizedGlob,
+        platform: deps.platform,
+        signal: exec.signal,
+      })
+    : [];
+
   // grep 显式传入搜索目标：缺省时 ripgrep 会把没有可搜索文件的目录报告为错误。
-  const argv = isGlob
-    ? host.buildGlobCommand({ pattern: normalizeGlob('pattern', input.pattern, deps.platform) })
+  const rawArgv = isGlob
+    ? host.buildGlobCommand({ pattern: normalizedGlob ?? input.pattern })
     : host.buildGrepCommand({
         pattern: input.pattern,
         path: target.file ?? '.',
-        ...(input.include !== undefined
-          ? { include: normalizeGlob('include', input.include, deps.platform) }
-          : {}),
+        ...(normalizedGlob !== undefined ? { include: normalizedGlob } : {}),
       });
-  // 宿主 runRipgrep 从上下文读取工作目录，这里替换为搜索根目录。
-  const run = await host.runRipgrep(
-    { subprocess: deps.subprocess, workingDirectory: { ensure: async () => target.root } },
-    { signal: exec.signal, agent: exec.agent ?? {} },
-    toolName,
-    argv,
-    host.RAW_OUTPUT_MAX_BYTES,
-    host.SEARCH_GRACE_MS,
-    host.SEARCH_STDERR_MAX_BYTES,
-  );
-  const display = (path: string): string =>
-    host.toWorkdirRelative(join(target.root, path), workdir);
-  const items = isGlob
-    ? run.stdout.split('\n').filter(Boolean).map(display)
-    : host.parseGrepMatches(run.stdout).map((match) => ({ ...match, path: display(match.path) }));
-  const incomplete = partialDiagnostics(host, toolName, run, items.length);
+  const baseArgv = noIgnoreParent
+    ? insertFlagBeforeSeparator(rawArgv, '--no-ignore-parent')
+    : rawArgv;
+  const hasExtraTargets = symlinkTargets.length > 0;
+  const batches = hasExtraTargets ? batchSearchTargets(symlinkTargets) : [['.']];
+
+  const display = (filePath: string): string =>
+    host.toWorkdirRelative(join(target.root, filePath), workdir);
+  const globPaths: string[] = [];
+  const seenGlob = new Set<string>();
+  const grepMatches: GrepMatch[] = [];
+  const seenGrep = new Set<string>();
+  const partialErrors: string[] = [];
+
+  for (const batch of batches) {
+    const argv = applyBatchTargets(isGlob, baseArgv, batch, hasExtraTargets);
+    // 宿主 runRipgrep 从上下文读取工作目录，这里替换为搜索根目录。
+    const run = await host.runRipgrep(
+      { subprocess: deps.subprocess, workingDirectory: { ensure: async () => target.root } },
+      { signal: exec.signal, agent: exec.agent ?? {} },
+      toolName,
+      argv,
+      host.RAW_OUTPUT_MAX_BYTES,
+      host.SEARCH_GRACE_MS,
+      host.SEARCH_STDERR_MAX_BYTES,
+    );
+    const partial = inspectBatchExit(host, toolName, run);
+    if (partial !== undefined) partialErrors.push(partial);
+
+    if (isGlob) {
+      for (const line of run.stdout.split('\n')) {
+        if (line === '') continue;
+        const resolvedPath = display(line);
+        if (!seenGlob.has(resolvedPath)) {
+          seenGlob.add(resolvedPath);
+          globPaths.push(resolvedPath);
+        }
+      }
+    } else {
+      for (const match of host.parseGrepMatches(run.stdout)) {
+        const resolvedPath = display(match.path);
+        const key = `${resolvedPath}\0${match.lineNumber}\0${match.line}`;
+        if (!seenGrep.has(key)) {
+          seenGrep.add(key);
+          grepMatches.push({ ...match, path: resolvedPath });
+        }
+      }
+    }
+  }
+
+  const found = isGlob ? globPaths.length : grepMatches.length;
+  const incomplete = finalizePartialDiagnostics(host, toolName, partialErrors, found);
   return {
     ...(isGlob
-      ? { root: host.toWorkdirRelative(target.root, workdir), paths: items }
-      : { matches: items }),
+      ? { root: host.toWorkdirRelative(target.root, workdir), paths: globPaths }
+      : { matches: grepMatches }),
     ...(incomplete !== undefined ? { incomplete } : {}),
   };
 }
 
 /** 生成空结果文本，写明实际搜索范围与被跳过的内容。 */
 function emptyResultText(toolName: string, args: SearchInput): string {
-  const place = args.path ?? 'the session working directory';
   if (toolName === 'glob') {
-    return `No files found matching "${args.pattern}" relative to ${place}. Symlinked directories are not followed.`;
+    if (args.path !== undefined) {
+      return `No files found matching "${args.pattern}" relative to ${args.path}.`;
+    }
+    return `No files found matching "${args.pattern}" relative to the session working directory. Symlinked directories are skipped when path is omitted; pass path explicitly to search them.`;
   }
   const filter = args.include ? ` in files matching "${args.include}"` : '';
-  return `No matches found${filter} relative to ${place}. Directory searches skip hidden files, ignored files, and symlinked directories.`;
+  if (args.path !== undefined) {
+    return `No matches found${filter} relative to ${args.path}. Directory searches skip hidden subdirectories unless path points to them directly.`;
+  }
+  return `No matches found${filter} relative to the session working directory. Directory searches skip hidden files, ignored files, and symlinked directories when path is omitted.`;
 }
 
 /** 判断调用参数的字段类型是否符合 Schema；不符时交由宿主生成参数错误。 */
