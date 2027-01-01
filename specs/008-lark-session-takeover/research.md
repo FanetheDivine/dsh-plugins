@@ -41,7 +41,7 @@
 
 ### Decision 4: 浏览器入口与状态同步
 
-- **Decision**: 新增 `ManagedSessionController`，启动后每 3 秒请求 `/lark-super-agent/session/status`，返回 `active`、`available`、`tasks` 与 `dispatchSessionId`。菜单通过 `ctx.contextMenus.register` 注册到 `session` 与 `sessionHeader` 目标，按状态切换文案；斜杠命令通过 `ctx.commandUi.register` 注册单个 `manage` 动作命令，执行时调用服务端 `toggle`。操作成功后立即刷新控制器并弹出本地化 Toast。
+- **Decision**: 新增 `SessionControlController`，启动后每 3 秒请求 `/lark-super-agent/session/status`，返回 `active`、`available`、`tasks` 与 `dispatchSessionId`。菜单通过 `ctx.contextMenus.register` 注册到 `session` 与 `sessionHeader` 目标，按状态切换为「接管会话」或「取消接管」；斜杠命令通过 `ctx.commandUi.register` 注册单个 `manage` 动作命令，名称为「接管」，描述为「由调度会话接管此会话，或取消接管」，执行时调用服务端 `toggle`。操作成功后立即刷新控制器并弹出本地化 Toast。
 - **Rationale**: 复用宿主原生命令与菜单服务，保持本地化文案与键盘可访问性；控制器同时驱动菜单状态、命令可用性与标题样式，状态来源统一。
 - **Alternatives considered**: 注册宿主命令只能使用静态英文描述，不符合前端字典约束；旧菜单槽位不能使用菜单数据动作与共享 Toast。
 
