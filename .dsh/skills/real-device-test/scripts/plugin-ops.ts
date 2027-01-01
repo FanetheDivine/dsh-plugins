@@ -1,6 +1,15 @@
 // 真机测试共享插件安装与隔离配置工具：提供创建隔离 profile、安装插件、写入 cordis.patch.yml 等基础操作。
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -83,7 +92,24 @@ export function createIsolatedProfile(options: {
   }
 }
 
-/** 将本地插件目录安装到隔离 profile（执行 `dsh plugin --profile <profile> add <pluginDir>`）。 */
+/** 判断插件的运行时依赖是否使用了 npm 不直接支持的 workspace: 或 catalog: 协议。 */
+function hasPnpmRuntimeProtocol(pluginDir: string): boolean {
+  const pkgPath = path.join(pluginDir, 'package.json');
+  if (!existsSync(pkgPath)) return false;
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+    dependencies?: Record<string, string>;
+    optionalDependencies?: Record<string, string>;
+  };
+  for (const bag of [pkg.dependencies, pkg.optionalDependencies]) {
+    if (!bag) continue;
+    for (const ver of Object.values(bag)) {
+      if (ver.startsWith('workspace:') || ver.startsWith('catalog:')) return true;
+    }
+  }
+  return false;
+}
+
+/** 将本地插件目录安装到隔离 profile；含 workspace:/catalog: 运行时依赖时先经 pnpm pack 改写协议再安装。 */
 export function installPluginToProfile(options: {
   readonly isolatedDshEntry: string;
   readonly isolatedEnv: NodeJS.ProcessEnv;
@@ -93,16 +119,44 @@ export function installPluginToProfile(options: {
   readonly logFileName?: string;
 }): void {
   const addLog = path.join(options.profileDir, options.logFileName ?? 'plugin-add.log');
-  const addRes = runHostCmd(
-    process.execPath,
-    [options.isolatedDshEntry, 'plugin', '--profile', options.profile, 'add', options.pluginDir],
-    { env: options.isolatedEnv },
-  );
-  const addLogText = `${addRes.stdout}\n${addRes.stderr}`;
-  writeFileSync(addLog, addLogText, 'utf8');
-  if (addRes.status !== 0) {
-    const tail = addLogText.split(/\r?\n/).slice(-30).join('\n');
-    throw new Error(`插件安装失败 (${options.pluginDir})，日志尾部（${addLog}）：\n${tail}`);
+  let targetSpec = options.pluginDir;
+  let tempPackDir: string | undefined;
+
+  try {
+    if (hasPnpmRuntimeProtocol(options.pluginDir)) {
+      tempPackDir = mkdtempSync(path.join(tmpdir(), 'dsh-rdt-pack-'));
+      const packRes = runHostCmd('pnpm', ['pack', '--pack-destination', tempPackDir], {
+        cwd: options.pluginDir,
+      });
+      if (packRes.status !== 0) {
+        const packLog = `${packRes.stdout}\n${packRes.stderr}`;
+        writeFileSync(addLog, packLog, 'utf8');
+        throw new Error(
+          `pnpm pack 失败 (${options.pluginDir})，日志尾部（${addLog}）：\n${packLog.split(/\r?\n/).slice(-30).join('\n')}`,
+        );
+      }
+      const tgzName = readdirSync(tempPackDir).find((f) => f.endsWith('.tgz'));
+      if (!tgzName) {
+        throw new Error(`pnpm pack 未在 ${tempPackDir} 生成 .tgz 文件`);
+      }
+      targetSpec = path.join(tempPackDir, tgzName);
+    }
+
+    const addRes = runHostCmd(
+      process.execPath,
+      [options.isolatedDshEntry, 'plugin', '--profile', options.profile, 'add', targetSpec],
+      { env: options.isolatedEnv },
+    );
+    const addLogText = `${addRes.stdout}\n${addRes.stderr}`;
+    writeFileSync(addLog, addLogText, 'utf8');
+    if (addRes.status !== 0) {
+      const tail = addLogText.split(/\r?\n/).slice(-30).join('\n');
+      throw new Error(`插件安装失败 (${options.pluginDir})，日志尾部（${addLog}）：\n${tail}`);
+    }
+  } finally {
+    if (tempPackDir) {
+      rmSync(tempPackDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    }
   }
 }
 

@@ -72,4 +72,4 @@ node .dsh/skills/real-device-test/scripts/gui-down.ts --profile <PROFILE> --clea
 
 - 修改 `packages/<pkg>/src/` 后，保持隔离 GUI 运行并执行 `pnpm --filter <pkg-name> build` 或 `pnpm --filter <pkg-name> dev`，后端与前端自动 HMR 热替换。
 - 构建完成后复用原 `<PROFILE>` 重跑 `browser-test.ts --profile <PROFILE>`。
-- 常见宿主漂移与排障方法见 [pitfalls.md](references/pitfalls.md)，用例推导见 [cases.md](references/cases.md)。
+- 常见宿主漂移与排障方法见 [pitfalls.md](references/pitfalls.md)，通用用例推导见 [cases.md](references/cases.md)；各包专属用例与排错说明见 `packages/<pkg>/rdt/cases.md` 与 `packages/<pkg>/rdt/pitfalls.md`（若存在）。

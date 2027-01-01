@@ -1,5 +1,5 @@
 // 全仓宿主依赖版本测试：校验所有 packages/* 统一通过 catalog: 锁定同一个 @deepseek-ai/dsh-* 确切版本、
-// peerDependencies 声明一致下界，且 pnpm-lock.yaml 中全部 @deepseek-ai/* 均列入 minimumReleaseAgeExclude。
+// peerDependencies 下界一致、pnpm-lock.yaml 中 @deepseek-ai/* 单一版本解析且全部列入 minimumReleaseAgeExclude。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DSH_PREFIX = '@deepseek-ai/dsh-';
 const DEEPSEEK_PREFIX = '@deepseek-ai/';
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+const SHARED_DEEPSEEK_PACKAGES = [
+  '@deepseek-ai/cordis',
+  '@deepseek-ai/cordis-plugin-loader',
+  '@deepseek-ai/cordis-plugin-include',
+  '@deepseek-ai/cordis-plugin-group',
+  '@deepseek-ai/cosmokit',
+  '@deepseek-ai/schemastery',
+] as const;
 
 interface PackageManifest {
   name?: string;
@@ -56,21 +65,36 @@ function readWorkspaceManifests(): Array<{ dir: string; manifest: PackageManifes
   return out;
 }
 
-function readLockedDeepseekPackages(): Set<string> {
+function readLockDeepseekVersions(): {
+  entries: Set<string>;
+  byName: Map<string, Set<string>>;
+} {
   const lock = parseYaml(readFileSync(path.join(ROOT, 'pnpm-lock.yaml'), 'utf8')) as {
     packages?: Record<string, unknown>;
-  };
+  } | null;
   const entries = new Set<string>();
-  for (const key of Object.keys(lock.packages ?? {})) {
-    if (key.startsWith(DEEPSEEK_PREFIX)) entries.add(key);
+  const byName = new Map<string, Set<string>>();
+  for (const key of Object.keys(lock?.packages ?? {})) {
+    if (!key.startsWith(DEEPSEEK_PREFIX)) continue;
+    entries.add(key);
+    const at = key.lastIndexOf('@');
+    if (at <= DEEPSEEK_PREFIX.length) continue;
+    const name = key.slice(0, at);
+    const ver = key.slice(at + 1);
+    let set = byName.get(name);
+    if (!set) {
+      set = new Set<string>();
+      byName.set(name, set);
+    }
+    set.add(ver);
   }
-  return entries;
+  return { entries, byName };
 }
 
 describe('全仓宿主依赖版本与 catalog 一致性', () => {
   const { catalog, excludes } = readWorkspaceConfig();
   const manifests = readWorkspaceManifests();
-  const locked = readLockedDeepseekPackages();
+  const { entries: locked, byName: lockVersions } = readLockDeepseekVersions();
 
   const catalogDshVersions = new Set(
     Object.entries(catalog)
@@ -101,9 +125,43 @@ describe('全仓宿主依赖版本与 catalog 一致性', () => {
     }
   });
 
+  it('宿主提供的非 dsh-* @deepseek-ai/* peer 依赖仅声明在 devDependencies 与 peerDependencies', () => {
+    const ptb = manifests.find((m) => m.dir === 'practical-tool-bundle')?.manifest;
+    const hostProvided = Object.entries(ptb?.peerDependencies ?? {}).filter(
+      ([name]) => name.startsWith(DEEPSEEK_PREFIX) && !name.startsWith(DSH_PREFIX),
+    );
+    expect(hostProvided.map(([name]) => name)).toContain('@deepseek-ai/schemastery');
+    for (const [name, range] of hostProvided) {
+      expect(ptb?.dependencies?.[name], name).toBeUndefined();
+      expect(ptb?.devDependencies?.[name], name).toBe('catalog:');
+      expect(catalog[name], `catalog[${name}]`).toBe(range);
+    }
+  });
+
   it('lark-bridge 通过 workspace:* 依赖 dsh-plugin-meta-tools', () => {
     const lark = manifests.find((m) => m.dir === 'lark-bridge');
     expect(lark?.manifest.dependencies?.['dsh-plugin-meta-tools']).toBe('workspace:*');
+  });
+
+  it('pnpm-lock.yaml 中全部 @deepseek-ai/* 单一版本解析，dsh-* 与 cordis 族版本对齐', () => {
+    expect(lockVersions.size).toBeGreaterThan(0);
+    const multiVersion = [...lockVersions]
+      .filter(([, vers]) => vers.size !== 1)
+      .map(([name, vers]) => `${name}: ${[...vers].join(', ')}`);
+    expect(multiVersion).toEqual([]);
+
+    const mismatchedDsh = [...lockVersions]
+      .filter(([name]) => name.startsWith(DSH_PREFIX))
+      .filter(([, vers]) => [...vers][0] !== targetVersion)
+      .map(([name, vers]) => `${name}@${[...vers][0]}`);
+    expect(mismatchedDsh).toEqual([]);
+
+    for (const name of SHARED_DEEPSEEK_PACKAGES) {
+      expect(lockVersions.get(name)?.size, `${name} 缺失或存在多版本`).toBe(1);
+    }
+    const loaderVer = [...(lockVersions.get('@deepseek-ai/cordis-plugin-loader') ?? [])][0];
+    expect([...(lockVersions.get('@deepseek-ai/cordis-plugin-include') ?? [])][0]).toBe(loaderVer);
+    expect([...(lockVersions.get('@deepseek-ai/cordis-plugin-group') ?? [])][0]).toBe(loaderVer);
   });
 
   it('pnpm-lock.yaml 中全部 @deepseek-ai/* 均列入 minimumReleaseAgeExclude 且无旧版本残留', () => {

@@ -39,19 +39,65 @@ describe('release-archive planArchive', () => {
 });
 
 describe('publish-guard isVersionPublished', () => {
-  it('404 视为未发布，200 按 versions 字段判定', async () => {
-    const notFound = await isVersionPublished('dsh-plugin-demo', '0.1.0', async () => ({
-      status: 404,
-      ok: false,
-      json: async () => ({}),
-    }));
-    expect(notFound).toBe(false);
+  it('命中版本返回 true，缺失版本或 404 返回 false，非 2xx 抛错并发送预期请求头', async () => {
+    const calls: Array<{ url: string; accept?: string }> = [];
+    const hit = await isVersionPublished('dsh-plugin-lark-bridge', '0.4.31', async (url, init) => {
+      calls.push({
+        url,
+        ...(init?.headers?.accept === undefined ? {} : { accept: init.headers.accept }),
+      });
+      return {
+        status: 200,
+        ok: true,
+        async json() {
+          return { versions: { '0.4.31': {}, '0.4.30': {} } };
+        },
+      };
+    });
+    expect(hit).toBe(true);
+    expect(calls[0]).toEqual({
+      url: 'https://registry.npmjs.org/dsh-plugin-lark-bridge',
+      accept: 'application/vnd.npm.install-v1+json',
+    });
 
-    const exists = await isVersionPublished('dsh-plugin-demo', '0.1.0', async () => ({
+    const miss = await isVersionPublished('dsh-plugin-lark-bridge', '0.4.32', async () => ({
       status: 200,
       ok: true,
-      json: async () => ({ versions: { '0.1.0': {} } }),
+      async json() {
+        return { versions: { '0.4.31': {} } };
+      },
     }));
-    expect(exists).toBe(true);
+    expect(miss).toBe(false);
+
+    const notFound = await isVersionPublished('@scope/pkg', '0.1.0', async (url) => {
+      expect(url).toBe('https://registry.npmjs.org/%40scope%2Fpkg');
+      return {
+        status: 404,
+        ok: false,
+        async json() {
+          return {};
+        },
+      };
+    });
+    expect(notFound).toBe(false);
+
+    const noVersions = await isVersionPublished('dsh-plugin-lark-bridge', '0.1.0', async () => ({
+      status: 200,
+      ok: true,
+      async json() {
+        return {};
+      },
+    }));
+    expect(noVersions).toBe(false);
+
+    await expect(
+      isVersionPublished('dsh-plugin-lark-bridge', '0.1.0', async () => ({
+        status: 503,
+        ok: false,
+        async json() {
+          return {};
+        },
+      })),
+    ).rejects.toThrow(/HTTP 503/);
   });
 });

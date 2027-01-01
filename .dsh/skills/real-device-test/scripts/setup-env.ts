@@ -48,6 +48,7 @@ export interface RdtEnvCustomization {
   readonly mockDirectivePath?: string;
   readonly seedWorkspace?: (ctx: {
     readonly workspace: string;
+    readonly dshHome: string;
     readonly profileDir: string;
     readonly pkgDir: string;
     readonly repo: string;
@@ -406,7 +407,7 @@ async function main(): Promise<void> {
     'utf8',
   );
   if (custom.seedWorkspace) {
-    await custom.seedWorkspace({ workspace, profileDir, pkgDir, repo });
+    await custom.seedWorkspace({ workspace, dshHome, profileDir, pkgDir, repo });
   }
 
   const reg = registerWorkspace({ profileDir, workspace, repo, primaryRepo });

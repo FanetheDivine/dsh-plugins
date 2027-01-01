@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  hasInlineDirectiveTurn,
   isToolResultMessage,
   type MockMessage,
   parseMockDirective,
@@ -213,5 +214,51 @@ describe('MOCK_TOOL 单工具与一次性多工具并行调用解析与规划', 
       tools: [{ name: 'demo_echo' }],
     });
     expect(plan).toEqual({ kind: 'text', text: 'mock：工具返回 [rdt] a\n[rdt] b' });
+  });
+});
+
+describe('hasInlineDirectiveTurn 与既有触发标记回合区分', () => {
+  it('识别当前回合由内联指令发起，包括指令后的工具结果回合', () => {
+    expect(hasInlineDirectiveTurn([msg('user', 'MOCK_TEXT:hi')])).toBe(true);
+    expect(
+      hasInlineDirectiveTurn([
+        msg('user', 'MOCK_TOOL:read {"file_path":"README.md"}'),
+        msg('user', '<runtime-context />'),
+      ]),
+    ).toBe(true);
+    expect(
+      hasInlineDirectiveTurn([
+        msg('user', 'MOCK_TOOL:read {"file_path":"README.md"}'),
+        msg('assistant', ''),
+        msg('tool', 'content'),
+      ]),
+    ).toBe(true);
+  });
+
+  it('普通回合与既有 RDT 触发标记工具回合返回 false', () => {
+    expect(hasInlineDirectiveTurn([msg('user', '普通消息')])).toBe(false);
+    expect(
+      hasInlineDirectiveTurn([
+        msg('user', '[RDT_TOOL_STEP] 标准模式'),
+        msg('assistant', ''),
+        msg('tool', 'content'),
+      ]),
+    ).toBe(false);
+    expect(
+      hasInlineDirectiveTurn([
+        msg('user', 'MOCK_TEXT:previous'),
+        msg('assistant', 'previous'),
+        msg('user', '[RDT_PARALLEL_SHELL] 标准模式'),
+        msg('assistant', ''),
+        msg('tool', 'content'),
+      ]),
+    ).toBe(false);
+    expect(
+      hasInlineDirectiveTurn([
+        msg('user', 'MOCK_TEXT:previous'),
+        msg('assistant', 'previous'),
+        msg('user', '普通消息'),
+      ]),
+    ).toBe(false);
   });
 });
