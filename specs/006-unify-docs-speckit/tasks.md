@@ -47,13 +47,13 @@ description: "Task list for 006 unify docs, constitution, speckit and skills"
 
 **Independent Test**: 审查全部 7 份根 `docs/*.md`，确认 0 单仓残留、0 指向 `AGENTS.md`/`.specify/constitution.md`/`.agents/skills/` 的链接、0 历史对比与 0 宪章门禁复述。
 
-- [ ] T006 [P] [US1] 新增 `docs/known-risks.md` 收口全仓公共插件与 monorepo 已知风险（宿主版本、rc 依赖 `minimumReleaseAgeExclude`、共享宿主实例、前端产物与配置面板、严格配置、国际化回退、Windows 长路径）
-- [ ] T007 [P] [US1] 重写 `docs/development.md`：更新本地加载（含 `dsh plugin add` 与 `packages/<pkg>/dist`）、热更新、前端构建（删除矛盾 `build:types`）、CI 与 Trusted Publishing 首次绑定流程、依赖升级（含 `pnpm dedupe --check`，移出 `practical-tool-bundle` 专属宿主 `glob`/`grep` 核对）与真实 monorepo 文件地图；删除重复 Spec Kit 流程表、宪章/AGENTS/skill 链接与 `a[href]` 门禁
-- [ ] T008 [P] [US1] 重写 `docs/testing.md`：保留三层测试静态架构、`tsconfig.test.json`、完整进出包事实清单与真实根 `tests/` 清单；移除 `MUST`/`禁止` 门禁、单仓模板测试表与指向宪章/skill 的循环链接
-- [ ] T009 [P] [US3] 重写 `docs/documentation.md`：保留多层文档静态归属表（根与 `packages/<pkg>/`）、单向引用层级结构图与文件组织事实；移除已收口到宪章原则 III 的 `MUST`/`禁止` 门禁与循环链接
-- [ ] T010 [P] [US1] 重写 `docs/scripts.md`：保留 `tsconfig.scripts.json` 运行事实与全仓脚本清单（补齐 `browser-ops.ts` 与各包 `rdt/` 说明）；移除已收口到宪章原则 VII 的 `MUST`/`禁止` 门禁与循环链接
-- [ ] T011 [P] [US1] 重写 `docs/i18n.md`：保留元数据与前端字典静态架构、补齐包图标 `./icon`、多行 `rows/<子路径>/locale/*.json` 与 `icon.svg`（36×36）规范、新增语言步骤与 monorepo 校验命令；移除已收口到宪章原则 VI 的 `## 约束` 门禁
-- [ ] T012 [P] [US1] 更新 `docs/template-conversion.md`：补回维护 `packages/template` 自身的示例可用性说明，清除向上引用 `AGENTS.md` 的硬编码表述
+- [X] T006 [P] [US1] 新增 `docs/known-risks.md` 收口全仓公共插件与 monorepo 已知风险（宿主版本、rc 依赖 `minimumReleaseAgeExclude`、共享宿主实例、前端产物与配置面板、严格配置、国际化回退、Windows 长路径）
+- [X] T007 [P] [US1] 重写 `docs/development.md`：更新本地加载（含 `dsh plugin add` 与 `packages/<pkg>/dist`）、热更新、前端构建（删除矛盾 `build:types`）、CI 与 Trusted Publishing 首次绑定流程、依赖升级（含 `pnpm dedupe --check`，移出 `practical-tool-bundle` 专属宿主 `glob`/`grep` 核对）与真实 monorepo 文件地图；删除重复 Spec Kit 流程表、宪章/AGENTS/skill 链接与 `a[href]` 门禁
+- [X] T008 [P] [US1] 重写 `docs/testing.md`：保留三层测试静态架构、`tsconfig.test.json`、完整进出包事实清单与真实根 `tests/` 清单；移除 `MUST`/`禁止` 门禁、单仓模板测试表与指向宪章/skill 的循环链接
+- [X] T009 [P] [US3] 重写 `docs/documentation.md`：保留多层文档静态归属表（根与 `packages/<pkg>/`）、单向引用层级结构图与文件组织事实；移除已收口到宪章原则 III 的 `MUST`/`禁止` 门禁与循环链接
+- [X] T010 [P] [US1] 重写 `docs/scripts.md`：保留 `tsconfig.scripts.json` 运行事实与全仓脚本清单（补齐 `browser-ops.ts` 与各包 `rdt/` 说明）；移除已收口到宪章原则 VII 的 `MUST`/`禁止` 门禁与循环链接
+- [X] T011 [P] [US1] 重写 `docs/i18n.md`：保留元数据与前端字典静态架构、补齐包图标 `./icon`、多行 `rows/<子路径>/locale/*.json` 与 `icon.svg`（36×36）规范、新增语言步骤与 monorepo 校验命令；移除已收口到宪章原则 VI 的 `## 约束` 门禁
+- [X] T012 [P] [US1] 更新 `docs/template-conversion.md`：补回维护 `packages/template` 自身的示例可用性说明，清除向上引用 `AGENTS.md` 的硬编码表述
 
 ---
 
