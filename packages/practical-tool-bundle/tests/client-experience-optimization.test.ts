@@ -24,6 +24,7 @@ describe('体验优化配置草稿与差异写入', () => {
         reasoningReset: false,
         extendTurnFork: false,
         classicMarkdown: false,
+        rightbarOverlay: false,
       }),
     ).toEqual({
       sidebarFileTools: false,
@@ -33,6 +34,7 @@ describe('体验优化配置草稿与差异写入', () => {
       reasoningReset: false,
       extendTurnFork: false,
       classicMarkdown: false,
+      rightbarOverlay: false,
     });
   });
 
@@ -45,6 +47,7 @@ describe('体验优化配置草稿与差异写入', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: true,
     });
     expect(experienceOptimizationConfigOps(baseline, baseline)).toEqual([]);
     expect(
@@ -57,6 +60,7 @@ describe('体验优化配置草稿与差异写入', () => {
           reasoningReset: false,
           extendTurnFork: false,
           classicMarkdown: false,
+          rightbarOverlay: false,
         },
         baseline,
       ),
@@ -66,6 +70,7 @@ describe('体验优化配置草稿与差异写入', () => {
       { op: 'set', path: ['reasoningReset'], value: false },
       { op: 'set', path: ['extendTurnFork'], value: false },
       { op: 'set', path: ['classicMarkdown'], value: false },
+      { op: 'set', path: ['rightbarOverlay'], value: false },
     ]);
   });
 });

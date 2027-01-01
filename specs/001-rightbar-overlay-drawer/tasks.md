@@ -20,18 +20,18 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 ### Tests for Phase 1
 
-- [ ] T001 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/experience-optimization.test.ts` 补齐 `rightbarOverlay` 默认开启、关闭、缺省与非法值的解析断言
-- [ ] T002 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-experience-optimization.test.ts` 把配置草稿断言更新为 8 个开关并覆盖 `rightbarOverlay` 差异写入
-- [ ] T003 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/row-status.test.ts` 与 `packages/practical-tool-bundle/tests/status-route.test.ts` 断言 `rightbarOverlay` 状态读取、缺省与非法值回落
-- [ ] T004 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-status.test.ts` 断言 `rightbarOverlay` 按需加载与卸载 `client.rightbar-overlay.js`
+- [X] T001 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/experience-optimization.test.ts` 补齐 `rightbarOverlay` 默认开启、关闭、缺省与非法值的解析断言
+- [X] T002 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-experience-optimization.test.ts` 把配置草稿断言更新为 8 个开关并覆盖 `rightbarOverlay` 差异写入
+- [X] T003 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/row-status.test.ts` 与 `packages/practical-tool-bundle/tests/status-route.test.ts` 断言 `rightbarOverlay` 状态读取、缺省与非法值回落
+- [X] T004 [P] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-status.test.ts` 断言 `rightbarOverlay` 按需加载与卸载 `client.rightbar-overlay.js`
 
 ### Implementation for Phase 1
 
-- [ ] T005 [P] 在 `packages/practical-tool-bundle/src/experience-optimization/index.ts` 为 `ExperienceOptimizationConfig`、`Config`、`ResolvedExperienceOptimizationConfig` 与 `resolveExperienceOptimizationConfig` 增加 `rightbarOverlay`，默认 `true` 且 `volatile`
-- [ ] T006 [P] 在 `packages/practical-tool-bundle/src/rows.ts` 的 `RowName` 与 `packages/practical-tool-bundle/src/row-status.ts` 的缺省值与 `readSwitch` 增加 `rightbarOverlay`
-- [ ] T007 [P] 在 `packages/practical-tool-bundle/src/client/status.ts` 增加 `ChunkKey` 与 `CHUNKS` 项，加载 `client.rightbar-overlay.js` 的 `installRightbarOverlay`；在 `packages/practical-tool-bundle/tsdown.config.ts` 的 `CLIENT_CHUNKS` 登记 `client.rightbar-overlay.js` 指向 `src/client/rightbar-overlay.ts`
-- [ ] T008 [P] 在 `packages/practical-tool-bundle/src/client/experience-optimization.tsx` 增加第 8 个开关字段、默认值与 `SWITCH_FIELDS` 顺序，并把注释中的七项改为八项
-- [ ] T009 [P] 在 `packages/practical-tool-bundle/src/client/locales.ts` 增加 `experienceOptimization.rightbarOverlay.label` 与 `hint` 的中英文文案，中文开关名使用「右侧栏悬浮覆盖」，英文使用 sentence case 的 `Right sidebar overlay`
+- [X] T005 [P] 在 `packages/practical-tool-bundle/src/experience-optimization/index.ts` 为 `ExperienceOptimizationConfig`、`Config`、`ResolvedExperienceOptimizationConfig` 与 `resolveExperienceOptimizationConfig` 增加 `rightbarOverlay`，默认 `true` 且 `volatile`
+- [X] T006 [P] 在 `packages/practical-tool-bundle/src/rows.ts` 的 `RowName` 与 `packages/practical-tool-bundle/src/row-status.ts` 的缺省值与 `readSwitch` 增加 `rightbarOverlay`
+- [X] T007 [P] 在 `packages/practical-tool-bundle/src/client/status.ts` 增加 `ChunkKey` 与 `CHUNKS` 项，加载 `client.rightbar-overlay.js` 的 `installRightbarOverlay`；在 `packages/practical-tool-bundle/tsdown.config.ts` 的 `CLIENT_CHUNKS` 登记 `client.rightbar-overlay.js` 指向 `src/client/rightbar-overlay.ts`
+- [X] T008 [P] 在 `packages/practical-tool-bundle/src/client/experience-optimization.tsx` 增加第 8 个开关字段、默认值与 `SWITCH_FIELDS` 顺序，并把注释中的七项改为八项
+- [X] T009 [P] 在 `packages/practical-tool-bundle/src/client/locales.ts` 增加 `experienceOptimization.rightbarOverlay.label` 与 `hint` 的中英文文案，中文开关名使用「右侧栏悬浮覆盖」，英文使用 sentence case 的 `Right sidebar overlay`
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，执行 `pnpm format` 后提交 Phase 1。
 

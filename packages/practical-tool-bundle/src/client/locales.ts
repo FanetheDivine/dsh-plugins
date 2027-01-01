@@ -309,6 +309,9 @@ export const zh = {
   'experienceOptimization.classicMarkdown.label': '经典 Markdown 样式',
   'experienceOptimization.classicMarkdown.hint':
     '启用经典 Markdown 排版，包含加粗标题与正文强调、蓝色链接、浅底边框行内代码与左竖线引用块。',
+  'experienceOptimization.rightbarOverlay.label': '右侧栏悬浮覆盖',
+  'experienceOptimization.rightbarOverlay.hint':
+    '右侧栏浮在对话区之上不再挤压对话区，可拖动左边缘调整宽度，最宽到左侧栏右边缘。',
   'experienceOptimization.save': '保存',
   'experienceOptimization.saving': '保存中…',
   'experienceOptimization.saved': '已保存并生效。',
@@ -666,6 +669,9 @@ export const en: Record<PracticalToolKey, string> = {
   'experienceOptimization.classicMarkdown.label': 'Classic Markdown style',
   'experienceOptimization.classicMarkdown.hint':
     'Uses classic Markdown typography with bolder headings and strong text, blue links, bordered inline code, and left-border blockquotes.',
+  'experienceOptimization.rightbarOverlay.label': 'Right sidebar overlay',
+  'experienceOptimization.rightbarOverlay.hint':
+    'Floats the right sidebar over the conversation without squeezing it, and lets you drag its left edge as wide as the left sidebar edge.',
   'experienceOptimization.save': 'Save',
   'experienceOptimization.saving': 'Saving…',
   'experienceOptimization.saved': 'Saved and applied.',

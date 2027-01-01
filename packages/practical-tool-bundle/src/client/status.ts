@@ -61,7 +61,8 @@ type ChunkKey =
   | 'disableTransitions'
   | 'keepTerminalMounted'
   | 'extendTurnFork'
-  | 'classicMarkdown';
+  | 'classicMarkdown'
+  | 'rightbarOverlay';
 
 /** 单个界面块挂载器。 */
 type ChunkInstaller = (ctx: Context) => void;
@@ -211,6 +212,17 @@ const CHUNKS: readonly Chunk[] = [
           process.env.VITEST ? () => import('./classic-markdown.ts') : undefined,
         )
       ).installClassicMarkdown,
+  },
+  {
+    key: 'rightbarOverlay',
+    file: 'client.rightbar-overlay.js',
+    load: async () =>
+      (
+        await loadClientChunk<{ installRightbarOverlay: ChunkInstaller }>(
+          'client.rightbar-overlay.js',
+          process.env.VITEST ? () => import('./rightbar-overlay.ts') : undefined,
+        )
+      ).installRightbarOverlay,
   },
 ];
 
