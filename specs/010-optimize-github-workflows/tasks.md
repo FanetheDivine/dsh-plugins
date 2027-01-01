@@ -18,8 +18,8 @@ description: "Task list for 010-optimize-github-workflows (GitHub Actions harden
 
 **Purpose**: 引入 `@changesets/cli`、初始化 `.changeset/` 配置并更新根包脚本声明，为后续工作流与发布脚本提供前置底座。
 
-- [ ] T001 在 `pnpm-workspace.yaml` 的 `catalog:` 中新增 `@changesets/cli` 并在 `package.json` 的 `devDependencies` 与 `scripts` 中声明 `changeset`、`changeset:add`、`version-packages`、`release:publish`（移除旧 `release`），随后运行 `pnpm install` 更新 `pnpm-lock.yaml`
-- [ ] T002 [P] 新建 `.changeset/config.json`（`changelog: "@changesets/cli/changelog"`、`access: "public"`、`baseBranch: "main"`、`updateInternalDependencies: "patch"`、`ignore: ["dsh-plugin-template"]`）与 `.changeset/README.md`
+- [X] T001 在 `pnpm-workspace.yaml` 的 `catalog:` 中新增 `@changesets/cli` 并在 `package.json` 的 `devDependencies` 与 `scripts` 中声明 `changeset`、`changeset:add`、`version-packages`、`release:publish`（移除旧 `release`），随后运行 `pnpm install` 更新 `pnpm-lock.yaml`
+- [X] T002 [P] 新建 `.changeset/config.json`（`changelog: "@changesets/cli/changelog"`、`access: "public"`、`baseBranch: "main"`、`updateInternalDependencies: "patch"`、`ignore: ["dsh-plugin-template"]`）与 `.changeset/README.md`
 
 **Checkpoint**: 运行 `pnpm changeset status` 验证配置可解析，执行 `pnpm format` 并提交 Phase 1（含 `[X]` 勾选）。
 

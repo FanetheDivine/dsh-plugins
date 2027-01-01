@@ -22,10 +22,14 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "affected": "node scripts/affected.ts",
-    "release": "node scripts/release-package.ts"
+    "changeset": "changeset",
+    "changeset:add": "node scripts/add-changeset.ts",
+    "version-packages": "changeset version",
+    "release:publish": "node scripts/changeset-publish.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@changesets/cli": "catalog:",
     "@types/node": "catalog:",
     "playwright": "catalog:",
     "typescript": "catalog:",
