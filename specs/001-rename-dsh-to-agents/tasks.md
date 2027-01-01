@@ -79,7 +79,7 @@ description: "Task list for renaming .dsh/ to .agents/"
 
 **Purpose**: 按 `quickstart.md` 执行端到端审计、脚本烟测与全仓质量门禁验证。
 
-- [ ] T016 按 `specs/001-rename-dsh-to-agents/quickstart.md` 核对 `.agents/` 文件数量与 8 个 `100755` 权限位、执行全仓 `git grep` 残留 `.dsh` 审计、验证 8 个 CLI 脚本 `--help` 输出、核对更新后的文档相对链接均存在，并运行全仓 `pnpm full-check` 确认退出码为 0
+- [X] T016 按 `specs/001-rename-dsh-to-agents/quickstart.md` 核对 `.agents/` 文件数量与 8 个 `100755` 权限位、执行全仓 `git grep` 残留 `.dsh` 审计、验证 8 个 CLI 脚本 `--help` 输出、核对更新后的文档相对链接均存在，并运行全仓 `pnpm full-check` 确认退出码为 0
 
 ---
 
