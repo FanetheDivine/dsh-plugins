@@ -23,3 +23,32 @@
   - `packages/meta-tools/src/constants.ts` 与 `packages/meta-tools/src/client/config-page.tsx` 声明了 14 个工具开关（分组 `workspace`、`sessionRead`、`sessionManage`）、默认模型选择器（`[data-dsh-meta-tools-model="default"]`）与默认预设选择器（`[data-dsh-meta-tools-preset="default"]`），通过 `plugins.row.config` 槽位挂载配置页。
 - **宪章与测试约束**：
   - 遵循 `.specify/constitution.md` 原则 II（自封闭与四重隔离）、原则 IV（`pnpm check:root` 与受影响包 `full-check`）、原则 V（仅使用仓库内相对路径或公开 URL）、原则 VII（TS 脚本规范与输出克制）。
+
+## Technical Decisions
+
+### Decision 1: `better-mcp` 后端 B5 隔离 Turn 边界验证原子拦截
+
+- **Decision**: 在 `packages/better-mcp/rdt/run-test.ts` 的 B5 中，使用独立新会话 `rdt-mock-tool-blocked`（会话首轮，`lazy: false` 默认 active）验证 `MOCK_TOOL:mcp__demo__ping_mcp` 与 `MOCK_TOOL:missing_tool` 混合调用时的原子拦截。
+- **Rationale**: `better-mcp` 按设计在任意 Turn 结束后重置全部服务器为 `inactive`。在首轮开启的新会话上执行混合拦截，`mcp__demo__ping_mcp` 处于可见状态，`missing_tool` 未注册，能够准确验证仅报 `missing_tool` 不可用且零工具执行。
+- **Alternatives considered**: 改为仅使用 `mcp_manage` 与 `missing_tool` 组合会跳过真实 MCP 服务器的工具可用性路径，验证力度弱于新会话首轮方案。
+
+### Decision 2: Web GUI 浏览器用例显式选择传统/标准模式预设
+
+- **Decision**: 在 `packages/better-mcp/rdt/browser-test.ts`（C3）、`packages/template/rdt/browser-test.ts`（C1 与 `sendEcho`）与 `packages/meta-tools/rdt/browser-test.ts`（C1）发送工具调用消息前，复用 `selectStandardPreset` 辅助函数，匹配 `/传统模式|标准模式|Legacy|Standard/` 切换会话模式。
+- **Rationale**: `@deepseek-ai/dsh@0.4.1-alpha.1` Web GUI 默认启动智能体模式（PTC），模型工具列表仅含 `run_code`。在发送直接工具调用指令前切换为传统/标准模式，既兼容中英文标签也兼容 0.4.1 新文案。
+- **Alternatives considered**: 改写 `cordis.patch.yml` 强制修改宿主默认预设会偏离真实用户默认界面行为，也无法覆盖新会话草稿预设切换路径。
+
+### Decision 3: `template` 与 `meta-tools` 浏览器用例统一适配 0.4.1-alpha.1 插件详情页
+
+- **Decision**: 复用 `packages/lark-bridge/rdt/browser-test.ts` 已验证的 0.4.1-alpha.1 交互方式：进入插件页后点击 `[data-plugin-package="<plugin>"]` 卡片进入 `[data-plugin-detail="<plugin>"]`，在详情页内检查启用开关（`getByRole('switch')`），切换到「设置」/「Settings」标签页后再点击配置按钮打开 `[data-plugin-config]`。
+- **Rationale**: 0.4.1-alpha.1 宿主将插件启用开关与行配置入口迁移至插件详情页，与 `lark-bridge` 和 `skill-folder` 已通过的浏览器用例保持一致。
+- **Alternatives considered**: 仅保留旧列表页选择器在 0.4.1-alpha.1 上必然超时失败。
+
+### Decision 4: `meta-tools` 真机用例全面按插件真实能力设计
+
+- **Decision**:
+  - `packages/meta-tools/rdt/env-config.ts` 仅写入 `- id: "dsh-plugin-meta-tools"`（合法默认全开配置）。
+  - `packages/meta-tools/rdt/run-test.ts` 保留 A1 装载与产物校验，重构 B1–B6 覆盖元工具调用（`workspace_list`、`list_models`、`list_presets`、`session_list`）、工作区增改删闭环（在隔离 `runRoot` 下创建临时目录）、volatile 工具开关热重载（关闭与恢复 `workspace_list` 且 uid 不变）、严格配置校验（拒绝未知键与半配默认模型并恢复激活）、`MOCK_TEXT` 与 `MOCK_TOOL` 多工具并行及原子拦截。
+  - `packages/meta-tools/rdt/browser-test.ts` 实现 C1–C5：传统/标准模式调用 `workspace_list` 与工具卡片、插件详情页启用校验、行配置页渲染（默认模型选择器、默认预设选择器与三组 14 个工具开关）、切换 `workspace_list` 开关保存写入 `cordis.patch.yml` 并还原、控制台与页面零报错。
+- **Rationale**: 直接覆盖 `dsh-plugin-meta-tools` 的全部宿主服务集成点与前端配置表单契约，并确保所有操作严格封闭在隔离目录中。
+- **Alternatives considered**: 仅删掉 `prefix` 而不重写 `run-test.ts` 与 `browser-test.ts` 仍会因 `demo_echo` 与 `[data-dsh-template-demo]` 缺失而失败。
