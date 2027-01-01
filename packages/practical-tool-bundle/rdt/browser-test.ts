@@ -406,7 +406,7 @@ async function submitPrompt(text: string): Promise<void> {
   for (let index = 0; index < lines.length; index += 1) {
     if (index > 0) await page.keyboard.press('Shift+Enter');
     const line = lines[index];
-    if (line) await page.keyboard.type(line);
+    if (line) await page.keyboard.insertText(line);
   }
   const send = page.getByRole('button', { name: '发送消息' });
   assert.equal(await send.isEnabled(), true, '发送按钮不可用');
@@ -3773,6 +3773,11 @@ try {
         );
       }
     };
+    const reloaded = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    if (reloaded?.status() !== 200)
+      throw new Error(`重新打开 GUI 失败：HTTP ${reloaded?.status()}`);
+    await page.waitForTimeout(2500);
+    await dismissWelcome(page);
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
     await submitPrompt(formatMockText(`[${dirPath}](${dirPath})`));
@@ -3806,6 +3811,7 @@ try {
       '重复点击同一目录链接改变了侧栏 Tab 数量',
     );
 
+    await closeRightPanel();
     await submitPrompt(formatMockText(`[${filePath}](${filePath})`));
     await closeRightPanel();
     const fileLink = page.getByRole('button', { name: filePath, exact: true }).last();

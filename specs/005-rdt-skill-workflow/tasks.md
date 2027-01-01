@@ -69,8 +69,8 @@ description: "Task list for real-device-test skill delivery, GUI reuse, mock HMR
 
 **Purpose**: 全仓质量门禁与真实隔离 DSH 端到端验证。
 
-- [ ] T012 运行全仓 `pnpm full-check` 校验类型检查、Biome、全部根级单测与各插件包构建及打包检查（Constitution Principle IV）
-- [ ] T013 `[Real-Device: DSH]` 对 `practical-tool-bundle` 执行四重隔离真机测试（`setup-env.ts` -> `run-test.ts` -> `gui-up.ts` -> `sync-mock.ts` 热重载验证 -> 后台启动 `browser-test.ts` 验证 `C9`/`E17` 与全量用例），保持隔离 GUI 运行并向用户交付 `guiUrl`、`C9` 验证会话、15 秒中断命令与清理命令
+- [X] T012 运行全仓 `pnpm full-check` 校验类型检查、Biome、全部根级单测与各插件包构建及打包检查（Constitution Principle IV）
+- [X] T013 `[Real-Device: DSH]` 对 `practical-tool-bundle` 执行四重隔离真机测试（`setup-env.ts` -> `run-test.ts` -> `gui-up.ts` -> `sync-mock.ts` 热重载验证 -> 后台启动 `browser-test.ts` 验证 `C9`/`E17` 与全量用例），保持隔离 GUI 运行并向用户交付 `guiUrl`、`C9` 验证会话、15 秒中断命令与清理命令
 
 ## Dependencies & Execution Order
 
