@@ -23,11 +23,11 @@ description: "Task list for adding external HTTP/HTTPS URL Markdown link rule to
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T001 [US1] `[Unit: Function I/O]` Add cross-platform and switch-independent HTTP/HTTPS URL Markdown link contract assertions in `packages/practical-tool-bundle/tests/codex-behavior.test.ts`
+- [X] T001 [US1] `[Unit: Function I/O]` Add cross-platform and switch-independent HTTP/HTTPS URL Markdown link contract assertions in `packages/practical-tool-bundle/tests/codex-behavior.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] Add shared `URL_REFERENCE_RULE` constant and include it in `WINDOWS_FILE_REFERENCES` and `POSIX_FILE_REFERENCES` in `packages/practical-tool-bundle/src/codex-behavior/prompts.ts`
+- [X] T002 [US1] Add shared `URL_REFERENCE_RULE` constant and include it in `WINDOWS_FILE_REFERENCES` and `POSIX_FILE_REFERENCES` in `packages/practical-tool-bundle/src/codex-behavior/prompts.ts`
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-practical-tool-bundle exec vitest run tests/codex-behavior.test.ts`, format, and commit Phase 1 with `[X]` markers.
 

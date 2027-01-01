@@ -235,6 +235,42 @@ describe('codex-behavior: 完整系统提示词与插件生命周期', () => {
     expect(darwinPrompt.endsWith(`\n\n${darwinRefSection}`)).toBe(true);
   });
 
+  it('Windows 与 POSIX 文件引用段落均包含完整协议外部 URL Markdown 链接规范且独立于开关生效', () => {
+    const switchCombos = [
+      { subagent: true, web: true },
+      { subagent: false, web: true },
+      { subagent: true, web: false },
+      { subagent: false, web: false },
+    ] as const;
+
+    for (const platform of ['win32', 'linux', 'darwin'] as const) {
+      const refSection = buildFileReferencesSection(platform);
+      const bullets = refSection.split('\n').filter((line) => line.startsWith('- '));
+      const urlBullets = bullets.filter(
+        (line) =>
+          line.includes('http://') &&
+          line.includes('https://') &&
+          /\[[^\]]+\]\(https?:\/\/[^)\s]+\)/.test(line),
+      );
+      expect(urlBullets).toHaveLength(1);
+      expect(urlBullets[0]).not.toMatch(/`web_search`|`web_fetch`/);
+
+      for (const options of switchCombos) {
+        const prompt = buildLiteCompletePrompt(platform, options);
+        expect(prompt.endsWith(`\n\n${refSection}`)).toBe(true);
+      }
+    }
+
+    const winUrlLine = buildFileReferencesSection('win32')
+      .split('\n')
+      .find((line) => /\[[^\]]+\]\(https?:\/\/[^)\s]+\)/.test(line));
+    const linuxUrlLine = buildFileReferencesSection('linux')
+      .split('\n')
+      .find((line) => /\[[^\]]+\]\(https?:\/\/[^)\s]+\)/.test(line));
+    expect(winUrlLine).toBeDefined();
+    expect(winUrlLine).toBe(linuxUrlLine);
+  });
+
   it('Using your tools 不含 @path 条目、subagent 位于段末，并按 4 种开关组合条件省略条目', () => {
     /** 提取 Using your tools 段的顶层 `- ` 条目列表。 */
     const topItemsOf = (section: string): string[] =>

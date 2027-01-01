@@ -157,21 +157,27 @@ export const COMMUNICATION = `## Communication
 - Correct an earlier statement only when the error affects code, conclusions, or decisions, stating the correction plainly. A follow-up question implies no prior error.
 - Before finishing, state what changed, what was verified, and what remains open.`;
 
-/** Windows 平台文件与代码行引用段落。 */
+/** 外部 HTTP/HTTPS URL 引用规则。 */
+const URL_REFERENCE_RULE =
+  '- Every HTTP/HTTPS URL MUST be written as a Markdown link [label](url) with its full http:// or https:// scheme, e.g. [Example](https://example.com).';
+
+/** Windows 平台文件、代码行与 URL 引用段落。 */
 const WINDOWS_FILE_REFERENCES = `## File references
 
 - Every file or line reference MUST be written as a Markdown link [label](destination).
 - [label] MUST be a short filename or relative path, adding :10 or :10-20 when citing lines.
 - (destination) MUST be a Windows absolute path starting directly with the drive letter and forward slashes (omit any leading slash and file:// prefix), adding #L10 or #L10-L20 when citing lines.
-- Examples: [file.ts](C:/dir/file.ts), [file.ts:10](C:/dir/file.ts#L10), [file.ts:10-20](C:/dir/file.ts#L10-L20).`;
+- Examples: [file.ts](C:/dir/file.ts), [file.ts:10](C:/dir/file.ts#L10), [file.ts:10-20](C:/dir/file.ts#L10-L20).
+${URL_REFERENCE_RULE}`;
 
-/** POSIX 平台文件与代码行引用段落。 */
+/** POSIX 平台文件、代码行与 URL 引用段落。 */
 const POSIX_FILE_REFERENCES = `## File references
 
 - Every file or line reference MUST be written as a Markdown link [label](destination).
 - [label] MUST be a short filename or relative path, adding :10 or :10-20 when citing lines.
 - (destination) MUST be a filesystem absolute path starting with / (omit any file:// prefix), adding #L10 or #L10-L20 when citing lines.
-- Examples: [file.ts](/dir/file.ts), [file.ts:10](/dir/file.ts#L10), [file.ts:10-20](/dir/file.ts#L10-L20).`;
+- Examples: [file.ts](/dir/file.ts), [file.ts:10](/dir/file.ts#L10), [file.ts:10-20](/dir/file.ts#L10-L20).
+${URL_REFERENCE_RULE}`;
 
 /**
  * 按运行平台构造文件与代码行引用段落。
