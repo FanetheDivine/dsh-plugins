@@ -422,13 +422,15 @@ async function main(): Promise<void> {
       assert(lastReply.includes('pong:first'), `汇总回复缺少 first：${lastReply}`);
       assert(lastReply.includes('pong:second'), `汇总回复缺少 second：${lastReply}`);
 
+      // Turn 结束后 better-mcp 会重置全部服务器为 inactive，新建会话验证首轮混合可用与未注册工具的原子拦截。
+      const blockedAgent = await create('rdt-mock-tool-blocked');
       const blockedCalls = await turn(
-        a,
+        blockedAgent,
         'MOCK_TOOL:mcp__demo__ping_mcp {"text":"should-not-run"}\nMOCK_TOOL:missing_tool {"a":1}',
       );
       assert.equal(blockedCalls.length, 1, '包含未注册工具时应原子拒绝且不发起工具调用');
-      assert.equal(toolResults(a).length, 2, '原子拒绝后不应新增任何工具结果');
-      assert.equal(assistantReplies(a).at(-1), 'mock：工具不可用 (missing_tool)');
+      assert.equal(toolResults(blockedAgent).length, 0, '原子拒绝后不应新增任何工具结果');
+      assert.equal(assistantReplies(blockedAgent).at(-1), 'mock：工具不可用 (missing_tool)');
 
       await config({ servers: {} });
       await waitForTool('mcp__demo__ping_mcp', false);

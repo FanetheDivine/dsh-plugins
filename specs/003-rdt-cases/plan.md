@@ -65,12 +65,13 @@ specs/003-rdt-cases/
 ```text
 packages/
 ├── better-mcp/rdt/
-│   ├── run-test.ts          # 修复 B5 Turn 边界断言
-│   └── browser-test.ts      # C3 发送前切换传统/标准模式
+│   ├── env-config.ts        # 配置 agent-preset-registry (default: standard, legacyEnabled: true)
+│   └── run-test.ts          # 修复 B5 Turn 边界断言
 ├── template/rdt/
-│   └── browser-test.ts      # C1/C4 切换传统/标准模式；C2/C4/C5 适配 0.4.1 插件详情页
+│   ├── env-config.ts        # 配置 agent-preset-registry (default: standard, legacyEnabled: true)
+│   └── browser-test.ts      # C2/C4/C5 适配 0.4.1 插件详情页
 └── meta-tools/rdt/
-    ├── env-config.ts        # 移除未知 prefix 键，使用合法插件行配置
+    ├── env-config.ts        # 移除未知 prefix 键，配置合法插件行与 agent-preset-registry
     ├── run-test.ts          # 重写为 dsh-plugin-meta-tools 后端真机用例 A1, B1-B6
     └── browser-test.ts      # 重写为 dsh-plugin-meta-tools 浏览器真机用例 C1-C5
 ```

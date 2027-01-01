@@ -9,7 +9,13 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export function configureRdtEnv(ctx: { readonly pkgName: string }): RdtEnvCustomization {
   return {
-    cordisPatchLines: [`- id: ${JSON.stringify(ctx.pkgName)}`],
+    cordisPatchLines: [
+      `- id: ${JSON.stringify(ctx.pkgName)}`,
+      '- id: agent-preset-registry',
+      '  config:',
+      '    default: standard',
+      '    legacyEnabled: true',
+    ],
     mockProviderPath: path.join(DIR, 'mock-provider.ts'),
     seedWorkspace({ profileDir }) {
       copyFileSync(

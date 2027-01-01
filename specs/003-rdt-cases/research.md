@@ -32,11 +32,11 @@
 - **Rationale**: `better-mcp` 按设计在任意 Turn 结束后重置全部服务器为 `inactive`。在首轮开启的新会话上执行混合拦截，`mcp__demo__ping_mcp` 处于可见状态，`missing_tool` 未注册，能够准确验证仅报 `missing_tool` 不可用且零工具执行。
 - **Alternatives considered**: 改为仅使用 `mcp_manage` 与 `missing_tool` 组合会跳过真实 MCP 服务器的工具可用性路径，验证力度弱于新会话首轮方案。
 
-### Decision 2: Web GUI 浏览器用例显式选择传统/标准模式预设
+### Decision 2: 隔离环境配置 `agent-preset-registry` 启用 `standard` 默认预设
 
-- **Decision**: 在 `packages/better-mcp/rdt/browser-test.ts`（C3）、`packages/template/rdt/browser-test.ts`（C1 与 `sendEcho`）与 `packages/meta-tools/rdt/browser-test.ts`（C1）发送工具调用消息前，复用 `selectStandardPreset` 辅助函数，匹配 `/传统模式|标准模式|Legacy|Standard/` 切换会话模式。
-- **Rationale**: `@deepseek-ai/dsh@0.4.1-alpha.1` Web GUI 默认启动智能体模式（PTC），模型工具列表仅含 `run_code`。在发送直接工具调用指令前切换为传统/标准模式，既兼容中英文标签也兼容 0.4.1 新文案。
-- **Alternatives considered**: 改写 `cordis.patch.yml` 强制修改宿主默认预设会偏离真实用户默认界面行为，也无法覆盖新会话草稿预设切换路径。
+- **Decision**: 参考 `packages/practical-tool-bundle/rdt/env-config.ts`，在 `packages/better-mcp/rdt/env-config.ts`、`packages/template/rdt/env-config.ts` 与 `packages/meta-tools/rdt/env-config.ts` 的 `cordisPatchLines` 中统一声明 `agent-preset-registry` 配置 `default: standard` 与 `legacyEnabled: true`。
+- **Rationale**: `@deepseek-ai/dsh@0.4.1-alpha.1` 的 Web profile 默认将 `agent-preset-registry.default` 设为 `ptc`（仅暴露 `run_code`），并将 `standard` 预设标记为 `availability: legacy`（默认不在预设选择器中出现）。通过隔离补丁启用 `standard` 为默认预设，可使 Web GUI 会话直接向模型暴露被测插件工具并保持与仓库既有真机环境一致。
+- **Alternatives considered**: 仅在前端点击预设切换按钮无法在 `legacyEnabled` 为关闭时找到 `standard` 选项。
 
 ### Decision 3: `template` 与 `meta-tools` 浏览器用例统一适配 0.4.1-alpha.1 插件详情页
 

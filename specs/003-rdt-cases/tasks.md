@@ -21,9 +21,9 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 **Independent Test**: 执行 `setup-env.ts --pkg better-mcp`、`run-test.ts`、`gui-up.ts` 与 `browser-test.ts`，均以退出码 0 完成。
 
-- [ ] T001 [P] [US1] 更新 B5 用例在独立新会话首轮验证 `mcp__demo__ping_mcp` 与未注册工具 `missing_tool` 混合调用时的原子拦截 in packages/better-mcp/rdt/run-test.ts
-- [ ] T002 [P] [US1] 在 C3 新建会话后添加传统/标准模式预设切换（兼容中英文与 0.4.1 文案）再发送 `MCP_CASE:gui_demo:browser` in packages/better-mcp/rdt/browser-test.ts
-- [ ] T003 [US1] 对 `packages/better-mcp` 执行 `full-check` 与隔离真机后端/浏览器全量验证，确认 6/6 与 5/5 全通 in packages/better-mcp/rdt/run-test.ts and packages/better-mcp/rdt/browser-test.ts
+- [X] T001 [P] [US1] 更新 B5 用例在独立新会话首轮验证 `mcp__demo__ping_mcp` 与未注册工具 `missing_tool` 混合调用时的原子拦截 in packages/better-mcp/rdt/run-test.ts
+- [X] T002 [P] [US1] 配置隔离环境 `agent-preset-registry` 启用 `standard` 默认预设使 C3 对话直接暴露 `mcp_manage` 与 MCP 工具 in packages/better-mcp/rdt/env-config.ts
+- [X] T003 [US1] 对 `packages/better-mcp` 执行 `full-check` 与隔离真机后端/浏览器全量验证，确认 6/6 与 5/5 全通 in packages/better-mcp/rdt/run-test.ts and packages/better-mcp/rdt/env-config.ts
 
 **Checkpoint**: `better-mcp` 隔离真机端到端全通。
 
