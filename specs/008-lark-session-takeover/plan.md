@@ -98,7 +98,7 @@ packages/lark-bridge/
 - 必须执行隔离真机测试，命令为 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg lark-bridge --json`，随后运行 `run-test.ts` 与 `browser-test.ts`。
 - `packages/lark-bridge/rdt/cases.md` 新增/扩展用例：
   - 后端：状态与操作路由返回稳定结果；界面接管与取消接管不调用立即投递；变化记录跨取消接管保留并在调度会话下一次 `pre-step` 注入一次。
-  - 浏览器：侧栏会话行菜单与头部更多菜单接管/取消接管；`/manage` 命令切换；被接管会话标题蓝色加粗并随取消接管恢复；停用 `lark-super-agent` 行后入口与样式消失。
+  - 浏览器：侧栏会话行菜单与头部更多菜单显示「接管会话」/「取消接管」并切换状态；`/manage` 命令名称为「接管」、描述为「由调度会话接管此会话，或取消接管」；被接管会话标题蓝色加粗并随取消接管恢复；停用 `lark-super-agent` 行后入口与样式消失。
 - 人工验证提供隔离 GUI、验证会话与可粘贴的 `/manage` 操作说明；完成后按 skill 清理。
 
 ## Complexity Tracking
