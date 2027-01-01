@@ -21,7 +21,7 @@ import {
 
 const HELP = [
   '在后台启动隔离 profile 的 GUI，默认复用同状态文件健康存活的实例；传入 --restart 时先停止旧实例再重启。',
-  '用法: node .dsh/skills/real-device-test/scripts/gui-up.ts [--profile <名称> | --state <路径>] [--port <端口>] [--restart] [--json]',
+  '用法: node .agents/skills/real-device-test/scripts/gui-up.ts [--profile <名称> | --state <路径>] [--port <端口>] [--restart] [--json]',
 ].join('\n');
 
 function isPortInUse(port: number): Promise<boolean> {

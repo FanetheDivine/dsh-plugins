@@ -9,12 +9,12 @@ import {
   readRdtState,
   resolveStateTarget,
   toSlashPath,
-} from '../../../.dsh/skills/real-device-test/scripts/rdt-lib.ts';
+} from '../../../.agents/skills/real-device-test/scripts/rdt-lib.ts';
 
 /** 帮助文本。 */
 const HELP = [
   '使用 Playwright 驱动 Chrome 对隔离 GUI 执行前端真机用例（C0–C11），结果写入 browser-results.json。',
-  '用法: node .dsh/skills/real-device-test/scripts/browser-test.ts [--profile <名称> | --state <路径>]',
+  '用法: node .agents/skills/real-device-test/scripts/browser-test.ts [--profile <名称> | --state <路径>]',
   '传入 --profile 时自动定位系统临时目录下的 rdt-state.json；未传参数时读取环境变量 RDT_STATE_FILE；RDT_HEADLESS=0 时显示浏览器窗口。',
 ].join('\n');
 
@@ -173,7 +173,7 @@ async function main(): Promise<void> {
       ? `--profile ${state.profile}`
       : `--state "${toSlashPath(stateFile)}"`;
     throw new Error(
-      `状态文件缺少 guiUrl：请先运行 node .dsh/skills/real-device-test/scripts/gui-up.ts ${targetFlag} 启动隔离 GUI`,
+      `状态文件缺少 guiUrl：请先运行 node .agents/skills/real-device-test/scripts/gui-up.ts ${targetFlag} 启动隔离 GUI`,
     );
   }
 

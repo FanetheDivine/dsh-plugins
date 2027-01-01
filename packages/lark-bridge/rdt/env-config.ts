@@ -2,8 +2,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { toLinuxPath } from '../../../.dsh/skills/real-device-test/scripts/plugin-ops.ts';
-import type { RdtEnvCustomization } from '../../../.dsh/skills/real-device-test/scripts/setup-env.ts';
+import { toLinuxPath } from '../../../.agents/skills/real-device-test/scripts/plugin-ops.ts';
+import type { RdtEnvCustomization } from '../../../.agents/skills/real-device-test/scripts/setup-env.ts';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 

@@ -18,7 +18,7 @@ import {
 /** 帮助文本。 */
 const HELP = [
   '按隔离状态文件精确停止本次真机测试启动的 GUI 进程，可选 --clean 安全删除整个隔离运行目录。',
-  '用法: node .dsh/skills/real-device-test/scripts/gui-down.ts [--profile <名称> | --state <路径>] [--clean]',
+  '用法: node .agents/skills/real-device-test/scripts/gui-down.ts [--profile <名称> | --state <路径>] [--clean]',
   '传入 --profile 时自动定位系统临时目录下的 rdt-state.json；未传参数时读取环境变量 RDT_STATE_FILE。',
 ].join('\n');
 

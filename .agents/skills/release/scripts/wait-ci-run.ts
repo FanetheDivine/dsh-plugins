@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const HELP = [
   'Wait for a GitHub Actions workflow run to complete with restrained output.',
   '',
-  'Usage: node .dsh/skills/release/scripts/wait-ci-run.ts [--interval SEC] [--max-errors N] <run-id>',
+  'Usage: node .agents/skills/release/scripts/wait-ci-run.ts [--interval SEC] [--max-errors N] <run-id>',
   '',
   'Exits 0 on success/skipped/neutral, non-zero otherwise. WORKTREE_GH overrides gh.',
 ].join('\n');

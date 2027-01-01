@@ -11,7 +11,7 @@
   "include": [
     "scripts",
     ".specify/scripts",
-    ".dsh/skills/*/scripts",
+    ".agents/skills/*/scripts",
     "packages/*/rdt",
     "vitest.config.ts"
   ]

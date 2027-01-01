@@ -8,7 +8,7 @@ import {
   parseMockDirective,
   plain,
   planMockResponse,
-} from '../.dsh/skills/real-device-test/scripts/mock-directive.ts';
+} from '../.agents/skills/real-device-test/scripts/mock-directive.ts';
 
 /** 构造最小文本消息。 */
 function msg(role: string, text: string): MockMessage {

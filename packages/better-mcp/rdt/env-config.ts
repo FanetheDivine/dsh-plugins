@@ -3,7 +3,7 @@ import { copyFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { RdtEnvCustomization } from '../../../.dsh/skills/real-device-test/scripts/setup-env.ts';
+import type { RdtEnvCustomization } from '../../../.agents/skills/real-device-test/scripts/setup-env.ts';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 

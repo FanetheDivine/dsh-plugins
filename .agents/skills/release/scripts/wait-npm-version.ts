@@ -12,7 +12,7 @@ import { resolvePackageDir } from '../../../../scripts/release-archive.ts';
 const HELP = [
   'Wait until the npm registry reports the target version as the latest version.',
   '',
-  'Usage: node .dsh/skills/release/scripts/wait-npm-version.ts [--pkg DIR_OR_NAME] [--package NAME] [--version VERSION] [--interval SEC] [--timeout SEC] [--max-errors N]',
+  'Usage: node .agents/skills/release/scripts/wait-npm-version.ts [--pkg DIR_OR_NAME] [--package NAME] [--version VERSION] [--interval SEC] [--timeout SEC] [--max-errors N]',
   '',
   'When --pkg is provided, package name and version default to packages/<pkg>/package.json. NPM_BIN overrides npm.',
 ].join('\n');

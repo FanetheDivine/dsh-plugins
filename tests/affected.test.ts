@@ -81,4 +81,16 @@ describe('computeAffected', () => {
       packages: [],
     });
   });
+
+  it('修改 .agents/ 技能目录只触发根级校验', () => {
+    const res = computeAffected(
+      ['.agents/skills/release/SKILL.md', '.agents/skills/real-device-test/scripts/setup-env.ts'],
+      PACKAGES,
+    );
+    expect(res).toEqual({
+      runRoot: true,
+      allPackages: false,
+      packages: [],
+    });
+  });
 });

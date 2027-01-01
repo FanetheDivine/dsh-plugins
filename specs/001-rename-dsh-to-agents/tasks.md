@@ -37,19 +37,19 @@ description: "Task list for renaming .dsh/ to .agents/"
 
 > **NOTE: 按宪章原则 II 先行编写/更新单元测试，再完成对应实现。**
 
-- [ ] T002 [P] [US1] 在 `tests/affected.test.ts` 中新增纯函数单测，验证 `.agents/skills/` 路径变更触发 `runRoot: true`、`allPackages: false`、`packages: []`
-- [ ] T003 [P] [US1] 更新 `tests/rdt-isolation.test.ts` 导入路径为 `../.agents/skills/real-device-test/scripts/rdt-lib.ts`，保持全部 `~/.dsh` 隔离断言原样
-- [ ] T004 [P] [US1] 更新 `tests/rdt-mock-directive.test.ts` 导入路径为 `../.agents/skills/real-device-test/scripts/mock-directive.ts`
+- [X] T002 [P] [US1] 在 `tests/affected.test.ts` 中新增纯函数单测，验证 `.agents/skills/` 路径变更触发 `runRoot: true`、`allPackages: false`、`packages: []`
+- [X] T003 [P] [US1] 更新 `tests/rdt-isolation.test.ts` 导入路径为 `../.agents/skills/real-device-test/scripts/rdt-lib.ts`，保持全部 `~/.dsh` 隔离断言原样
+- [X] T004 [P] [US1] 更新 `tests/rdt-mock-directive.test.ts` 导入路径为 `../.agents/skills/real-device-test/scripts/mock-directive.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T005 [P] [US1] 更新 `tsconfig.scripts.json` 的 `include` 条目，将 `.dsh/skills/*/scripts` 改为 `.agents/skills/*/scripts`
-- [ ] T006 [P] [US1] 更新 `scripts/affected.ts` 的 `ROOT_TRIGGER_PREFIXES`，将 `.dsh/` 改为 `.agents/`
-- [ ] T007 [P] [US1] 更新 `.agents/skills/real-device-test/scripts/` 下 `setup-env.ts`（含 `mock-directive.ts` 导入重写字面量与输出提示）、`rdt-lib.ts`、`run-test.ts`、`browser-test.ts`、`gui-up.ts`、`gui-down.ts` 与 `register-workspace.ts` 中的 `.dsh/skills/` 路径，保持 `~/.dsh` 隔离校验原样
-- [ ] T008 [P] [US1] 更新 `.agents/skills/release/scripts/wait-ci-run.ts` 与 `.agents/skills/release/scripts/wait-npm-version.ts` 中的用法提示路径为 `.agents/skills/release/scripts/`
-- [ ] T009 [P] [US1] 更新 `packages/better-mcp/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`、`mock-provider.ts`）与 `packages/lark-bridge/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`、`mock-provider.ts`）中的 `.dsh/skills/` 导入与提示文案
-- [ ] T010 [P] [US1] 更新 `packages/meta-tools/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`）与 `packages/practical-tool-bundle/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`、`mock-provider.ts`）中的 `.dsh/skills/` 导入与提示文案
-- [ ] T011 [P] [US1] 更新 `packages/skill-folder/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`）与 `packages/template/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`）中的 `.dsh/skills/` 导入与提示文案
+- [X] T005 [P] [US1] 更新 `tsconfig.scripts.json` 的 `include` 条目，将 `.dsh/skills/*/scripts` 改为 `.agents/skills/*/scripts`
+- [X] T006 [P] [US1] 更新 `scripts/affected.ts` 的 `ROOT_TRIGGER_PREFIXES`，将 `.dsh/` 改为 `.agents/`
+- [X] T007 [P] [US1] 更新 `.agents/skills/real-device-test/scripts/` 下 `setup-env.ts`（含 `mock-directive.ts` 导入重写字面量与输出提示）、`rdt-lib.ts`、`run-test.ts`、`browser-test.ts`、`gui-up.ts`、`gui-down.ts` 与 `register-workspace.ts` 中的 `.dsh/skills/` 路径，保持 `~/.dsh` 隔离校验原样
+- [X] T008 [P] [US1] 更新 `.agents/skills/release/scripts/wait-ci-run.ts` 与 `.agents/skills/release/scripts/wait-npm-version.ts` 中的用法提示路径为 `.agents/skills/release/scripts/`
+- [X] T009 [P] [US1] 更新 `packages/better-mcp/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`、`mock-provider.ts`）与 `packages/lark-bridge/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`、`mock-provider.ts`）中的 `.dsh/skills/` 导入与提示文案
+- [X] T010 [P] [US1] 更新 `packages/meta-tools/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`）与 `packages/practical-tool-bundle/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`、`mock-provider.ts`）中的 `.dsh/skills/` 导入与提示文案
+- [X] T011 [P] [US1] 更新 `packages/skill-folder/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`）与 `packages/template/rdt/`（`env-config.ts`、`run-test.ts`、`browser-test.ts`）中的 `.dsh/skills/` 导入与提示文案
 
 **Checkpoint**: 运行 `pnpm check:root` 退出码为 0，US1 独立可用。
 
