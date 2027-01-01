@@ -37,9 +37,9 @@ description: "Task list for adding external HTTP/HTTPS URL Markdown link rule to
 
 **Purpose**: 同步归属文档、声明版本变更并完成全量质量门禁验证
 
-- [ ] T003 [P] Update concise mode `## File references` description in `packages/practical-tool-bundle/docs/how-it-works.md`
-- [ ] T004 [P] Add patch changeset `.changeset/*.md` for `dsh-plugin-practical-tool-bundle` via `node scripts/add-changeset.ts`
-- [ ] T005 Run `pnpm affected -- --base origin/main`, `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, and `pnpm changeset status` to verify all checks pass
+- [X] T003 [P] Update concise mode `## File references` description in `packages/practical-tool-bundle/docs/how-it-works.md`
+- [X] T004 [P] Add patch changeset `.changeset/*.md` for `dsh-plugin-practical-tool-bundle` via `node scripts/add-changeset.ts`
+- [X] T005 Run `pnpm affected -- --base origin/main`, `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, and `pnpm changeset status` to verify all checks pass
 
 **Checkpoint**: Format and commit Phase 2 with `[X]` markers.
 
