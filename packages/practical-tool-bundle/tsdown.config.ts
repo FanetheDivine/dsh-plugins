@@ -13,6 +13,7 @@ const PLATFORM_MODULES = [
   'react-dom',
   'react-dom/client',
   '@deepseek-ai/cordis',
+  'cordis',
   'zod',
   '@tanstack/react-virtual',
   '@deepseek-ai/dsh-client-store',

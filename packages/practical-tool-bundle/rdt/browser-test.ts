@@ -2475,15 +2475,43 @@ try {
 
   await check('E10 glob 与 grep 相对 path 匹配', async () => {
     const external = join(dirname(WORKSPACE), 'external-repo');
+    const externalShared = join(dirname(WORKSPACE), 'external-shared');
     rmSync(external, { recursive: true, force: true });
-    const files = ['src/client/a.ts', 'src/client/deep/b.ts', 'src/c.ts', 'store/pkg/lib/x.ts'];
+    rmSync(externalShared, { recursive: true, force: true });
+    mkdirSync(join(external, '.git'), { recursive: true });
+    writeFileSync(join(external, '.gitignore'), 'node_modules/\nvendor/\n**/dist/\n');
+    const files = [
+      'src/client/a.ts',
+      'src/client/deep/b.ts',
+      'src/c.ts',
+      'src/dist/ignored.ts',
+      'vendor/third-party/dist/v.js',
+      'node_modules/.pnpm/pkg@1/node_modules/pkg/lib/x.ts',
+      'node_modules/.pnpm/pkg@1/node_modules/pkg/dist/built.js',
+      'node_modules/.pnpm/@scope+sub@1/node_modules/@scope/sub/dist/entry.js',
+    ];
     for (let i = 0; i < 120; i += 1) files.push(`many/sub/${i}.txt`);
     for (const file of files) {
       mkdirSync(dirname(join(external, file)), { recursive: true });
       writeFileSync(join(external, file), 'needle\n');
     }
-    mkdirSync(join(external, 'node_modules'));
-    symlinkSync(join(external, 'store/pkg'), join(external, 'node_modules/pkg'), 'junction');
+    mkdirSync(externalShared, { recursive: true });
+    writeFileSync(join(externalShared, 'helper.ts'), 'needle\n');
+
+    const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+    const pnpmPkg = join(external, 'node_modules/.pnpm/pkg@1/node_modules/pkg');
+    const pnpmScoped = join(external, 'node_modules/.pnpm/@scope+sub@1/node_modules/@scope/sub');
+    mkdirSync(join(external, 'node_modules/@scope'), { recursive: true });
+    mkdirSync(join(external, 'node_modules/.pnpm/pkg@1/node_modules/@scope'), { recursive: true });
+    mkdirSync(join(external, 'libs'), { recursive: true });
+    symlinkSync(pnpmPkg, join(external, 'node_modules/pkg'), linkType);
+    symlinkSync(pnpmScoped, join(external, 'node_modules/@scope/sub'), linkType);
+    symlinkSync(
+      pnpmScoped,
+      join(external, 'node_modules/.pnpm/pkg@1/node_modules/@scope/sub'),
+      linkType,
+    );
+    symlinkSync(externalShared, join(external, 'libs/shared'), linkType);
 
     interface SearchCase {
       readonly name: 'glob' | 'grep';
@@ -2511,10 +2539,72 @@ try {
         has: [join('node_modules', 'pkg', 'lib', 'x.ts')],
       },
       {
+        name: 'glob',
+        args: { path: join(external, 'node_modules'), pattern: 'pkg/**' },
+        has: [
+          join('node_modules', 'pkg', 'lib', 'x.ts'),
+          join('node_modules', 'pkg', 'dist', 'built.js'),
+        ],
+        lacks: ['entry.js'],
+      },
+      {
+        name: 'glob',
+        args: { path: join(external, 'node_modules/@scope'), pattern: '**/*' },
+        has: [join('node_modules', '@scope', 'sub', 'dist', 'entry.js')],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'node_modules'), pattern: 'needle' },
+        has: [
+          join('node_modules', 'pkg', 'dist', 'built.js'),
+          join('node_modules', '@scope', 'sub', 'dist', 'entry.js'),
+        ],
+        lacks: ['.pnpm'],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'node_modules/pkg'), pattern: 'needle' },
+        has: [
+          join('node_modules', 'pkg', 'lib', 'x.ts'),
+          join('node_modules', 'pkg', 'dist', 'built.js'),
+        ],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'node_modules/.pnpm'), pattern: 'needle' },
+        has: ['Found 3 matches', 'built.js', 'entry.js'],
+      },
+      {
+        name: 'glob',
+        args: { path: join(external, 'libs'), pattern: '**/*.ts' },
+        has: [join('libs', 'shared', 'helper.ts')],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'libs'), pattern: 'needle' },
+        has: ['Found 1 match', join('libs', 'shared', 'helper.ts')],
+      },
+      {
+        name: 'glob',
+        args: { path: join(external, 'vendor/third-party'), pattern: '**/*.js' },
+        has: [join('vendor', 'third-party', 'dist', 'v.js')],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'vendor/third-party'), pattern: 'needle' },
+        has: ['Found 1 match', join('vendor', 'third-party', 'dist', 'v.js')],
+      },
+      {
         name: 'grep',
         args: { path: external, include: 'src/client/*.ts', pattern: 'needle' },
         has: ['Found 1 match', 'a.ts'],
         lacks: ['b.ts', 'c.ts'],
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'src'), pattern: 'needle' },
+        has: ['a.ts', 'b.ts', 'c.ts'],
+        lacks: ['ignored.ts'],
       },
       {
         name: 'grep',
@@ -3099,14 +3189,22 @@ try {
       { name: 'glob', args: { path: external, pattern: 'src/client/*.ts' } },
       { name: 'glob', args: { path: join(external, 'src'), pattern: 'client/**/*.ts' } },
       { name: 'grep', args: { path: external, include: 'src/client/*.ts', pattern: 'needle' } },
+      { name: 'glob', args: { path: join(external, 'node_modules'), pattern: 'pkg/**' } },
+      { name: 'grep', args: { path: join(external, 'node_modules'), pattern: 'needle' } },
+      { name: 'glob', args: { path: join(external, 'libs'), pattern: '**/*.ts' } },
+      { name: 'grep', args: { path: join(external, 'libs'), pattern: 'needle' } },
       {
         name: 'glob',
-        args: { path: join(external, 'node_modules', 'pkg'), pattern: 'lib/*.ts' },
+        args: { path: join(external, 'vendor', 'third-party'), pattern: '**/*.js' },
+      },
+      {
+        name: 'grep',
+        args: { path: join(external, 'vendor', 'third-party'), pattern: 'needle' },
       },
     ];
     writeFileSync(join(root, 'tool-calls.json'), JSON.stringify(calls));
     const prompt =
-      '演示更好的 grep 与 glob：在工作区外的参考仓库里按 path 相对匹配查找客户端文件，并搜索其中的内容。';
+      '演示更好的 grep 与 glob：在工作区外的参考仓库里按 path 相对匹配查找客户端文件、符号链接目录（node_modules 与 libs）及被 .gitignore 忽略目录（vendor/third-party），并搜索其中的内容。';
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
     await submitPrompt(prompt);
@@ -3114,13 +3212,34 @@ try {
       .getByText('mock：搜索演示完成', { exact: false })
       .waitFor({ state: 'visible', timeout: 60000 });
 
-    const { resultOf } = readToolResults('rdt-call-3');
+    const { resultOf } = readToolResults(`rdt-call-${calls.length - 1}`);
     assert(resultOf('rdt-call-0').includes('a.ts'), 'glob 未按路径返回客户端文件');
     assert(resultOf('rdt-call-1').includes('b.ts'), 'glob 未递归匹配子目录');
     assert(resultOf('rdt-call-2').includes('Found 1 match'), 'grep 未按 include 筛选');
     assert(
       resultOf('rdt-call-3').includes(join('node_modules', 'pkg', 'lib', 'x.ts')),
-      'glob 未搜索符号链接包目录',
+      'glob 未搜索 node_modules 符号链接包目录',
+    );
+    assert(
+      resultOf('rdt-call-4').includes(join('node_modules', 'pkg', 'dist', 'built.js')) &&
+        resultOf('rdt-call-4').includes(join('node_modules', '@scope', 'sub', 'dist', 'entry.js')),
+      'grep 未搜索 node_modules 符号链接包目录及 dist 产物',
+    );
+    assert(
+      resultOf('rdt-call-5').includes(join('libs', 'shared', 'helper.ts')),
+      'glob 未搜索非 node_modules 符号链接目录 libs',
+    );
+    assert(
+      resultOf('rdt-call-6').includes(join('libs', 'shared', 'helper.ts')),
+      'grep 未搜索非 node_modules 符号链接目录 libs',
+    );
+    assert(
+      resultOf('rdt-call-7').includes(join('vendor', 'third-party', 'dist', 'v.js')),
+      'glob 未搜索被 .gitignore 忽略的 vendor/third-party 目录',
+    );
+    assert(
+      resultOf('rdt-call-8').includes(join('vendor', 'third-party', 'dist', 'v.js')),
+      'grep 未搜索被 .gitignore 忽略的 vendor/third-party 目录及 dist 子目录',
     );
 
     const sessionKey = await page.evaluate(() => {

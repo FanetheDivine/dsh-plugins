@@ -28,8 +28,8 @@
 
 - 本行通过宿主 `pluginManager.setPluginEnabled` 直接修改当前 profile 的 `cordis.patch.yml`；无 profile 或未挂载 `pluginManager` 的运行模式退化为只读查看。
 - 停用本行或卸载本包不会自动回滚已写入 `cordis.patch.yml` 的禁用条目，用户需通过面板重新打开或手动编辑 profile 补丁恢复。
-- `plan`（`ui-plan`）与 `present`（`deliverable-file-references`）只停用宿主层行，改不了 `standard`/`ptc`/`cordis` 预设声明中直接挂载的 `/plan`、`exit_plan_mode` 与 `present` 工具。
-- `goal` 宿主行被官方预设强依赖，实测停用会导致 `standard`/`ptc`/`cordis` 三个预设 `broken`，因此不纳入受管清单。
+- `plan`（`ui-plan`）与 `present`（`deliverable-file-references`）只停用宿主层行，改不了 `standard`/`ptc` 预设声明中直接挂载的 `/plan`、`exit_plan_mode` 与 `present` 工具。
+- `goal` 宿主行被官方预设强依赖，实测停用会导致 `standard`/`ptc` 官方预设 `broken`，因此不纳入受管清单。
 - `workspace-dependencies` 在 bundle 层使用 `!!js` 条件表达式，本行在恢复启用时通过删除 profile 覆写避免误写 `disabled: false`；若用户在外部手写了 `disabled: false`，需手动清理。
 - 未开启 HMR 的 profile 在切换后需重启 DSH 生效；高优先级覆盖层（home patch 或 `--patch`）优先于 profile 补丁。
 
@@ -53,7 +53,7 @@
 - 精简工具 Schema 通过匹配模块名 `/tool-(?:executor|registry)-(?!native\b)/` 跳过 PTC 等自定义执行器预设；第三方自定义执行器不遵循该命名规则时可能被误识别为 native。
 - Agent 优化中的「更好的 grep & glob」能力依赖宿主 `@deepseek-ai/dsh-tool-fs-search` 的导出函数、`runRipgrep` 读取 `workingDirectory.ensure()` 的方式，以及 `paths`、`matches` 与 `origin` 契约。宿主升级时按 [宿主 glob 与 grep 核对](#宿主-glob-与-grep-核对) 核对。
 - Agent 优化中的「更好的 grep & glob」在远程执行主机上使用宿主实现，`pattern` 与 `include` 相对该主机的会话工作目录匹配。
-- Agent 优化中的「更好的 grep & glob」的 `grep` 沿用 ripgrep 的忽略规则，跳过隐藏文件与 `.gitignore` 排除的文件。两个工具都不进入符号链接目录。
+- Agent 优化中的「更好的 grep & glob」在缺省 `path` 时不进入符号链接目录，且 `grep` 跳过隐藏文件与 `.gitignore` 排除的文件；显式传入 `path` 时通过有界 BFS（默认最多扫描 512 个目录、最大深度 4）发现符号链接/联接点子目录，仅处理软链目录（不含软链文件），并跳过同可见度内部互链以防止类似 `.pnpm` 的多倍重复膨胀；`grep` 在显式 `path` 命中祖先忽略规则时通过 `--no-ignore-parent` 解除祖先忽略文件，仍遵守目标目录内部自身的忽略文件并跳过未显式指定的内部隐藏子目录。
 - 后台任务等待规范按段名 `tool:jobs` 定位宿主提示，判定依赖装配上下文的 `toolStep.declarations` 与 PTC 会话的 `tools:sdk` 段工具声明（含 `tools.<name>:` 签名行）；宿主升级改段名、绑定声明格式或旁路装配契约时需同步核对。
 - `job_output` 影子依赖宿主 `tools.getRegistration()`（缺失时依次回退 `tools.registered()` 与 `tools.get()`）、`agent.ctx.tools.register()`、`agent/created`、`agent/disposed`、`tools/change` 以及 `wait`/`timeout_ms` 参数名；预设声明 `complete` 提示词时宿主恢复该段为唯一段落，提示词替换不生效；规则与描述为静态英文文本，宿主改动 job 工具名或后台任务机制时需同步更新。
 - pwsh 替换仅在 Windows 上且会话处于 `danger-full-access` 模式（或未启用 `sandboxPolicy`）时生效；Git Bash（MSYS2）不兼容 Windows 低完整性 `windows-acl` 受限令牌（会产生 `couldn't create signal pipe, Win32 error 5`），因此 `read-only` 与 `workspace-write` 会话保留宿主 `pwsh`。
@@ -74,7 +74,7 @@
 ## 右侧文件栏增强
 
 - 隐藏项默认开启通过 `ctx.slots.entries('sidebar.right.pane.tab')` 读取宿主 `ui-sidebar-files` 注册项并调用 `setSearchPreferences` 直接同步；宿主调整内部注册项结构时静默跳过，不做 DOM 兜底同步。
-- 文本直接编辑通过 `sidebar.right.tab.document` 槽位以 `priority: -2` 覆盖宿主的 `code` 与 `text` 两个正文键，并借助 `[data-document-viewer-menu]` 与 `[role="menu"]` 收敛为二态；观察器收敛于 `[data-rightbar-col]`、其父容器浅层及 `document.body` 直接子节点浅层，宿主调整正文键名或更高优先级时需同步核对。
+- 文本直接编辑通过 `sidebar.right.tab.document` 槽位以 `priority: -2` 覆盖宿主的 `code` 正文键，并借助 `[data-document-viewer-menu]` 与 `[role="menu"]` 收敛为二态；观察器收敛于 `[data-rightbar-col]`、其父容器浅层及 `document.body` 直接子节点浅层，宿主调整正文键名或更高优先级时需同步核对。
 - 单文件编辑上限固定为 `4 MiB`，二进制文件与非普通文件拒绝编辑；外部同时修改同一文件时返回 `409` 冲突由用户选择重新加载或覆盖保存。
 - 字号持久化依赖宿主 `configEditor.edit()` 写入当前 profile；无 `configEditor` 的只读运行环境仅支持查看当前配置。
 - 悬停 `@` 引用通过纯 CSS 伪元素挂载于宿主文件树行主操作元素末尾（`li[data-files-entry][data-files-path] > div:not([data-dsh-sft-inline-host]):hover > button|span:first-child::after`），不向文件树注入按钮 DOM 也不注册 `MutationObserver`；悬停变绿与点击拦截基于名称末尾元素几何坐标计算，依赖宿主文件树 `data-files-entry`、`data-files-path`、主操作元素内部末子节点为名称容器、`[data-sidebar-right-session]` 与 `--dsw-*` 主题令牌。
@@ -103,7 +103,7 @@
 
 - 清理会先归档未置顶会话并永久删除已归档会话日志目录，无法撤销。
 - 打开中的会话（`keepIds`）、运行中的会话（`WorkspaceActiveSessionError`）会被跳过；请求开始时或删除阶段仍由 `ctx.sessions` 持有的会话会计入 `deferred` 并保留日志，重启 DSH 释放内存后可删。
-- 日志目录删除面向默认 JSONL 目录布局（`<DSH home>/sessions/<project key>/<session id>`），不经由宿主 `workspaceRegistry.deleteSession`。
+- 日志目录删除面向默认 JSONL 目录布局（`<DSH home>/sessions/<project key>/<session id>`），通过单次目录索引批量删除，不逐个调用宿主 `workspaceRegistry.deleteSession`：宿主当前仅提供单会话串行删除接口，每次调用都会全量扫描磁盘会话头并多次重写状态文件，批量清理场景下耗时显著偏高。
 - 打开状态只覆盖当前客户端：同一会话在另一个浏览器窗口或客户端打开时仍会被清理。
 - 读不到界面持有信息时按无打开会话继续清理，打开中的会话可能被归档。
 - 已归档集合中仍有条目但日志已消失的会话不再出现在计数里。
