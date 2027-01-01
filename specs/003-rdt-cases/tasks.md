@@ -95,11 +95,11 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 **Independent Test**: 逐包运行隔离真机后端与浏览器测试，全部退出码为 0。
 
-- [ ] T019 [P] [US4] 迁移 `better-mcp` 至通用 `mock-provider.ts`（删除包内 `mock-provider.ts`）、`defaultPreset`、`session-ops.ts`（`runStepsTurn`/`runToolTurn`）与 `browser-ops.ts` in packages/better-mcp/rdt/env-config.ts, packages/better-mcp/rdt/run-test.ts, packages/better-mcp/rdt/browser-test.ts, and packages/better-mcp/rdt/mock-provider.ts
-- [ ] T020 [P] [US4] 迁移 `meta-tools` 至通用 `defaultPreset`、`session-ops.ts` 与 `browser-ops.ts` in packages/meta-tools/rdt/env-config.ts, packages/meta-tools/rdt/run-test.ts, and packages/meta-tools/rdt/browser-test.ts
-- [ ] T021 [P] [US4] 迁移 `template` 至通用 `defaultPreset`、`session-ops.ts` 与 `browser-ops.ts` in packages/template/rdt/env-config.ts, packages/template/rdt/run-test.ts, and packages/template/rdt/browser-test.ts
-- [ ] T022 [P] [US4] 更新 `skill-folder` 后端脚本复用 `session-ops.ts` 的 `createSession({ preset: 'standard' })`，并更新 `practical-tool-bundle` 使用 `defaultPreset` 及支持通用多步指令与 `finish-error` 计划 in packages/skill-folder/rdt/run-test.ts, packages/practical-tool-bundle/rdt/env-config.ts, and packages/practical-tool-bundle/rdt/mock-provider.ts
-- [ ] T023 [US4] 执行全仓 `pnpm full-check` 及受改造包的隔离真机全量回归（验证指定预设会话、单 step 并行多工具与单 turn 多 step 端到端全通），更新 `issues.md` 状态为 `Resolved` in specs/003-rdt-cases/issues.md
+- [X] T019 [P] [US4] 迁移 `better-mcp` 至通用 `mock-provider.ts`（删除包内 `mock-provider.ts`）、`defaultPreset`、`session-ops.ts`（`runStepsTurn`/`runToolTurn`）与 `browser-ops.ts` in packages/better-mcp/rdt/env-config.ts, packages/better-mcp/rdt/run-test.ts, packages/better-mcp/rdt/browser-test.ts, and packages/better-mcp/rdt/mock-provider.ts
+- [X] T020 [P] [US4] 迁移 `meta-tools` 至通用 `defaultPreset`、`session-ops.ts` 与 `browser-ops.ts` in packages/meta-tools/rdt/env-config.ts, packages/meta-tools/rdt/run-test.ts, and packages/meta-tools/rdt/browser-test.ts
+- [X] T021 [P] [US4] 迁移 `template` 至通用 `defaultPreset`、`session-ops.ts` 与 `browser-ops.ts` in packages/template/rdt/env-config.ts, packages/template/rdt/run-test.ts, and packages/template/rdt/browser-test.ts
+- [X] T022 [P] [US4] 更新 `skill-folder` 后端脚本复用 `session-ops.ts` 的 `createSession({ preset: 'standard' })`，并更新 `practical-tool-bundle` 使用 `defaultPreset` 及支持通用多步指令与 `finish-error` 计划 in packages/skill-folder/rdt/run-test.ts, packages/practical-tool-bundle/rdt/env-config.ts, and packages/practical-tool-bundle/rdt/mock-provider.ts
+- [X] T023 [US4] 执行全仓 `pnpm full-check` 及受改造包的隔离真机全量回归（验证指定预设会话、单 step 并行多工具与单 turn 多 step 端到端全通），更新 `issues.md` 状态为 `Resolved` in specs/003-rdt-cases/issues.md
 
 **Checkpoint**: 全部包基于新通用库全量通过隔离真机测试，保留隔离 GUI 供用户审查。
 

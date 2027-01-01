@@ -9,13 +9,8 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export function configureRdtEnv(): RdtEnvCustomization {
   return {
-    cordisPatchLines: [
-      '# 插件不提供根行配置项，功能行由包内 cordis.patch.yml 装载。',
-      '- id: agent-preset-registry',
-      '  config:',
-      '    default: standard',
-      '    legacyEnabled: true',
-    ],
+    defaultPreset: 'standard',
+    cordisPatchLines: ['# 插件不提供根行配置项，功能行由包内 cordis.patch.yml 装载。'],
     extraEnv: {
       DSH_PRACTICAL_TOOLS_PROBE: process.env.DSH_PRACTICAL_TOOLS_PROBE ?? '1',
     },

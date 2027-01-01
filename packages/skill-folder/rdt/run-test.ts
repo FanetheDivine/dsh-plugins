@@ -2,18 +2,18 @@
 // 真机测试后端驱动：读取隔离状态 JSON，在同版本真实宿主中加载插件与 mock provider 并运行 A1/B0-B11 用例。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import {
-  assertIsolationInvariants,
-  readRdtState,
   readWorkspaceCatalog,
   resolveLockedDshVersion,
-  resolveStateTarget,
 } from '../../../.agents/skills/real-device-test/scripts/rdt-lib.ts';
+import {
+  bootIsolatedRuntime,
+  createSession,
+  parseRdtCliArgs,
+} from '../../../.agents/skills/real-device-test/scripts/session-ops.ts';
 
 /** 帮助文本。 */
 const HELP = [
@@ -165,76 +165,9 @@ interface TestResultEntry {
   error?: string;
 }
 
-/** 从宿主 lib 目录加载导出的 runProfile 入口。 */
-async function loadRunProfile(
-  libDir: string,
-): Promise<{ runProfile: (opts: Record<string, unknown>) => Promise<HostRuntime> }> {
-  const files = readdirSync(libDir)
-    .filter((f) => /^profile-boot.*\.js$/.test(f))
-    .sort((a, b) => a.length - b.length);
-  for (const f of files) {
-    const mod = (await import(pathToFileURL(path.join(libDir, f)).href)) as {
-      runProfile?: (opts: Record<string, unknown>) => Promise<HostRuntime>;
-    };
-    if (typeof mod.runProfile === 'function') {
-      return { runProfile: mod.runProfile };
-    }
-  }
-  throw new Error(`${libDir} 中找不到 runProfile`);
-}
-
 /** 运行后端真机测试。 */
 async function main(): Promise<void> {
-  let stateOpt: string | undefined;
-  let profileOpt: string | undefined;
-  const args = process.argv.slice(2);
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i] ?? '';
-    if (arg === '--state') {
-      const value = args[i + 1];
-      if (!value?.trim()) {
-        process.stderr.write('错误：--state 需要参数\n');
-        process.exit(1);
-      }
-      stateOpt = value;
-      i += 1;
-    } else if (arg === '--profile') {
-      const value = args[i + 1];
-      if (!value?.trim()) {
-        process.stderr.write('错误：--profile 需要参数\n');
-        process.exit(1);
-      }
-      profileOpt = value;
-      i += 1;
-    } else if (arg === '-h' || arg === '--help') {
-      process.stdout.write(`${HELP}\n`);
-      return;
-    } else {
-      process.stderr.write(`错误：未知参数 ${arg}（使用 --help 查看用法）\n`);
-      process.exit(1);
-    }
-  }
-
-  const stateFile = resolveStateTarget({ state: stateOpt, profile: profileOpt });
-  const state = readRdtState(stateFile);
-  assertIsolationInvariants({
-    dshHome: state.dshHome,
-    repo: state.repo,
-    workspace: state.workspace,
-    hostCache: state.hostCache,
-    primaryRepo: state.primaryRepo,
-  });
-
-  // 注入隔离环境变量供宿主及 mock-provider.ts 读取
-  process.env.DSH_HOME = state.dshHome;
-  process.env.RDT_DSH_PKG = state.dshPkg;
-  process.env.RDT_PROFILE = state.profile;
-  process.env.RDT_PROFILE_DIR = state.profileDir;
-  process.env.RDT_STATE_FILE = stateFile;
-  process.env.DSH_PROFILE = state.profile;
-  process.env.DSH_PROFILE_DIR = state.profileDir;
-  process.env.DSH_TELEMETRY_DISABLED = '1';
-
+  const { stateFile, state } = parseRdtCliArgs(process.argv.slice(2), HELP);
   const root = state.profileDir;
   const repoManifest = JSON.parse(
     readFileSync(path.join(state.pkgDir, 'package.json'), 'utf8'),
@@ -246,39 +179,12 @@ async function main(): Promise<void> {
   const actualDshVersion = (JSON.parse(readFileSync(state.dshPkg, 'utf8')) as { version?: string })
     .version;
 
-  // 清理上一轮残留，避免固定 sessionId 与落盘会话冲突
-  for (const f of ['test-sessions', 'requests.jsonl', 'results.json', 'fatal.txt']) {
-    rmSync(path.join(root, f), { recursive: true, force: true });
-  }
-
-  const req = createRequire(state.dshPkg);
-  const { createUserMessage } = (await import(
-    pathToFileURL(req.resolve('@deepseek-ai/dsh-llm')).href
-  )) as { createUserMessage: (input: Record<string, unknown>) => unknown };
-  const { installModelSelection } = (await import(
-    pathToFileURL(req.resolve('@deepseek-ai/dsh-agent')).href
-  )) as { installModelSelection: (agentCtx: unknown) => void };
-  const { createLaunchEnvironmentSnapshot } = (await import(
-    pathToFileURL(req.resolve('@deepseek-ai/dsh-launch-environment')).href
-  )) as {
-    createLaunchEnvironmentSnapshot: (
-      sources: { source: string; values: NodeJS.ProcessEnv }[],
-    ) => unknown;
-  };
-  const { runProfile } = await loadRunProfile(path.join(path.dirname(state.dshPkg), 'lib'));
-
-  process.chdir(root);
-  const runtime = await runProfile({
-    profile: state.profile,
-    environment: createLaunchEnvironmentSnapshot([{ source: 'process', values: process.env }]),
-    patchFiles: [],
-    args: ['--no-open', '--port', '0'],
-  });
-  const app = runtime.ctx;
+  const handle = await bootIsolatedRuntime(state, stateFile);
+  const createUserMessage = handle.createUserMessage;
+  const app = handle.ctx as unknown as HostRuntime['ctx'];
   const adapter = app.get('rdtMock');
   const entry = [...app.loader.entries()].find((e) => e.options.name === state.plugin);
   const results: TestResultEntry[] = [];
-  const handles: { agent: HostAgent; dispose(): Promise<void> }[] = [];
 
   const FIBER_ACTIVE = 2;
   const base = { folders: [] };
@@ -290,43 +196,11 @@ async function main(): Promise<void> {
     await app.loader.await();
   };
 
-  let presetSession:
-    | {
-        presets: {
-          resolve(id: string): Promise<{ id: string }>;
-          mount(agentCtx: unknown, presetId: string): Promise<void>;
-        };
-        preset: { id: string };
-      }
-    | undefined;
-
-  const standardPreset = async () => {
-    if (presetSession === undefined) {
-      const presets = app.get('agentPresets');
-      if (presets === undefined) {
-        throw new Error(
-          '宿主缺少 agentPresets 服务，无法挂 standard preset；请确认宿主版本与 package.json 的 @deepseek-ai/dsh-agent 一致',
-        );
-      }
-      presetSession = { presets, preset: await presets.resolve('standard') };
-    }
-    return presetSession;
-  };
-
-  const create = async (id: string): Promise<HostAgent> => {
-    const { presets, preset } = await standardPreset();
-    const h = await app.agents.create({
+  const create = async (id: string): Promise<HostAgent> =>
+    (await createSession(handle, {
       sessionId: id,
-      meta: { cwd: state.workspace },
-      agentOptions: { provider: 'mock', model: 'mock-model' },
-      setup: async (agentCtx: unknown) => {
-        installModelSelection(agentCtx);
-        await presets.mount(agentCtx, preset.id);
-      },
-    });
-    handles.push(h);
-    return h.agent;
-  };
+      preset: 'standard',
+    })) as unknown as HostAgent;
 
   const turn = async (agent: HostAgent, text: string, timeout = 60000): Promise<MockCall[]> => {
     assert(adapter, 'mock provider 未加载');
@@ -814,22 +688,14 @@ async function main(): Promise<void> {
     if (process.env.RDT_KEEPALIVE === '1') {
       console.log('RDT_KEEPALIVE');
     } else {
-      for (const h of handles.reverse()) await h.dispose();
-      await runtime.shutdown.shutdown(fail ? 1 : 0);
+      await handle.shutdown(fail ? 1 : 0);
     }
   } catch (err) {
     console.error(err);
     const msg = err instanceof Error ? (err.stack ?? err.message) : String(err);
     writeFileSync(path.join(root, 'fatal.txt'), msg, 'utf8');
     writeFileSync(path.join(root, 'results.json'), JSON.stringify(results, null, 2), 'utf8');
-    for (const h of handles.reverse()) {
-      try {
-        await h.dispose();
-      } catch {
-        // 忽略清理异常
-      }
-    }
-    await runtime.shutdown.shutdown(1);
+    await handle.shutdown(1);
   }
 }
 
