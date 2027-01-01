@@ -82,11 +82,11 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 **Purpose**: 同步文档、真机用例与发布声明，并完成全量验证。
 
-- [ ] T017 [P] 更新 `packages/practical-tool-bundle/AGENTS.md` 的「体验优化」能力清单、`packages/practical-tool-bundle/docs/how-it-works.md` 的体验优化行与前端分包清单并同步分包数量与清单条目、新增右侧栏悬浮覆盖机制说明、`packages/practical-tool-bundle/docs/known-risks.md` 登记宿主属性与手柄结构依赖以及宿主可用空间不足时自动收起右侧栏的限制、`packages/practical-tool-bundle/README.md` 用户可见功能使用名称「右侧栏悬浮覆盖」
-- [ ] T018 [P] 更新 `packages/practical-tool-bundle/rdt/cases.md` 的 A3 与 E4 并新增右侧栏覆盖用例，在 `packages/practical-tool-bundle/rdt/browser-test.ts` 实现断言：中间列宽度不变、拖到最宽对齐左侧栏右缘、左侧栏展开后右侧栏收缩、无遮罩且点击对话区后右侧栏保持展开、开关关闭与重开分别恢复宿主挤压与覆盖、全屏与窄屏自动全屏保持原样、控制台零报错
-- [ ] T019 通过 `pnpm changeset:add -- --pkg practical-tool-bundle:minor --summary "新增右侧栏悬浮覆盖开关"` 添加 `.changeset/*.md`，说明中使用用户可见名称「右侧栏悬浮覆盖」
-- [ ] T020 运行 `pnpm affected -- --base origin/main` 与 `pnpm --filter dsh-plugin-practical-tool-bundle... full-check`
-- [ ] T021 `[Real-Device: DSH]` 在特性 worktree 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json`、`gui-up.ts` 与 `browser-test.ts`，用例通过后保留隔离 GUI 并向用户提供 `guiUrl` 与状态文件路径
+- [X] T017 [P] 更新 `packages/practical-tool-bundle/AGENTS.md` 的「体验优化」能力清单、`packages/practical-tool-bundle/docs/how-it-works.md` 的体验优化行与前端分包清单并同步分包数量与清单条目、新增右侧栏悬浮覆盖机制说明、`packages/practical-tool-bundle/docs/known-risks.md` 登记宿主属性与手柄结构依赖以及宿主可用空间不足时自动收起右侧栏的限制、`packages/practical-tool-bundle/README.md` 用户可见功能使用名称「右侧栏悬浮覆盖」
+- [X] T018 [P] 更新 `packages/practical-tool-bundle/rdt/cases.md` 的 A3 与 E4 并新增右侧栏覆盖用例，在 `packages/practical-tool-bundle/rdt/browser-test.ts` 实现断言：中间列宽度不变、拖到最宽对齐左侧栏右缘、左侧栏展开后右侧栏收缩、无遮罩且点击对话区后右侧栏保持展开、开关关闭与重开分别恢复宿主挤压与覆盖、全屏与窄屏自动全屏保持原样、控制台零报错
+- [X] T019 通过 `pnpm changeset:add -- --pkg practical-tool-bundle:minor --summary "新增右侧栏悬浮覆盖开关"` 添加 `.changeset/*.md`，说明中使用用户可见名称「右侧栏悬浮覆盖」
+- [X] T020 运行 `pnpm affected -- --base origin/main` 与 `pnpm --filter dsh-plugin-practical-tool-bundle... full-check`
+- [X] T021 `[Real-Device: DSH]` 在特性 worktree 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json`、`gui-up.ts` 与 `browser-test.ts`，用例通过后保留隔离 GUI 并向用户提供 `guiUrl` 与状态文件路径
 
 ## Dependencies & Execution Order
 

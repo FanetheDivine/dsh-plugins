@@ -9,13 +9,13 @@
 | `dist/index.mjs` | `dsh-plugin-practical-tool-bundle` | 根行：聚合状态路由，并拥有浏览器半部 |
 | `dist/lite-preset.mjs` | `preset-lite` | 简洁模式预设注册 |
 | `dist/agent-optimization.mjs` | `agent-optimization` | Agent 优化：精简工具 Schema、允许 Shell 并行、后台任务等待规范、pwsh 替换、`change_workdir` 与更好的 grep & glob 六个可配置能力 |
-| `dist/experience-optimization.mjs` | `experience-optimization` | 体验优化：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、非正常结束 Turn 允许 Fork 与经典 Markdown 样式七个可配置能力 |
+| `dist/experience-optimization.mjs` | `experience-optimization` | 体验优化：侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、非正常结束 Turn 允许 Fork、经典 Markdown 样式与右侧栏悬浮覆盖八个可配置能力 |
 | `dist/widgets.mjs` | `widgets` | 小工具：重启按钮与清理会话按钮两个可配置能力 |
 | `dist/official-features.mjs` | `official-features` | 官方插件配置：上下文压缩引擎挂载与配置、官方宿主功能开关 |
 | `dist/codex-behavior.mjs` | `codex-behavior`（预设子行） | 简洁模式的完整静态系统提示词与预设作用域工具描述覆写 |
 | `dist/lite-send-message.mjs` | `lite-send-message`（预设子行） | 简洁模式的 `send_message` 工具与身份上下文 |
 | `dist/client.js` | 随根行 | 浏览器入口：字典注册、状态轮询与按需分包调度 |
-| `dist/client.*.js` | 随根行 | 28 个浏览器按需分包：各功能与配置面板、文件栏工具、编辑内核与 10 种语言包 |
+| `dist/client.*.js` | 随根行 | 29 个浏览器按需分包：各功能与配置面板、文件栏工具、编辑内核与 10 种语言包 |
 
 `assets/launcher.cjs` 由重启行以 detached 进程启动，通过 `new URL('../assets/launcher.cjs', import.meta.url)` 定位，因此必须随包发布。
 
@@ -153,7 +153,7 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 - `FiberState` 在 cordis 中是 `const enum`，运行时没有值，代码按序号 2 比较。
 - loader 不可用时全部状态字段回答 `null`；前端对 `null` 保持当前界面。
 - 前端每 10 秒轮询一次，且只在页面可见时轮询；`visibilitychange`、`focus` 与配置面板保存成功后的 `dsh-practical-tools:refresh-status` 自定义事件会立即补一次。
-- 浏览器端采用分级按需分包：首屏仅加载 `dist/client.js`；各界面块启用时通过宿主 `require.async('./client.<name>.js')` 拉取 `client.{sweeper,restart,perf-optimization,extend-turn-fork,classic-markdown,lite-preset,official-features,agent-optimization,experience-optimization,widgets,sidebar-file-tools}.js`，其中 `client.perf-optimization.js` 导出 `installDisableTransitions` 与 `installKeepTerminalMounted` 两个独立挂载器按各自开关控制 fiber，`client.extend-turn-fork.js` 包装 `conversation.chat.node` 槽位 `turn-tail` 条目组件解锁全部已渲染 Fork 按钮，`client.classic-markdown.js` 注入限定于 `MarkdownText` 容器的经典排版样式表；停用时取消在途挂载并经 `fiber.dispose()` 卸载，槽位注册、包装与样式随 fiber 回收，不需要刷新页面。
+- 浏览器端采用分级按需分包：首屏仅加载 `dist/client.js`；各界面块启用时通过宿主 `require.async('./client.<name>.js')` 拉取 `client.{sweeper,restart,perf-optimization,extend-turn-fork,classic-markdown,rightbar-overlay,lite-preset,official-features,agent-optimization,experience-optimization,widgets,sidebar-file-tools}.js`，其中 `client.perf-optimization.js` 导出 `installDisableTransitions` 与 `installKeepTerminalMounted` 两个独立挂载器按各自开关控制 fiber，`client.extend-turn-fork.js` 包装 `conversation.chat.node` 槽位 `turn-tail` 条目组件解锁全部已渲染 Fork 按钮，`client.classic-markdown.js` 注入限定于 `MarkdownText` 容器的经典排版样式表，`client.rightbar-overlay.js` 注入右侧栏覆盖样式并接管宽度拖拽；停用时取消在途挂载并经 `fiber.dispose()` 卸载，槽位注册、包装与样式随 fiber 回收，不需要刷新页面。
 - 重型视图继续向下拆分：配置详情页按需拉取 `client.official-config.js`，目录浏览、草稿富预览与 Markdown frontmatter 字段按需拉取 `client.sft-dir-browser.js` / `client.sft-draft-preview.js` / `client.sft-md-frontmatter.js`，正文编辑器与 Diff 视图按需拉取 `client.editor.js` 与单例核心 `client.cm-core.js`；10 个 CodeMirror 语言包拆为独立 `client.lang-*.js` 分包，编辑器以纯文本先挂载立即可交互，再异步热注入语法高亮并在加载失败时保持纯文本可用。
 
 ## 官方插件配置
@@ -235,6 +235,14 @@ Agent 优化中的「更好的 grep & glob」能力（配置项 `betterSearch`�
 - 前端分包 `client.classic-markdown.js` 启用时向 `<head>` 注入 `<style id="dsh-classic-markdown-style">`，作用域限定在宿主 `MarkdownText` 的 `div[class*="_markdown"]:where([class$="_markdown"], [class*="_markdown "])` 根容器内，通过 `[data-markdown-variant="compact"]` 区分标准正文与紧凑变体，排除 `FileTypeIcon` 的 `<svg>`、轨迹页 `_markdownPayload`/`_markdownPreview` 包裹容器及非 Markdown 界面。
 - 样式表全部复用宿主 `--dsw-*`、`--ds-*` 与 `--dsh-*` 令牌，覆盖标题字号与加粗字重、正文强调、蓝色链接与文件引用、浅底带边框行内代码、2px 左边框引用块、段落与列表排版及图片无描边，自动跟随明暗主题与内容字号设置；标题字重与列表项间距规则的特异性保持高于宿主 `MarkdownText` 基础规则且低于宿主轨迹页紧凑排版规则，确保系统提示词与记录预览维持宿主紧凑字号与间距。
 - 关闭「体验优化」中 `classicMarkdown` 开关或停用整行时，样式表随 fiber 释放立即从 `<head>` 移除并还原宿主默认渲染。
+
+### 右侧栏悬浮覆盖
+
+- 前端分包 `client.rightbar-overlay.js` 启用时向 `<head>` 注入 `<style id="dsh-rightbar-overlay-style">`，在宿主 frame 上写 `data-ptb-rightbar-overlay="on"` 与 `--ptb-rightbar-width`，样式限定在该属性作用域内：紧邻 `[data-rightbar-col]` 的中间列 `grid-column: 2 / -1` 跨占第二、三列保持原宽度，右侧栏面板以 `--dsh-sidebar-right-panel-width: var(--ptb-rightbar-width) !important` 覆盖宽度，`[data-rightbar-col]` 设为 `pointer-events: none` 让出对话区点击，宿主右侧栏手柄按覆盖宽度重定位。
+- 宽度计算集中在 `resolveRightbarOverlayState`、`clampRightbarOverlayWidth` 与 `dragRightbarOverlayWidth`：上限为框架宽度减左侧栏渲染宽度，下限为 300px 与可用宽度的较小值；无已保存宽度时依次取宿主 `dsh.layout.widths` 中的 `rightbar` 与宿主面板行内宽度，均缺失时取框架宽度 45%。
+- `ResizeObserver` 监听框架与左侧栏渲染宽度，左侧栏展开、收起或拖宽后即时收缩覆盖宽度；宿主全屏标记 `data-rightbar-fullscreen`、窄屏（框架宽度小于 768px）或 frame 缺失时不写覆盖标记，保持宿主全屏表现。
+- 捕获阶段接管 `[data-side="rightbar"]` 手柄的 `pointerdown`，阻止宿主按 70% 上限夹取的拖拽，按指针增量逐帧写入宽度与偏好，指针释放后保存到 `localStorage` 键 `dsh-practical-tools.rightbar-overlay.width`；右侧栏撑满到左侧栏边界时右侧栏手柄只占边界右侧、左侧栏手柄左移 4px，避免两个手柄重叠。
+- 关闭「体验优化」中 `rightbarOverlay` 开关或停用整行时，移除样式、frame 标记、自定义属性、监听与本地宽度偏好读取，立即恢复宿主默认的挤压表现；停止监听或卸载后不再修改 `dsh.layout.widths`。
 
 ### 非正常结束 Turn 允许 Fork
 

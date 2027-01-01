@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | A1 | `rdt/run-test.ts` | 隔离不变量、宿主版本对齐、根行与 5 个功能行的 loader 条目存在且入口模块名正确，`disabled === false`，`fiber.state === 2` |
 | A2 | `rdt/run-test.ts` | 已安装版本与 `dist/index.mjs` 哈希和工作区源码构建一致 |
-| A3 | `rdt/run-test.ts` / `rdt/browser-test.ts` | `GET /api/dsh-practical-tools/status` 返回全部 14 项功能行与子能力布尔值且均为 `true` |
+| A3 | `rdt/run-test.ts` / `rdt/browser-test.ts` | `GET /api/dsh-practical-tools/status` 返回全部 15 项功能行与子能力布尔值且均为 `true` |
 | A4 | `rdt/browser-test.ts` | `GET /api/dsh-practical-tools/agent-optimization/probe` 返回 `available:true`、活跃监听、事件、批次与功能计数，错误为 0 |
 
 ## B 后端路由
@@ -59,7 +59,7 @@ B2 仅提交空 id 列表；清理操作会永久删除已归档会话，仅在�
 | E1 | 重置探针后新建会话并发送 mock 消息，再重置并调用 `POST /agent-optimization/probe` 的 `stress` 100 轮 | 新会话影子计数增长；压力响应 `ok:true`，批次安排与刷新各 1，每项启用能力同步 1 次，`toolsChangeEvents >= 200`，`suppressedEvents > 0`，错误 0，影子全部复用且重建为 0，刷新最大耗时 < 250ms，同步最大耗时 < 200ms，临时工具清理 |
 | E2 | 在会话中切到完全权限并确认风险，立即发送消息并等待挂载再发一轮，再切回工作区内修改发送消息 | 探针 `bashMounts` 与 `bashDecorations` 增长，切回后 `bashUnmounts` 增长；完全权限工具列表只含 `bash` 且无 `workdir`，切回后只含 `pwsh` 且无 `workdir`，包含 `change_workdir`，权限标签恢复 |
 | E3 | 打开 Agent 优化配置面板，依次关闭「精简工具 Schema」与「允许Shell并行」后恢复并保存 | 面板含 6 个开关（第 4 行为「允许Shell并行」）与路径输入；单关保持监听并释放影子、双关活跃监听减 1，恢复后还原，profile 持久化 |
-| E4 | 打开「体验优化」配置面板，关闭再开启「禁止过渡动画」并保存 | 面板含 7 个开关；关闭后 `#dsh-perf-optimization-style` 即时卸载且 `wide` 渐显恢复，同行其余开关保持开启；重新开启后恢复并截图 |
+| E4 | 打开「体验优化」配置面板，关闭再开启「禁止过渡动画」并保存 | 面板含 8 个开关；关闭后 `#dsh-perf-optimization-style` 即时卸载且 `wide` 渐显恢复，同行其余开关保持开启；重新开启后恢复并截图 |
 | E5 | 读取 Plugins 明细页全部功能行顺序与图标 | 严格按 `preset-lite`、`agent-optimization`、`experience-optimization`、`widgets`、`official-features` 排列，5 行图标均加载成功且 `src` 互不重复 |
 | E6 | 打开「小工具」配置面板，关闭再开启「重启按钮」并保存 | 面板含 2 个开关；关闭后侧栏重启按钮即时消失且 `/restart/info` 返回 404，清理会话按钮保持可见；重新开启后恢复 |
 | E7 | 发送 `[RDT_FORCE_TURN_ERROR]` 验证 Turn 尾部 Fork 按钮，并在「体验优化」开关「非正常结束 Turn 允许 Fork」后点击分叉 | 开启时报错 Turn 的 Fork 按钮可用且不增删入口；关闭后恢复原生禁用态；重新开启后点击创建并打开继承上下文的子会话 |
@@ -71,6 +71,7 @@ B2 仅提交空 id 列表；清理操作会永久删除已归档会话，仅在�
 | E13 | 在简洁模式发送 `[RDT_CLASSIC_MARKDOWN]`，校验对话区经典 Markdown 与轨迹页系统提示词/记录预览计算样式，并在「体验优化」开关「经典 Markdown 样式」 | 开启时 `#dsh-classic-markdown-style` 存在，对话区呈现经典排版，轨迹页维持宿主紧凑排版（`16/15/14px`、`600`、`13px` 正文、预览 `3px` 列表项间距）；关闭后即时卸载还原，重新开启恢复 |
 | E14 | 在标准模式、简洁模式与 PTC 模式发送 `[RDT_PARALLEL_SHELL]` 并发触发两个 shell 调用，并在 Agent 优化关闭再恢复「允许Shell并行」 | 开启时三类会话双 shell 调用实际重叠并行执行；关闭后串行执行；重新开启后恢复并行执行 |
 | E15 | 新建会话发送 `MOCK_TEXT:`、普通消息、连续两段 `MOCK_TOOL:read` 与未注册工具指令 | 定向文本与 `mock：已收到` 依次显示；多工具汇总含 `README.md` 与 `notes/hello.txt` 内容；未注册工具回复 `mock：工具不可用 (missing_tool)` |
+| E16 | 在会话中展开右侧栏、拖拽右侧栏与左侧栏手柄，并在「体验优化」关闭再开启「右侧栏悬浮覆盖」 | 展开与拖宽右侧栏时中间列宽度不变、无遮罩且点击对话区右侧栏保持展开；拖到最宽时右侧栏左缘对齐左侧栏右缘；左侧栏拖宽后右侧栏即时收缩不越界；关闭后样式表、覆盖标记与不挤压表现全部恢复宿主默认，重新开启后恢复覆盖 |
 
 ## D 本包宿主漂移断言
 
