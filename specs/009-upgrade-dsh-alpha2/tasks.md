@@ -65,9 +65,9 @@ description: "升级 DSH 版本到 0.4.1-alpha.2 的可执行任务清单"
 
 **Purpose**: 同步公开包待发布 `CHANGELOG.md`、执行全仓质量门禁并明确隔离真机测试要求。
 
-- [ ] T011 [P] 更新 5 个公开包的 `CHANGELOG.md` 待发布条目：`packages/practical-tool-bundle/CHANGELOG.md`、`packages/skill-folder/CHANGELOG.md`、`packages/better-mcp/CHANGELOG.md`、`packages/meta-tools/CHANGELOG.md`、`packages/lark-bridge/CHANGELOG.md`（FR-009）
-- [ ] T012 `[Unit: Function I/O]` 运行 `pnpm peers check`、`pnpm dedupe --check`、`pnpm full-check` 与 `pnpm format`，确认全仓 7 个 workspace 项目的类型检查、Biome、单测、压缩构建与 `test:dist` 全部通过（SC-001、SC-002、SC-003）
-- [ ] T013 `[Real-Device: DSH]` 交付汇报中明确提醒用户针对 `@deepseek-ai/dsh@0.4.1-alpha.2` 执行隔离真机测试（`node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <pkg> --json`）并列出重点回归项（SC-004）
+- [X] T011 [P] 更新 5 个公开包的 `CHANGELOG.md` 待发布条目：`packages/practical-tool-bundle/CHANGELOG.md`、`packages/skill-folder/CHANGELOG.md`、`packages/better-mcp/CHANGELOG.md`、`packages/meta-tools/CHANGELOG.md`、`packages/lark-bridge/CHANGELOG.md`（FR-009）
+- [X] T012 `[Unit: Function I/O]` 运行 `pnpm peers check`、`pnpm dedupe --check`、`pnpm full-check` 与 `pnpm format`，确认全仓 7 个 workspace 项目的类型检查、Biome、单测、压缩构建与 `test:dist` 全部通过（SC-001、SC-002、SC-003）
+- [X] T013 `[Real-Device: DSH]` 交付汇报中明确提醒用户针对 `@deepseek-ai/dsh@0.4.1-alpha.2` 执行隔离真机测试（`node .agents/skills/real-device-test/scripts/setup-env.ts --pkg <pkg> --json`）并列出重点回归项（SC-004）
 
 **Checkpoint**: 运行 `pnpm format`，提交 Phase 4 改动及 `[X]` 勾选。
 
