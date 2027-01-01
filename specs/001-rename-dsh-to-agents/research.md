@@ -27,3 +27,24 @@
   - 涉及 `scripts/affected.ts`、根级测试、根级脚本配置及全部 6 个包的 `rdt/` 与 `tests/package-pack.test.ts`，交付前需通过全仓 `pnpm full-check`。
   - 无任何插件 `src/` 业务代码、前端 UI 或前后端 HTTP 通信变更，不触发前端/通信隔离真机测试门禁。
   - `packages/practical-tool-bundle/AGENTS.md` 的专属约束仅针对工具变更与宿主 `glob`/`grep` 替换，本需求不触及。
+
+## Technical Decisions
+
+### Decision 1: 使用 `git mv .dsh .agents` 执行目录重命名
+
+- **Decision**: 通过单次 `git mv .dsh .agents` 迁移整个目录。
+- **Rationale**: 保留全部 28 个文件的 Git 变更历史与 8 个 CLI 脚本的 `100755` 可执行权限位，且避免在 Windows 上因复制新建丢失权限位或行尾格式。
+- **Alternatives considered**: 手动创建 `.agents/` 后逐文件复制并删除 `.dsh/`，但易丢失 `100755` 索引位并产生多余的增删 diff。
+
+### Decision 2: 逐文件精准更新仓库目录引用，隔离宿主机 `~/.dsh` 语义
+
+- **Decision**: 按前期全仓 `git grep` 清单分类修改指向仓库 `.dsh/` 的导入、配置、帮助输出、打包黑名单与文档链接，保留全部 `~/.dsh` 与宿主技能优先级注释。
+- **Rationale**: 仓库内同时存在 `.dsh/`（仓库技能目录）、`~/.dsh`（宿主运行时主目录）与 `.dsh-sft-*`/`.dsh-lark-*`（样式与临时文件前缀），精准分类修改可杜绝误替换导致的运行时与测试回归。
+- **Alternatives considered**: 全仓正则批量替换 `.dsh` 为 `.agents`，但会破坏宿主机隔离校验、`bridgeStatePath`、重启日志路径与 CSS 类名。
+
+### Decision 3: `package-pack.test.ts` 与 `docs/testing.md` 用 `.agents/` 替代 `.dsh/`
+
+- **Decision**: 在 6 个包的 `tests/package-pack.test.ts` `FORBIDDEN_PREFIXES` 与 `docs/testing.md` 排除清单中，将 `.dsh/` 更新为 `.agents/`。
+- **Rationale**: 打包防线校验的是当前仓库内部目录不被打入发布包，同步目录名与 `AGENTS.md` 只描述当前状态的写作规范保持一致。
+- **Alternatives considered**: 同时保留 `.dsh/` 与 `.agents/`，会在文档与测试中残留已移除的目录名。
+
