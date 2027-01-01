@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 真机测试后端驱动：读取隔离状态 JSON，在同版本真实宿主中加载 dsh-plugin-lark-bridge 三行与 mock provider 并运行 A1/B1-B7 用例。
+// 真机测试后端驱动：读取隔离状态 JSON，在同版本真实宿主中加载 dsh-plugin-lark-bridge 三行与 mock provider 并运行 A1/B1-B8 用例。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ import {
 
 /** 帮助文本。 */
 const HELP = [
-  '在隔离真实宿主中运行后端真机用例（A1、B1–B7），结果写入 profile 目录的 results.json。',
+  '在隔离真实宿主中运行后端真机用例（A1、B1–B8），结果写入 profile 目录的 results.json。',
   '用法: node .agents/skills/real-device-test/scripts/run-test.ts [--profile <名称> | --state <路径>]',
   '传入 --profile 时自动定位系统临时目录下的 rdt-state.json；未传参数时读取环境变量 RDT_STATE_FILE；RDT_KEEPALIVE=1 时结束后保留运行时。',
 ].join('\n');
@@ -47,6 +47,7 @@ interface SessionEvent {
   type: string;
   data: {
     message?: HostMessage;
+    content?: readonly ContentBlock[];
     reason?: { kind?: string };
   };
 }
@@ -663,6 +664,155 @@ async function main(): Promise<void> {
       assert.equal(toolResults(a).length, 2, '原子拒绝后不应新增任何工具结果');
       assert.equal(assistantReplies(a).at(-1), 'mock：工具不可用 (missing_tool)');
       return { toolResultCount: results.length, multiReply: lastReply };
+    });
+
+    await check('B8 会话接管路由、静默变化日志与下一次 pre-step 注入', async () => {
+      const webServer = app.get('webServer') as
+        | { getOrigin(): string; register?: unknown }
+        | undefined;
+      const controller = app.get('sessionController');
+      const superAgent = app.get('larkSuperAgent');
+      assert(webServer, '缺少 webServer 服务');
+      assert(controller, '缺少 sessionController 服务');
+      assert(superAgent, '缺少 larkSuperAgent 服务');
+      assert(adapter, 'mock provider 未加载');
+
+      const origin = webServer.getOrigin();
+      const entriesList: { url?: string }[] = [];
+      app.emit(webServer, 'webserver/entry-url', origin, entriesList);
+      const entryUrl = entriesList.find((entry) => entry.url)?.url;
+      assert(entryUrl, '未能获取带 token 的入口地址');
+      const loginRes = await fetch(entryUrl, { redirect: 'manual' });
+      const setCookies =
+        typeof loginRes.headers.getSetCookie === 'function'
+          ? loginRes.headers.getSetCookie()
+          : [loginRes.headers.get('set-cookie')].filter((value): value is string => Boolean(value));
+      const cookie = setCookies.map((value) => value.split(';')[0]).join('; ');
+      assert(cookie, '入口 token 未换取会话 cookie');
+
+      const dispatchResolved = await controller.resolveAgent('rdt-bridge-session');
+      assert(!dispatchResolved.error && dispatchResolved.agent, '无法解析桥接调度会话 agent');
+      const dispatchAgent = dispatchResolved.agent;
+      const dispatchEventsBefore = readSessionEvents(dispatchAgent).length;
+      const callsBefore = adapter.calls.length;
+
+      const statusBeforeRes = await fetch(`${origin}/lark-super-agent/session/status`, {
+        headers: { cookie },
+      });
+      assert.equal(statusBeforeRes.status, 200);
+      const statusBefore = (await statusBeforeRes.json()) as {
+        ok?: boolean;
+        data?: { active?: boolean; available?: boolean; tasks?: unknown[] };
+      };
+      assert.equal(statusBefore.ok, true);
+      assert.equal(statusBefore.data?.active, true);
+      assert.equal(typeof statusBefore.data?.available, 'boolean');
+
+      const target = await create('rdt-takeover-target');
+      process.env.GIT_CONFIG_COUNT = '2';
+      process.env.GIT_CONFIG_KEY_0 = 'user.name';
+      process.env.GIT_CONFIG_VALUE_0 = 'Lark Super Agent RDT';
+      process.env.GIT_CONFIG_KEY_1 = 'user.email';
+      process.env.GIT_CONFIG_VALUE_1 = 'lark-rdt@example.invalid';
+
+      const takeRes = await fetch(`${origin}/lark-super-agent/session/manage`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: target.session.id, action: 'takeover' }),
+      });
+      assert.equal(takeRes.status, 200);
+      const takeBody = (await takeRes.json()) as {
+        ok?: boolean;
+        data?: { action?: string; taskId?: string; sessionId?: string };
+      };
+      assert.equal(takeBody.ok, true);
+      assert.equal(takeBody.data?.action, 'takeover');
+      assert.equal(takeBody.data?.sessionId, target.session.id);
+      const taskId = takeBody.data?.taskId;
+      assert(taskId, '接管响应缺少 taskId');
+      assert(await superAgent.managedTask(target.session.id), '接管后未建立任务');
+
+      const statusTakenRes = await fetch(`${origin}/lark-super-agent/session/status`, {
+        headers: { cookie },
+      });
+      const statusTaken = (await statusTakenRes.json()) as {
+        data?: { tasks?: Array<{ id?: string; sessionId?: string }> };
+      };
+      assert(
+        statusTaken.data?.tasks?.some(
+          (task) => task.id === taskId && task.sessionId === target.session.id,
+        ),
+        '状态接口未列出刚接管的会话',
+      );
+
+      const releaseRes = await fetch(`${origin}/lark-super-agent/session/manage`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: target.session.id, action: 'toggle' }),
+      });
+      assert.equal(releaseRes.status, 200);
+      const releaseBody = (await releaseRes.json()) as { data?: { action?: string } };
+      assert.equal(releaseBody.data?.action, 'release');
+      assert.equal(await superAgent.managedTask(target.session.id), undefined);
+      const archivedTask = JSON.parse(
+        readFileSync(path.join(state.workspace, 'archive', taskId, 'task.json'), 'utf8'),
+      ) as { endReason?: string };
+      assert.equal(archivedTask.endReason, 'unmanaged');
+
+      const repeatRes = await fetch(`${origin}/lark-super-agent/session/manage`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: target.session.id, action: 'release' }),
+      });
+      assert.equal(repeatRes.status, 400);
+      const repeatBody = (await repeatRes.json()) as { error?: { code?: string } };
+      assert.equal(repeatBody.error?.code, 'not-managed');
+
+      assert.equal(adapter.calls.length, callsBefore, '界面接管或取消接管不应唤醒调度会话');
+      assert.equal(
+        readSessionEvents(dispatchAgent).length,
+        dispatchEventsBefore,
+        '界面接管或取消接管不应向调度会话发送立即消息',
+      );
+
+      const changesPath = path.join(state.workspace, 'session-changes.json');
+      const changes = JSON.parse(readFileSync(changesPath, 'utf8')) as {
+        changes?: Array<{ action?: string; taskId?: string; sessionId?: string }>;
+      };
+      assert.equal(changes.changes?.length, 2);
+      assert(
+        changes.changes.some(
+          (change) =>
+            change.action === 'release' &&
+            change.taskId === taskId &&
+            change.sessionId === target.session.id,
+        ),
+        '取消接管的变化记录未保留',
+      );
+
+      await turn(dispatchAgent, 'RDT_TAKEOVER_INJECT');
+      const eventText = (event: SessionEvent): string =>
+        event.data.message === undefined
+          ? blockTexts(event.data.content).join('\n')
+          : plain([event.data.message]);
+      const injectedText = readSessionEvents(dispatchAgent)
+        .slice(dispatchEventsBefore)
+        .map(eventText)
+        .join('\n');
+      assert(injectedText.includes('<session_change'), '下一次 pre-step 未注入会话变化');
+      assert(injectedText.includes('action="takeover"'));
+      assert(injectedText.includes('action="release"'));
+
+      const beforeSecondTurn = readSessionEvents(dispatchAgent).length;
+      await turn(dispatchAgent, 'RDT_TAKEOVER_DEDUPE');
+      const secondText = readSessionEvents(dispatchAgent)
+        .slice(beforeSecondTurn)
+        .map(eventText)
+        .join('\n');
+      assert(!secondText.includes('<session_change'), '会话变化被重复注入');
+      const remaining = JSON.parse(readFileSync(changesPath, 'utf8')) as { changes?: unknown[] };
+      assert.equal(remaining.changes?.length, 0, '注入后的变化记录未清理');
+      return { taskId, target: target.session.id, injected: true };
     });
 
     writeFileSync(path.join(root, 'results.json'), JSON.stringify(results, null, 2));

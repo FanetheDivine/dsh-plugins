@@ -142,6 +142,28 @@ describe('lark-super-agent 全局行', () => {
     expect(service).toBeInstanceOf(SuperAgentService);
   });
 
+  it('有 webServer 时注册会话控制路由，卸载时移除；没有时不注册', () => {
+    const routes = new Map<string, unknown>();
+    const webServer = {
+      getOrigin: () => 'http://127.0.0.1:1234',
+      register: (route: { path: string }) => {
+        routes.set(route.path, route);
+        return () => routes.delete(route.path);
+      },
+    };
+    const { base, injected } = startRow({ services: { webServer } });
+    expect(injected).toContainEqual(['webServer']);
+    expect([...routes.keys()].sort()).toEqual([
+      '/lark-super-agent/session/manage',
+      '/lark-super-agent/session/status',
+    ]);
+    base._dispose();
+    expect(routes.size).toBe(0);
+
+    const withoutWebServer = startRow();
+    expect(withoutWebServer.provided).toHaveLength(1);
+  });
+
   it('旧在场配置键与旧 taskPreset 键被忽略', () => {
     const { service } = startRow({
       config: {

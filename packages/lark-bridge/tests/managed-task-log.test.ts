@@ -14,6 +14,11 @@ import {
 } from '../src/lark-super-agent/managed/task-log-injector.ts';
 import { isoTime } from '../src/lark-super-agent/notes.ts';
 import type { SuperAgentService } from '../src/lark-super-agent/service.ts';
+import {
+  appendSessionChange,
+  readSessionChanges,
+  type SessionChangeRecord,
+} from '../src/lark-super-agent/session-changes.ts';
 import { appendTaskLogEntry, readTaskLog } from '../src/lark-super-agent/task-log.ts';
 import type { Context } from '../src/types.ts';
 import { makeCtx } from './helpers.ts';
@@ -624,5 +629,109 @@ describe('归档通知注入', () => {
     );
     expect(second.messages.some((m) => m.source.kind === TASK_LOG_SOURCE_KIND)).toBe(false);
     expect(await readArchiveNotices(root)).toEqual([]);
+  });
+});
+
+describe('会话变化通知注入', () => {
+  function change(overrides: Partial<SessionChangeRecord> = {}): SessionChangeRecord {
+    return {
+      id: 'task-1:takeover:2026-01-02T00:00:00.000+08:00',
+      time: '2026-01-02T00:00:00.000+08:00',
+      action: 'takeover',
+      sessionId: 'worker',
+      taskId: 'task-1',
+      title: '任务 worker',
+      ...overrides,
+    };
+  }
+
+  it('会话变化排入任务日志与归档通知之后，按事件日志标记去重并在重启后保持已清理', async () => {
+    const { base, service } = startRow({
+      workspaceRegistry: { archivedSessionIds: ['archived'] },
+    });
+    const workerTask = await seedTask(service, 'worker');
+    await seedTask(service, 'archived');
+    await appendTaskLogEntry(root, workerTask, {
+      sessionId: 'worker',
+      seq: 1,
+      type: 'user_message',
+      text: '直接回答',
+    });
+    const takeover = change({ taskId: workerTask });
+    await appendSessionChange(root, takeover);
+    await service.notifyArchived('archived');
+
+    const { events, session } = dispatchSession();
+    const payload = { agent: { session }, step: 1 };
+    const first = await runPreStep(base, payload, { kind: 'enter', messages: [larkMessage()] });
+    const injected = first.messages.find((m) => m.source.kind === TASK_LOG_SOURCE_KIND);
+    expect(injected).toBeDefined();
+    const text = textOf(injected as Decision['messages'][number]);
+    expect(text).toContain(`<task_log_entry id="worker:1"`);
+    expect(text).toContain('<task_session_archived id="');
+    expect(text).toContain(
+      `<session_change id="${takeover.id}" action="takeover" taskid="${workerTask}" sessionid="worker" title="任务 worker" time="${takeover.time}"/>`,
+    );
+    expect(text.indexOf('<task_log_entry')).toBeLessThan(text.indexOf('<task_session_archived'));
+    expect(text.indexOf('<task_session_archived')).toBeLessThan(text.indexOf('<session_change'));
+    expect(await readSessionChanges(root)).toHaveLength(1);
+
+    events.push({ type: 'user/message', seq: 0, data: injected });
+    const restarted = startRow();
+    const second = await runPreStep(restarted.base, payload, {
+      kind: 'enter',
+      messages: [larkMessage()],
+    });
+    expect(second.messages.map((m) => m.source.kind)).toEqual(['lark-bridge']);
+    await expect(readSessionChanges(root)).resolves.toEqual([]);
+  });
+
+  it('取消接管的变化记录在任务归档后仍注入一次', async () => {
+    const { base, service } = startRow();
+    const { taskId } = await service.createTask({
+      title: '任务 worker',
+      sessionId: 'worker',
+      workspaceId: 'workspace-a',
+      cwd: '/project',
+      message: { text: 'start' },
+    });
+    await service.endTask(taskId, 'unmanaged');
+    const release = change({
+      id: `${taskId}:release:2026-01-02T00:00:00.000+08:00`,
+      action: 'release',
+      taskId,
+    });
+    await appendSessionChange(root, release);
+
+    const { events, session } = dispatchSession();
+    const payload = { agent: { session }, step: 1 };
+    const first = await runPreStep(base, payload, { kind: 'enter', messages: [larkMessage()] });
+    const injected = first.messages.find((m) => m.source.kind === TASK_LOG_SOURCE_KIND);
+    const text = textOf(injected as Decision['messages'][number]);
+    expect(text).toContain(`action="release" taskid="${taskId}" sessionid="worker"`);
+    expect(text).not.toContain('<task_snapshot>');
+    expect(await readSessionChanges(root)).toEqual([release]);
+
+    events.push({ type: 'user/message', seq: 0, data: injected });
+    const second = await runPreStep(base, payload, { kind: 'enter', messages: [larkMessage()] });
+    expect(second.messages.some((m) => m.source.kind === TASK_LOG_SOURCE_KIND)).toBe(false);
+    await expect(readSessionChanges(root)).resolves.toEqual([]);
+  });
+
+  it('注入未写入事件日志时下一次 pre-step 继续注入并保留记录', async () => {
+    const { base } = startRow();
+    await appendSessionChange(root, change());
+
+    const { session } = dispatchSession();
+    const payload = { agent: { session }, step: 1 };
+    for (let round = 0; round < 2; round += 1) {
+      const result = await runPreStep(base, payload, {
+        kind: 'enter',
+        messages: [larkMessage()],
+      });
+      const injected = result.messages.find((m) => m.source.kind === TASK_LOG_SOURCE_KIND);
+      expect(textOf(injected as Decision['messages'][number])).toContain('<session_change id="');
+      expect(await readSessionChanges(root)).toHaveLength(1);
+    }
   });
 });

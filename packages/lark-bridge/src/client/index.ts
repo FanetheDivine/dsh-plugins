@@ -13,6 +13,17 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { AuthOverlay } from './auth-overlay.tsx';
 import { PluginConfigForm, ROW_ID, ROW_KEY } from './config-form.ts';
 import { ConfigPage } from './config-page.tsx';
+import {
+  type CommandUiLike,
+  installSessionManageCommand,
+} from './lark-super-agent/session-command.ts';
+import {
+  type ContextMenusLike,
+  installSessionControlMenus,
+  type WorkspacesLike,
+} from './lark-super-agent/session-menu.ts';
+import { SessionControlController } from './lark-super-agent/session-status-controller.ts';
+import { installSessionTitleStyles } from './lark-super-agent/session-style.ts';
 import { en, NS, zh } from './locales.ts';
 import { ModelDefaults } from './model-defaults.ts';
 import { NotifyCard } from './notify-card.tsx';
@@ -55,6 +66,48 @@ export const inject = [
 export function apply(ctx: Context): void {
   ctx.inject(['locale'], (ctx) => {
     ctx.effect(() => ctx.locale.register(NS, { zh, en }), `${NS}: dictionaries`);
+  });
+
+  const canPollSessionControl =
+    typeof window !== 'undefined' &&
+    typeof window.setInterval === 'function' &&
+    typeof window.clearInterval === 'function';
+  const sessionControl = new SessionControlController({ autoPoll: canPollSessionControl });
+  ctx.effect(() => () => sessionControl.dispose(), `${NS}: session control`);
+  ctx.effect(() => installSessionTitleStyles(sessionControl), `${NS}: session control styles`);
+
+  ctx.inject(['contextMenus' as never, 'locale'], (scoped) => {
+    const contextMenus = scoped.get('contextMenus') as ContextMenusLike | undefined;
+    const workspaces = scoped.get('workspaces') as WorkspacesLike | undefined;
+    scoped.effect(
+      () =>
+        installSessionControlMenus({
+          ...(contextMenus === undefined ? {} : { contextMenus }),
+          ...(workspaces === undefined ? {} : { workspaces }),
+          controller: sessionControl,
+          t: scoped.locale.bind(NS),
+        }),
+      `${NS}: session control menu`,
+    );
+  });
+
+  ctx.inject(['commandUi' as never, 'locale'], (scoped) => {
+    const commandUi = scoped.get('commandUi') as CommandUiLike | undefined;
+    const workspaces = scoped.get('workspaces') as WorkspacesLike | undefined;
+    scoped.effect(
+      () =>
+        installSessionManageCommand({
+          ...(commandUi === undefined ? {} : { commandUi }),
+          ...(workspaces === undefined ? {} : { workspaces }),
+          controller: sessionControl,
+          t: scoped.locale.bind(NS),
+          notify: (text, success) => {
+            const contextMenus = ctx.get('contextMenus') as ContextMenusLike | undefined;
+            contextMenus?.notify?.(text, success);
+          },
+        }),
+      `${NS}: session control command`,
+    );
   });
 
   // 通知卡片：成功结果产出轮次层级节点，工具行保持宿主默认行。

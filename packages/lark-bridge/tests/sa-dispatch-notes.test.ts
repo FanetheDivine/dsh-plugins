@@ -19,6 +19,8 @@ function makeService() {
     setTakeoverReporter: vi.fn(),
     assertDispatchable: vi.fn(),
     manageSession: vi.fn(),
+    sessionControlStatus: vi.fn(),
+    applySessionAction: vi.fn(),
     updateTask: vi.fn(),
     endTask: vi.fn(),
     pruneTasks: vi.fn(),

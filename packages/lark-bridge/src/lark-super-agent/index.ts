@@ -3,9 +3,11 @@
  * 调度会话子行通过 `larkSuperAgent` 服务复用同一套实现。
  */
 
+import type { ConnectionLike, WebServerLike } from '../routes.ts';
 import type { Context } from '../types.ts';
 import { Config } from './config.ts';
 import { applyManagedSessions } from './managed/index.ts';
+import { registerSuperAgentRoutes } from './routes.ts';
 import { SuperAgentService } from './service.ts';
 import { readTaskModel, readTaskPreset } from './task-model.ts';
 
@@ -30,6 +32,22 @@ export function apply(ctx: Context, config?: unknown): void {
     },
   });
   ctx.effect(() => ctx.provide('larkSuperAgent', service), 'lark-super-agent: service');
+  // 会话控制路由随本行注册；webServer 缺席时只保留服务与被管理会话能力。
+  ctx.inject(['webServer'], (scoped) => {
+    const webServer = scoped.get('webServer') as WebServerLike | undefined;
+    if (webServer === undefined) return;
+    const connection = scoped.get('connection') as ConnectionLike | undefined;
+    scoped.effect(
+      () =>
+        registerSuperAgentRoutes({
+          webServer,
+          ...(connection === undefined ? {} : { connection }),
+          service,
+          logger: scoped.logger,
+        }),
+      'lark-super-agent: session control routes',
+    );
+  });
   // 被管理会话的能力与预设无关，注册在全局作用域。
   applyManagedSessions(ctx, service, () => service.bridgeSessionId());
 }

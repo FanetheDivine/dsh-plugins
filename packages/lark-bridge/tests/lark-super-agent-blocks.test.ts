@@ -13,6 +13,7 @@ import {
   createTaskId,
   idTimestamp,
 } from '../src/lark-super-agent/ids.ts';
+import { sessionChangeBlock } from '../src/lark-super-agent/session-changes.ts';
 
 describe('lark-super-agent ids', () => {
   it('用本机时间戳与定宽随机后缀生成标识', () => {
@@ -220,5 +221,20 @@ describe('lark-super-agent blocks', () => {
 
   it('属性转义按实体顺序处理和号', () => {
     expect(escapeXmlAttribute('&quot;<"&')).toBe('&amp;quot;&lt;&quot;&amp;');
+  });
+
+  it('会话变化注入块输出完整属性并转义取值', () => {
+    expect(
+      sessionChangeBlock({
+        id: 'task-1:takeover:2026-01-02T00:00:00.000+08:00',
+        action: 'takeover',
+        taskId: 'task-1',
+        sessionId: 'session-1',
+        title: '修复 <登录> & 回归',
+        time: '2026-01-02T00:00:00.000+08:00',
+      }),
+    ).toBe(
+      '<session_change id="task-1:takeover:2026-01-02T00:00:00.000+08:00" action="takeover" taskid="task-1" sessionid="session-1" title="修复 &lt;登录&gt; &amp; 回归" time="2026-01-02T00:00:00.000+08:00"/>',
+    );
   });
 });

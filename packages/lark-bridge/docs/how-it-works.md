@@ -15,9 +15,10 @@
 | `src/sessions.ts` | 工作区会话的创建、恢复、新建标题与置顶 |
 | `src/routes.ts` | 安全状态与完整检测的同源 JSON 路由 |
 | `src/state.ts` | 会话标识、归一化路径与去重窗口的持久化 |
-| `src/lark-super-agent/` | `lark-super-agent` 行：调度服务、笔记、上报、归档与 git |
+| `src/lark-super-agent/` | `lark-super-agent` 行：调度服务、笔记、上报、归档、会话接管路由与变化日志 |
 | `src/sa-dispatch/` | `SA-调度会话` 预设子行：调度工具与提示词 |
 | `src/lark-super-agent/managed/` | 被管理会话能力：调度消息标记、提问拦截、S 注入、轮次自动上报、失败与归档通知 |
+| `src/client/lark-super-agent/` | 浏览器端会话接管状态控制器、会话菜单、`/manage` 命令与侧栏标题样式 |
 
 宿主按 `cordis.patch.yml` 的 `name` 分别 import 各入口：
 
@@ -81,7 +82,7 @@ lark-cli auth status --json --verify
 
 ## 浏览器通信
 
-宿主注册三条同源 JSON 路由：
+主行注册三条同源 JSON 路由：
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
@@ -93,7 +94,14 @@ lark-cli auth status --json --verify
 
 路由只接受回环来源，`Origin` 必须与 `ctx.webServer.getOrigin()` 一致；存在 `ctx.connection` 时再调用 `requestRejection`。
 
-Client 创建一个连接状态控制器、一个按需轮询的活跃任务状态控制器和两个配置表单：主行与「调度会话」行。弹窗与配置页共享连接状态与表单，通知卡片共享活跃任务状态控制器；工作区列表通过 `useWorkspaces` 订阅，会话标题通过 `useSessions` 订阅。
+`lark-super-agent` 行在 `webServer` 可用时另注册两条同源路由，沿用相同的来源校验与请求体上限 16 KiB 限制：
+
+| 方法 | 路径 | 作用 |
+| --- | --- | --- |
+| GET | `/lark-super-agent/session/status` | 返回行启用状态、调度工作区可用性、未结束任务摘要与调度会话标识 |
+| POST | `/lark-super-agent/session/manage` | 按 `sessionId` 与 `action` 接管或取消接管，返回稳定错误码 |
+
+Client 创建一个连接状态控制器、一个按需轮询的活跃任务状态控制器、一个每 3 秒轮询的会话接管状态控制器和两个配置表单：主行与「调度会话」行。弹窗与配置页共享连接状态与表单，通知卡片共享活跃任务状态控制器；工作区列表通过 `useWorkspaces` 订阅，会话标题通过 `useSessions` 订阅。会话接管控制器驱动侧栏会话行菜单与对话头部更多菜单的「接管会话」/「取消接管」动作、输入框单个 `/manage` 动作命令（名称为「接管」），以及被接管会话的侧栏标题样式。菜单与命令动作成功后立即更新本地快照并刷新一次轮询；行停用或状态接口不可用时隐藏入口并清空样式。标题样式通过 `data-row-key="session:<id>"` 行内第二个 `span` 的 CSS 规则应用宿主 `--dsw-alias-link` 颜色与 600 字重。
 
 ## 工作区
 
@@ -282,6 +290,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 | 接管补发 | `session_manage` 建立任务后用轮次自动上报的同一判定补发最后轮次文本；轮次仍在运行或仍有子代理时不补发 |
 | 失败通知 | 轮次以错误结束时投递 `<task_session_failure>` |
 | 归档通知 | 被管理会话被归档时归档任务并写待注入记录；调度会话下次 pre-step 与任务日志一起注入 `<task_session_archived>` |
+| 会话接管入口 | 界面接管或取消接管经 `lark-super-agent` 行路由执行，建立或结束任务并写变化日志，不触发接管补发上报 |
 
 - `tools/pre-execute` 保留其他钩子的拒绝或取消；其余被管理提问直接交给环绕钩子，跳过交互审批。`tools/execute` 返回成功值 `{ answers: [] }`，表示没有实际用户答案；`tools/post-execute` 将模型可见的正文设为 S。
 - S 的固定正文为 `src/lark-super-agent/managed/task-rules.ts` 的 `TASK_RULES_TEXT`。它明确告知模型当前轮次输出的最后一段文本将被反馈给用户，要求在最终文本中提供充足的任务背景（任务目标、当前进展与阻塞点）和详细问题（含选项、影响与建议），然后结束当前轮次，且不要重复调用 `ask_user_question`。插件不复制或记录调用的题面或选项，也不补发提问。
@@ -316,6 +325,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 | `reports/<taskId>/<reportId>-<n>-<文件名>.md` | 上报附件副本 |
 | `task-logs/<taskId>.jsonl` | 任务日志：用户直接与任务会话交互的记录；由插件在 `session/event` 中追加，不单独 git 提交 |
 | `archive-notices.json` | 待注入归档通知；归档时追加，进入调度会话事件日志后删除，不单独 git 提交 |
+| `session-changes.json` | 待注入界面接管变化：记录接管与取消接管的动作、会话、任务、标题与时间；注入后删除，不随任务归档丢失，不单独 git 提交 |
 | `archive/<taskId>/task.json` | 任务全量快照、归档时间与结束原因 |
 | `archive/<taskId>/reports/` | 已结束任务的全部上报与附件 |
 | `archive/<taskId>/task-log.jsonl` | 任务结束时由 `task-logs/` 迁入的日志；归档后插件与调度会话都不再读取 |
@@ -370,7 +380,9 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 没有任何注入标记的调度会话视为全新会话：先注入 `<task_snapshot covers_entries="…">`，列出全部未结束任务的标识、标题、状态、工作区、任务会话、最新报告路径与 `<unread_reports>`，并附各任务最新报告之后的日志条目；更早的条目记入 `covers_entries`，视为已覆盖。快照带 `<instructions>`，要求先读任务与未读报告。没有未结束任务时注入空快照，使标记落地。
 - 归档通知与日志条目共用这条注入消息：归档时把记录写入 `archive-notices.json`，注入时追加在日志条目之后，块为 `<task_session_archived id="…" sessionid="…" taskid="…"/>`，`id` 为 `<taskId>:<归档时间>`。
 - 归档块进入调度会话事件日志后删除对应记录；`session_restore` 恢复任务时直接删除该任务的记录。没有工作区或没有对应任务时不写记录。
-- 注入消息因请求失败没有写入会话日志时，下一次 pre-step 会再次注入，归档通知同样如此。
+- 界面接管与取消接管的变化记录写入独立的 `session-changes.json`，注入时排在归档通知之后，块为 `<session_change id="…" action="takeover|release" taskid="…" sessionid="…" title="…" time="…"/>`。取消接管结束任务后记录仍保留到调度会话注入，不随任务归档迁入归档目录。
+- 调度会话提示词要求把 `<session_change>` 只用于更新对任务列表的认识：不把它当作用户消息回复，不通知用户，也不转发给任务会话。
+- 注入消息因请求失败没有写入会话日志时，下一次 pre-step 会再次注入，归档通知与会话变化同样如此。
 - 日志与报告存档、台账互相独立：台账 `task.messages` 记调度会话处理过的用户消息，报告存档只记上报，日志只记调度会话看不到的用户直接交互。
 - 调度会话按提示词只把日志条目用于更新任务状态：`user_message` 条目把 `waiting_user` 任务设为 `in_progress`，`user_stop` 条目保持状态，`user_restart` 条目把任务设为 `in_progress`。日志条目本身不触发回应、转发或通知。
 
