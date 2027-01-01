@@ -64,7 +64,7 @@ describe('experience-optimization', () => {
     expect(Config).toBeDefined();
   });
 
-  it('resolveExperienceOptimizationConfig 默认开启全部 7 项并解包 Volatile 与非法值', () => {
+  it('resolveExperienceOptimizationConfig 默认开启全部 8 项并解包 Volatile 与非法值', () => {
     expect(resolveExperienceOptimizationConfig(undefined)).toEqual({
       sidebarFileTools: true,
       keepTerminalMounted: true,
@@ -73,6 +73,7 @@ describe('experience-optimization', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: true,
     });
     expect(resolveExperienceOptimizationConfig('not-an-object')).toEqual({
       sidebarFileTools: true,
@@ -82,6 +83,7 @@ describe('experience-optimization', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      rightbarOverlay: true,
     });
     expect(
       resolveExperienceOptimizationConfig({
@@ -96,6 +98,7 @@ describe('experience-optimization', () => {
         },
         extendTurnFork: makeVolatile(false),
         classicMarkdown: makeVolatile(false),
+        rightbarOverlay: makeVolatile(false),
       }),
     ).toEqual({
       sidebarFileTools: false,
@@ -105,7 +108,11 @@ describe('experience-optimization', () => {
       reasoningReset: true,
       extendTurnFork: false,
       classicMarkdown: false,
+      rightbarOverlay: false,
     });
+    expect(
+      resolveExperienceOptimizationConfig({ rightbarOverlay: 'invalid' }).rightbarOverlay,
+    ).toBe(true);
   });
 
   it('按开关装配后端子插件并声明各自所需服务注入', async () => {
