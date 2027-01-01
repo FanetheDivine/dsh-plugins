@@ -61,7 +61,8 @@ type ChunkKey =
   | 'disableTransitions'
   | 'keepTerminalMounted'
   | 'extendTurnFork'
-  | 'classicMarkdown';
+  | 'classicMarkdown'
+  | 'continueSession';
 
 /** 单个界面块挂载器。 */
 type ChunkInstaller = (ctx: Context) => void;
@@ -211,6 +212,17 @@ const CHUNKS: readonly Chunk[] = [
           process.env.VITEST ? () => import('./classic-markdown.ts') : undefined,
         )
       ).installClassicMarkdown,
+  },
+  {
+    key: 'continueSession',
+    file: 'client.continue-session.js',
+    load: async () =>
+      (
+        await loadClientChunk<{ installContinueSession: ChunkInstaller }>(
+          'client.continue-session.js',
+          process.env.VITEST ? () => import('./continue-session.tsx') : undefined,
+        )
+      ).installContinueSession,
   },
 ];
 

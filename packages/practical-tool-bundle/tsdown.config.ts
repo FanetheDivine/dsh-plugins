@@ -309,6 +309,10 @@ const CLIENT_CHUNKS: readonly ClientChunkSpec[] = [
     entry: 'src/client/classic-markdown.ts',
   },
   {
+    fileName: 'client.continue-session.js',
+    entry: 'src/client/continue-session.tsx',
+  },
+  {
     fileName: 'client.lite-preset.js',
     entry: 'src/client/lite-preset.tsx',
   },

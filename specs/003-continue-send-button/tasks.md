@@ -28,9 +28,9 @@
 **Goal**: 通过可逆槽位包装把宿主空闲禁用发送按钮变为继续三角
 **Independent Test**: 单测事件判定与槽位还原；前端分包构建后存在 `client.continue-session.js`
 
-- [ ] T005 [US1] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/continue-session.test.ts` 增加有消息判定、最后输出 text 判定、槽位条目定位包装与可逆还原测试，确认测试先失败
-- [ ] T006 [US1] 实现 `packages/practical-tool-bundle/src/client/continue-session.tsx` 的事件窗口分析、`conversation.composer.bar` 条目包装与 `useProjection` 合成
-- [ ] T007 [US1] `[P]` 在 `packages/practical-tool-bundle/src/client/status.ts` 注册 `continueSession` 分包加载，并在 `packages/practical-tool-bundle/tsdown.config.ts` 增加 `client.continue-session.js` 构建项
+- [X] T005 [US1] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/continue-session.test.ts` 增加有消息判定、最后输出 text 判定、槽位条目定位包装与可逆还原测试，确认测试先失败
+- [X] T006 [US1] 实现 `packages/practical-tool-bundle/src/client/continue-session.tsx` 的事件窗口分析、`conversation.composer.bar` 条目包装与 `useProjection` 合成
+- [X] T007 [US1] `[P]` 在 `packages/practical-tool-bundle/src/client/status.ts` 注册 `continueSession` 分包加载，并在 `packages/practical-tool-bundle/tsdown.config.ts` 增加 `client.continue-session.js` 构建项
 
 **Checkpoint**: 运行包级 `check`，提交 Phase 2 产物并勾选任务。
 

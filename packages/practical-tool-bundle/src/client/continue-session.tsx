@@ -1,0 +1,376 @@
+/**
+ * 「快捷继续会话」前端分包：判定会话消息与最后模型输出，
+ * 通过可逆包装宿主输入框槽位条目在空闲禁用态显示继续按钮。
+ */
+import type { Context } from '@deepseek-ai/cordis';
+import { type ComponentType, memo, useCallback, useMemo, useSyncExternalStore } from 'react';
+
+/** 宿主输入框槽位名。 */
+export const COMPOSER_BAR_SLOT = 'conversation.composer.bar';
+
+/** 宿主 conversation 前端包名，用于定位内置 InputBar 条目。 */
+export const CONTINUE_SESSION_HOST_MODULE = '@deepseek-ai/dsh-client-ui-conversation';
+
+/** 用于触发槽位版本递增刷新已挂载视图的临时非碰撞键名。 */
+const REFRESH_BUMP_KEY = '__dsh_practical_tools_continue_session_refresh__';
+
+/** 合成继续判定使用的内部失败序号，与宿主真实序号不冲突。 */
+export const SYNTHETIC_CONTINUATION_SEQ = -1;
+
+/** 日志前缀。 */
+const LOG_PREFIX = '[dsh-plugin-practical-tool-bundle] continue-session:';
+
+/** 空组件：仅用于临时注册刷新槽位版本号。 */
+const NOOP_COMPONENT = () => null;
+
+/** 单条事件窗口条目最小结构。 */
+export interface ContinueEventEntryLike {
+  readonly type: 'event' | 'transient';
+  readonly event: {
+    readonly type: string;
+    readonly seq?: number;
+    readonly data?: {
+      readonly source?: { readonly kind?: string };
+      readonly message?: { readonly content?: readonly ContinueContentBlockLike[] };
+      readonly [key: string]: unknown;
+    };
+    readonly [key: string]: unknown;
+  };
+}
+
+/** 助手消息内容块最小结构。 */
+export interface ContinueContentBlockLike {
+  readonly type?: string;
+  readonly text?: string;
+}
+
+/** 继续可用状态与最后模型输出类型判定。 */
+export interface ContinueAnalysis {
+  readonly hasMessages: boolean;
+  readonly lastOutputIsText: boolean;
+}
+
+/** 会话事件源最小结构。 */
+export interface ContinueEventSourceLike {
+  getSnapshot(): { readonly entries: readonly ContinueEventEntryLike[] };
+  subscribe(listener: () => void): () => void;
+}
+
+/** 会话公开接口最小结构。 */
+export interface ContinueSessionLike {
+  prompt(content: readonly Record<string, unknown>[], mode: 'queue' | 'steer'): Promise<unknown>;
+}
+
+/** 会话绑定最小结构。 */
+export interface ContinueSessionBindingLike {
+  readonly eventSource?: ContinueEventSourceLike;
+  readonly session?: ContinueSessionLike;
+}
+
+/** 会话服务最小结构。 */
+export interface ContinueSessionsLike {
+  binding(sessionId: string): ContinueSessionBindingLike | undefined;
+}
+
+/** 槽位条目最小结构。 */
+export interface SlotEntryLike {
+  component: unknown;
+  readonly module?: string;
+  readonly options?: {
+    readonly key?: string;
+    readonly priority?: number;
+    readonly [key: string]: unknown;
+  };
+  readonly [key: string]: unknown;
+}
+
+/** 宿主 SlotCore 最小结构。 */
+export interface SlotsRegistryLike {
+  entries(key: string): readonly SlotEntryLike[];
+  subscribe(key: string, fn: () => void): () => void;
+  register?(
+    options: { readonly name: string; readonly key?: string; readonly priority?: number },
+    component: unknown,
+  ): () => void;
+}
+
+/** 稳定的空事件窗口快照，避免无事件源时重复分配。 */
+const EMPTY_EVENT_WINDOW = { entries: [] as readonly ContinueEventEntryLike[] };
+
+/** 已由本分包包装的组件集合，避免同一组件重复嵌套包装。 */
+const wrappedComponents = new WeakSet<object>();
+
+/** 输出一条告警日志。 */
+function warnContinueSession(message: string): void {
+  console.warn(`${LOG_PREFIX} ${message}`);
+}
+
+/** 判断对象是否为可加入 WeakSet 的组件引用。 */
+function isComponentReference(value: unknown): value is object {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function';
+}
+
+/** 判断条目组件是否已经由本分包包装。 */
+function isWrappedComponent(component: unknown): boolean {
+  return isComponentReference(component) && wrappedComponents.has(component);
+}
+
+/**
+ * 判定事件窗口是否存在用户或助手消息，以及最新用户输入后最后模型输出是否为非空 text。
+ * @param entries - 会话事件窗口条目。
+ * @returns 继续可用状态与最后输出判定。
+ */
+export function analyzeContinueState(entries: readonly ContinueEventEntryLike[]): ContinueAnalysis {
+  let hasMessages = false;
+  for (const item of entries) {
+    if (item.type !== 'event') continue;
+    const event = item.event;
+    if (event.type === 'assistant/message') {
+      hasMessages = true;
+      continue;
+    }
+    if (event.type === 'user/message' && event.data?.source?.kind === 'user') {
+      hasMessages = true;
+    }
+  }
+
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const item = entries[index];
+    if (item?.type !== 'event') continue;
+    const event = item.event;
+    if (event.type === 'user/message' && event.data?.source?.kind === 'user') {
+      return { hasMessages, lastOutputIsText: false };
+    }
+    if (event.type === 'assistant/attempt') {
+      return { hasMessages, lastOutputIsText: false };
+    }
+    if (event.type === 'assistant/message') {
+      const content = event.data?.message?.content;
+      const last = Array.isArray(content) ? content[content.length - 1] : undefined;
+      const isText =
+        last?.type === 'text' && typeof last.text === 'string' && last.text.trim() !== '';
+      return { hasMessages, lastOutputIsText: isText };
+    }
+  }
+  return { hasMessages, lastOutputIsText: false };
+}
+
+/** 判断对象是否满足槽位注册表接口。 */
+function isSlotsRegistryLike(value: unknown): value is SlotsRegistryLike {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.entries === 'function' && typeof record.subscribe === 'function';
+}
+
+/** 读取宿主服务（兼容 `ctx.get()` 与属性直接挂载）。 */
+function readHostService<T>(ctx: Context, name: string): T | undefined {
+  const host = ctx as unknown as {
+    get?: (service: string) => unknown;
+  } & Record<string, unknown>;
+  if (typeof host.get === 'function') {
+    const viaGet = host.get(name);
+    if (viaGet !== undefined) return viaGet as T;
+  }
+  return host[name] as T | undefined;
+}
+
+/**
+ * 定位并可逆包装 `conversation.composer.bar` 槽位中宿主内置输入框条目组件；
+ * 停用时精确还原原组件引用并刷新槽位。
+ */
+export function installComposerBarPatch(
+  slots: unknown,
+  createWrapper: (original: unknown) => unknown,
+  warn: (message: string) => void = warnContinueSession,
+): () => void {
+  if (!isSlotsRegistryLike(slots)) {
+    warn('slots service unavailable; continue-session skipped');
+    return () => undefined;
+  }
+
+  const patched = new Map<
+    SlotEntryLike,
+    { readonly original: unknown; readonly descriptor: PropertyDescriptor | undefined }
+  >();
+  let disposed = false;
+
+  const bumpVersion = (): void => {
+    if (typeof slots.register !== 'function') return;
+    try {
+      if (slots.entries(COMPOSER_BAR_SLOT).length === 0) return;
+      const dispose = slots.register(
+        { name: COMPOSER_BAR_SLOT, key: REFRESH_BUMP_KEY, priority: 999999 },
+        NOOP_COMPONENT,
+      );
+      dispose();
+    } catch {
+      // 槽位未声明或版本已不可刷新时静默跳过。
+    }
+  };
+
+  const patchCurrent = (): void => {
+    if (disposed) return;
+    let entries: readonly SlotEntryLike[];
+    try {
+      entries = slots.entries(COMPOSER_BAR_SLOT);
+    } catch (error) {
+      warn(`failed to read composer bar slot entries: ${String(error)}`);
+      return;
+    }
+
+    let changed = false;
+    for (const entry of entries) {
+      if (entry?.module !== CONTINUE_SESSION_HOST_MODULE) continue;
+      if (patched.has(entry)) continue;
+      if (isWrappedComponent(entry.component)) continue;
+
+      const descriptor = Object.getOwnPropertyDescriptor(entry, 'component');
+      if (descriptor === undefined && !Object.isExtensible(entry)) {
+        warn('composer bar slot entry is not extensible; continue-session skipped');
+        continue;
+      }
+      if (
+        descriptor !== undefined &&
+        descriptor.configurable === false &&
+        descriptor.writable !== true
+      ) {
+        warn('composer bar slot entry is not modifiable; continue-session skipped');
+        continue;
+      }
+
+      const original = entry.component;
+      const wrapped = createWrapper(original);
+      if (isComponentReference(wrapped)) wrappedComponents.add(wrapped);
+      try {
+        Object.defineProperty(
+          entry,
+          'component',
+          descriptor === undefined
+            ? { value: wrapped, configurable: true, enumerable: true, writable: true }
+            : { ...descriptor, value: wrapped },
+        );
+      } catch (error) {
+        warn(`failed to patch composer bar slot entry: ${String(error)}`);
+        continue;
+      }
+      patched.set(entry, { original, descriptor });
+      changed = true;
+    }
+
+    if (changed) bumpVersion();
+  };
+
+  let unsubscribe: (() => void) | undefined;
+  try {
+    unsubscribe = slots.subscribe(COMPOSER_BAR_SLOT, patchCurrent);
+  } catch (error) {
+    warn(`failed to subscribe composer bar slot: ${String(error)}`);
+  }
+  patchCurrent();
+
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    if (unsubscribe !== undefined) {
+      try {
+        unsubscribe();
+      } catch (error) {
+        warn(`failed to unsubscribe composer bar slot: ${String(error)}`);
+      }
+      unsubscribe = undefined;
+    }
+
+    let restored = false;
+    for (const [entry, record] of patched) {
+      try {
+        if (record.descriptor === undefined) {
+          Reflect.deleteProperty(entry, 'component');
+        } else {
+          Object.defineProperty(entry, 'component', record.descriptor);
+        }
+        restored = true;
+      } catch (error) {
+        warn(`failed to restore composer bar slot entry: ${String(error)}`);
+      }
+    }
+    patched.clear();
+    if (restored) bumpVersion();
+  };
+}
+
+/** 包装组件接收的宿主 props 最小结构。 */
+interface ComposerBarWrappedProps {
+  readonly sessionId?: string | undefined;
+  readonly useProjection: (key: string, selector?: (value: unknown) => unknown) => unknown;
+  readonly retry?: ((failureSeq: number) => void) | undefined;
+  readonly [key: string]: unknown;
+}
+
+/** 构造包装后的宿主输入框组件，注入继续投影与点击处理。 */
+function createWrappedComposerBarComponent(
+  ctx: Context,
+  original: unknown,
+): ComponentType<ComposerBarWrappedProps> {
+  const Original = original as ComponentType<ComposerBarWrappedProps>;
+
+  return memo(function ContinueSessionComposerBar(props: ComposerBarWrappedProps) {
+    const sessions = readHostService<ContinueSessionsLike>(ctx, 'sessions');
+    const sessionId = props.sessionId;
+    const eventSource =
+      sessionId === undefined ? undefined : sessions?.binding(sessionId)?.eventSource;
+    const subscribe = useCallback(
+      (listener: () => void) => eventSource?.subscribe(listener) ?? (() => undefined),
+      [eventSource],
+    );
+    const getSnapshot = useCallback(
+      () => eventSource?.getSnapshot() ?? EMPTY_EVENT_WINDOW,
+      [eventSource],
+    );
+    const window = useSyncExternalStore(subscribe, getSnapshot);
+    const hasMessages = useMemo(() => analyzeContinueState(window.entries).hasMessages, [window]);
+    const originalRetry = props.retry;
+    const syntheticAvailable =
+      hasMessages && sessionId !== undefined && typeof originalRetry === 'function';
+
+    const wrappedUseProjection = useCallback(
+      (key: string, selector?: (value: unknown) => unknown) => {
+        const raw = props.useProjection(key, selector);
+        if (
+          key === 'conversationContinuation' &&
+          selector === undefined &&
+          raw == null &&
+          syntheticAvailable
+        ) {
+          return SYNTHETIC_CONTINUATION_SEQ;
+        }
+        return raw;
+      },
+      [props.useProjection, syntheticAvailable],
+    );
+
+    const wrappedRetry = useMemo(() => {
+      if (typeof originalRetry !== 'function') return undefined;
+      return (failureSeq: number) => {
+        if (failureSeq === SYNTHETIC_CONTINUATION_SEQ) return;
+        originalRetry(failureSeq);
+      };
+    }, [originalRetry]);
+
+    return <Original {...props} useProjection={wrappedUseProjection} retry={wrappedRetry} />;
+  });
+}
+
+/**
+ * 挂载「快捷继续会话」能力，在开关关闭或子插件停用时完整还原宿主输入框。
+ * @param ctx - 子插件上下文。
+ */
+export function installContinueSession(ctx: Context): void {
+  const slots = readHostService<SlotsRegistryLike>(ctx, 'slots');
+  ctx.effect(
+    () =>
+      installComposerBarPatch(slots, (original) =>
+        createWrappedComposerBarComponent(ctx, original),
+      ),
+    'dsh-plugin-practical-tool-bundle: continue session',
+  );
+}
