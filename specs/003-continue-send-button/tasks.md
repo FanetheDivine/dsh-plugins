@@ -72,6 +72,13 @@
 - [X] T015 运行 `pnpm format` 与 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，修复全部失败
 - [X] T016 `[Real-Device: DSH]` 运行 `node .agents/skills/real-device-test/scripts/setup-env.ts --pkg practical-tool-bundle --json` 并执行隔离真机套件，保留 GUI 供验收
 
+## Phase 6: Acceptance Adjustment - Continue Message Wording
+
+**Purpose**: 简化开关说明并调整文本继续消息
+
+- [X] T019 `[Unit: Function I/O]` 删除「体验优化」开关说明中的继续方式描述，将文本继续消息改为 `continue your work`，同步单测、文档与发布声明
+- [X] T020 `[Real-Device: DSH]` 更新真机用例断言并重跑包级 `full-check` 与隔离真机套件
+
 ## Dependencies & Execution Order
 
 - Phase 1 的配置与状态键是 Phase 2 与 Phase 4 的前置。

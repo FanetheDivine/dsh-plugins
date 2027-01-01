@@ -1542,6 +1542,13 @@ try {
       assert.equal(await control.count(), 1, `缺少开关 ${label}`);
       assert.equal(await control.getAttribute('aria-checked'), 'true', `开关 ${label} 默认未开启`);
     }
+    assert.equal(
+      await panel
+        .getByText('有消息的会话空闲且输入为空时，将禁用的发送按钮变为继续按钮。', { exact: true })
+        .count(),
+      1,
+      '快捷继续会话说明文案未简化',
+    );
     await page.screenshot({
       path: join(shots, 'experience-optimization-config.png'),
       fullPage: true,
@@ -2952,7 +2959,7 @@ try {
     const continueUserText = (await userRows.last().innerText()).split('\n')[0]?.trim();
     assert.equal(
       continueUserText,
-      '继续',
+      'continue your work',
       `继续消息内容不符：${await userRows.last().innerText()}`,
     );
     await waitForLocatorCount(replyText, repliesBeforeText + 1, 30000);
@@ -2978,8 +2985,8 @@ try {
     await waitForLocatorCount(userRows, usersBeforeAbort + 1, 15000);
     assert.equal(
       (await userRows.last().innerText()).split('\n')[0]?.trim(),
-      '继续',
-      `中止后继续应发送「继续」用户消息：${await userRows.last().innerText()}`,
+      'continue your work',
+      `中止后继续应发送 continue your work 用户消息：${await userRows.last().innerText()}`,
     );
     await waitForLocatorCount(replyText, repliesBeforeAbort + 1, 30000);
 

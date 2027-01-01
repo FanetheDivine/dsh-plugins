@@ -14,6 +14,7 @@ import {
   type SlotEntryLike,
   type SlotsRegistryLike,
 } from '../src/client/continue-session.tsx';
+import { en, zh } from '../src/client/locales.ts';
 
 /** 造一条事件窗口条目。 */
 function eventEntry(
@@ -81,6 +82,17 @@ function makeSlotRegistry(initialEntries: SlotEntryLike[] = []) {
     },
   };
 }
+
+describe('快捷继续会话说明文案', () => {
+  it('中英文说明只描述空闲有消息会话显示继续按钮', () => {
+    expect(zh['experienceOptimization.continueSession.hint']).toBe(
+      '有消息的会话空闲且输入为空时，将禁用的发送按钮变为继续按钮。',
+    );
+    expect(en['experienceOptimization.continueSession.hint']).toBe(
+      'Shows a continue button for idle sessions with messages.',
+    );
+  });
+});
 
 describe('analyzeContinueState', () => {
   it('空事件窗口与仅注入消息时不算有消息', () => {
@@ -336,7 +348,7 @@ function deferred<T>() {
 }
 
 describe('performContinueAction', () => {
-  it('最后模型输出为 text 时发送「继续」用户消息', async () => {
+  it('最后模型输出为 text 时发送 continue your work 用户消息', async () => {
     const { binding, prompt } = makeBinding([
       userEntry(),
       assistantEntry([{ type: 'text', text: '回答' }]),
@@ -351,8 +363,9 @@ describe('performContinueAction', () => {
       synthetic: false,
     });
 
+    expect(CONTINUE_MESSAGE).toBe('continue your work');
     expect(outcome).toBe('send-continue-message');
-    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: CONTINUE_MESSAGE }], 'queue');
+    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: 'continue your work' }], 'queue');
     expect(retry).not.toHaveBeenCalled();
   });
 

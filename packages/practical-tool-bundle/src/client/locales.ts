@@ -311,7 +311,7 @@ export const zh = {
     '启用经典 Markdown 排版，包含加粗标题与正文强调、蓝色链接、浅底边框行内代码与左竖线引用块。',
   'experienceOptimization.continueSession.label': '快捷继续会话',
   'experienceOptimization.continueSession.hint':
-    '有消息的会话空闲且输入为空时，将禁用的发送按钮变为继续按钮；模型最后输出为文本时发送「继续」，否则继续当前会话。',
+    '有消息的会话空闲且输入为空时，将禁用的发送按钮变为继续按钮。',
   'experienceOptimization.save': '保存',
   'experienceOptimization.saving': '保存中…',
   'experienceOptimization.saved': '已保存并生效。',
@@ -671,7 +671,7 @@ export const en: Record<PracticalToolKey, string> = {
     'Uses classic Markdown typography with bolder headings and strong text, blue links, bordered inline code, and left-border blockquotes.',
   'experienceOptimization.continueSession.label': 'Quick continue',
   'experienceOptimization.continueSession.hint':
-    'Shows a continue button for idle sessions with messages; it sends a continue message after a text reply and otherwise continues the current session.',
+    'Shows a continue button for idle sessions with messages.',
   'experienceOptimization.save': 'Save',
   'experienceOptimization.saving': 'Saving…',
   'experienceOptimization.saved': 'Saved and applied.',
