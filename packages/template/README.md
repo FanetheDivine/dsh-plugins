@@ -1,8 +1,6 @@
 # dsh-plugin-template
 
-[![npm](https://img.shields.io/npm/v/dsh-plugin-template)](https://www.npmjs.com/package/dsh-plugin-template)
-
-DSH 插件模板，演示宿主工具与 Web GUI 前端的接入方式。
+DSH 插件私有参考模板，演示宿主工具与 Web GUI 前端的接入方式。
 
 ## 功能
 

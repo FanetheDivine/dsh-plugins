@@ -1,21 +1,21 @@
 # 已知风险
 
-## 宿主版本
+## 本包宿主版本与 peerDependencies
 
-- `@deepseek-ai/dsh-*` 处于 prerelease 阶段，接口可能在版本间变化。
-- 插件在 `peerDependencies` 中把 9 个 `@deepseek-ai/dsh-*` 声明为 `>=0.4.1-alpha.1`；DSH 插件管理器按 `includePrerelease` 的 semver 范围检查，会接受 `0.4.1-alpha.1` 及更新版本。`devDependencies` 锁定 `0.4.1-alpha.1` 用于构建与测试。
-- 版本范围只决定宿主是否接受插件，不保证宿主 API 兼容。升级 DSH 后可能因接口或行为变化出现插件装载失败、状态路由报错、界面不显示或功能异常；各功能行依赖的宿主接口见下文对应小节。
-- `@deepseek-ai/dsh` `0.4.1-alpha.1` 要求宿主运行时为 Node.js `^24.22.3 || >=26.13.1`；更新 DSH 后按对应版本检查 Node.js 要求。
-- 升级 DSH 后按[真机验证](./development.md#真机验证)在目标版本宿主上验证装载与核心功能。
-- 真机测试按 `package.json` 锁定的 `@deepseek-ai/dsh-*` 版本在隔离临时缓存目录（`RDT_HOST_CACHE`）安装独立 `@deepseek-ai/dsh`，并使用独立 `DSH_HOME` 与独立 `test-workspace`，不触碰本机 `~/.dsh` 与项目仓库目录。
+- 本包在 `peerDependencies` 中为 9 个 `@deepseek-ai/dsh-*` 声明 `>=<锁定版本>` 范围；DSH 插件管理器按 `includePrerelease` 规则检查并接受锁定版本及更高版本。
+- 版本范围只决定宿主是否接受插件，不保证宿主 API 兼容。升级 DSH 后可能因接口变化导致装载失败、状态路由报错、界面不显示或功能异常，各功能行依赖的宿主接口见下文。
 
-## 安装 rc 依赖
+## 宿主 glob 与 grep 核对
 
-pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传递 peer 依赖（如 `cordis-plugin-include`、`cordis-plugin-group`、`cosmokit`、`schemastery`）回退解析为旧版本。
+宿主 `glob` 与 `grep` 的 `pattern` 与 `include` 相对会话工作目录匹配，`path` 只限定搜索范围。本包 Agent 优化行的 `betterSearch` 能力重新实现这两个工具，使二者相对 `path` 匹配。
 
-- 近期发布的直接与传递 `@deepseek-ai/*` 依赖均须以 `<包名>@<版本>` 列入 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`。
-- 升级后运行 `pnpm peers check` 确认无未满足的 peer 依赖；若锁文件已把传递 peer 固定在旧版本，需将其目标版本列入 `minimumReleaseAgeExclude` 并同步刷新锁文件解析。
-- 列入规则见[宪章](../../../.specify/constitution.md)原则 I。
+每次更新 `@deepseek-ai/dsh` 版本时核对新版本 `@deepseek-ai/dsh-tool-fs-search` 的实现：
+
+1. 阅读 `runRipgrep`、`buildGlobCommand` 与 `buildGrepCommand`，确认 ripgrep 的工作目录与 `path` 的传递方式。
+2. 运行本包的真机用例 E11（关闭 Agent 优化中的「更好的 grep & glob」开关并断言宿主 `glob` 的当前行为）。
+3. 按结论处理：
+   - 宿主已相对 `path` 匹配：移除「更好的 grep & glob」能力、Agent 优化配置项 `betterSearch`、对应源码、测试、文档与真机用例，并删除本节。
+   - 宿主行为保持现状：核对该能力依赖的宿主导出，并通过真机用例 E10。
 
 ## loader 内部 API
 
@@ -40,7 +40,6 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传
 - 完整系统提示词通过宿主 `systemPrompt.section({ complete: true })` 接管静态段，并依赖宿主完整保留动态 `contexts`；宿主调整 `complete` 行为或同预设引入第二个 `complete` 段时会触发冲突，修改提示词需同步测试与文档。
 - 工具描述覆写依赖预设作用域 `ctx.tools.setRoot()` 与属性描述符实时访问器，与宿主 `exec-host-policy` 的 `setHosts()` 及 `copyDefinition()` 协同；宿主调整根注册表解析顺序或移除描述符复制语义时需同步核对。
 - 预设改动只影响新建会话。
-- `preset-lite` 由本包模块直接注册，无配置面板。
 - 热替换本包时，重复预设 id 会保留旧注册并记录 warning，新注册在重启后生效。
 
 ## Agent优化
@@ -50,10 +49,9 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传
 - 宿主 `tools/change` 监听绑定在根行上下文，生命周期覆盖能力子插件热切换；根行停用期间行内能力与探针订阅一并释放。宿主调整事件作用域或 Cordis 代理原始对象符号时，需要重新核对代理身份与监听绑定。
 - 完全权限切换后的首轮请求依赖 `sandbox/mode` 事件在组装工具列表前触发，并在同步阶段隐藏 `pwsh`；若宿主在发出权限事件前已固定当轮工具列表，新工具列表从下一轮生效。受限模式下 Git Bash 与 Windows 沙箱不兼容，插件保留 `pwsh`。
 - 工具变更协调器依赖宿主 `tools.register()`、释放函数与 `tools.restrict()` 在调用栈内同步发出 `tools/change`；宿主改为异步发事件时，自写入屏蔽与合批窗口可能失配，需要同步核对。
-- 合并后不再声明旧三行的独立行 id、导出子路径与元数据，已有 profile 中残留的旧行覆写或禁用条目需用户手动清理。
-- 精简工具 Schema 在所有原生会话中按权限模式无条件清理沙箱提权参数、`bash`/`pwsh` 的 `description` 与 `workdir` 参数、对应顶层描述引导句及运行期残留入参；该能力依赖 `@deepseek-ai/dsh` `0.4.0-alpha.1` 及以上版本解除 `dsh-tool-bash`/`dsh-tool-pwsh` 内部闭包必填校验并在 `dsh-client-ui-tool` 通过 `block.meta.cwd` 识别一次性终端卡片，同时依赖 `agent/created`、`agent/disposed`、`tools/change`、`tools.getRegistration()`、`agent.ctx.tools.register()` 的作用域覆盖与同步复用语义，以及与 `bashInsteadOfPwsh` 共享的 `WeakMap` 可逆原地补丁（未变更底层定义时在单次同步调用栈内复注册原影子实例，依赖宿主 `ToolStep`、预设工具根与 `exec-host-policy` 的对象引用 `WeakMap` 缓存）；宿主升级调整上述契约时需同步核对。
+- 精简工具 Schema 在所有原生会话中按权限模式无条件清理沙箱提权参数、`bash`/`pwsh` 的 `description` 与 `workdir` 参数、对应顶层描述引导句及运行期残留入参；该能力依赖宿主 `dsh-tool-bash`/`dsh-tool-pwsh` 不强制校验描述参数、`dsh-client-ui-tool` 通过 `block.meta.cwd` 识别一次性终端卡片，以及 `agent/created`、`agent/disposed`、`tools/change`、`tools.getRegistration()`、`agent.ctx.tools.register()` 的作用域覆盖与同步复用语义和与 `bashInsteadOfPwsh` 共享的 `WeakMap` 可逆原地补丁（未变更底层定义时在单次同步调用栈内复注册原影子实例，依赖宿主 `ToolStep`、预设工具根与 `exec-host-policy` 的对象引用 `WeakMap` 缓存）；宿主升级调整上述契约时需同步核对。
 - 精简工具 Schema 通过匹配模块名 `/tool-(?:executor|registry)-(?!native\b)/` 跳过 PTC 等自定义执行器预设；第三方自定义执行器不遵循该命名规则时可能被误识别为 native。
-- Agent 优化中的「更好的 grep & glob」能力依赖宿主 `@deepseek-ai/dsh-tool-fs-search` 的导出函数、`runRipgrep` 读取 `workingDirectory.ensure()` 的方式，以及 `paths`、`matches` 与 `origin` 契约。宿主升级时按[开发文档](../../../docs/development.md#宿主-glob-与-grep-的替换)核对。
+- Agent 优化中的「更好的 grep & glob」能力依赖宿主 `@deepseek-ai/dsh-tool-fs-search` 的导出函数、`runRipgrep` 读取 `workingDirectory.ensure()` 的方式，以及 `paths`、`matches` 与 `origin` 契约。宿主升级时按 [宿主 glob 与 grep 核对](#宿主-glob-与-grep-核对) 核对。
 - Agent 优化中的「更好的 grep & glob」在远程执行主机上使用宿主实现，`pattern` 与 `include` 相对该主机的会话工作目录匹配。
 - Agent 优化中的「更好的 grep & glob」的 `grep` 沿用 ripgrep 的忽略规则，跳过隐藏文件与 `.gitignore` 排除的文件。两个工具都不进入符号链接目录。
 - 后台任务等待规范按段名 `tool:jobs` 定位宿主提示，判定依赖装配上下文的 `toolStep.declarations` 与 PTC 会话的 `tools:sdk` 段工具声明（含 `tools.<name>:` 签名行）；宿主升级改段名、绑定声明格式或旁路装配契约时需同步核对。
@@ -96,11 +94,10 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传
 - Shell 卡片选区删除、多行上下换行、提示符退格保护与 `Ctrl+Z` 撤销重做依赖 `@xterm/xterm` `DomRenderer` 的 `.xterm-rows`、`.xterm-cursor`、`.xterm-selection` 与 `.xterm-viewport` DOM 结构及常见提示符前缀格式；宿主切换为 Canvas/WebGL 渲染器或使用非标准提示符格式时对应输入增强将安全回退为终端原生行为，且 Git Bash 在用户手动强制配置非 UTF-8 区域设置时删除多字节非 ASCII 字符仍依赖提示符起点边界阻断保护 `$ ` 不被擦除。
 - Windows 终端 UTF-8 自动注入通过包装宿主 `ctx.subprocess.spawnTerminal` 实现：宿主将 `spawnTerminal` 设为不可写或调整 `SubprocessTerminalSpawnSpec.env` 字段时桥接静默跳过；若用户已在 `~/.bashrc`、`~/.bash_profile`、系统环境变量或终端配置中显式设定非 UTF-8 `LANG`/`LC_ALL`/`LC_CTYPE`，启动后的壳初始化脚本或已有区域配置优先于插件默认值。
 
-## 共享宿主实例
+## 本包共享宿主实例清单
 
-- 插件运行时使用宿主提供的 cordis、schemastery、dsh-app-boot、dsh-home-paths、dsh-llm、dsh-session、dsh-session-store、dsh-shell、dsh-skill、dsh-tools 与 dsh-working-directory。
-- 这些包被打进 bundle 时会产生第二份实例，`appendPluginRecord` 的品牌检查随之失败。
-- 保持 external 的规则见 [how-it-works.md](./how-it-works.md#依赖复用)。
+- 本包运行时依赖宿主提供的 `cordis`、`schemastery`、`dsh-app-boot`、`dsh-home-paths`、`dsh-llm`、`dsh-session`、`dsh-session-store`、`dsh-shell`、`dsh-skill`、`dsh-tools` 与 `dsh-working-directory`；被打进 bundle 时会产生第二份实例，`appendPluginRecord` 的品牌检查随之失败。
+- 打包外部化与内联配置见 [how-it-works.md](./how-it-works.md#本包构建依赖与本地加载)。
 
 ## 删除会话
 
@@ -117,23 +114,14 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传
 - 网页场景在受理后退出当前进程；端口被其他进程占用时新进程可能启动失败，日志在 `~/.dsh/logs`。
 - 页面在重启期间需要持续轮询，浏览器休眠会推迟刷新。
 
-## 前端产物
+## 本包前端分包与服务回退
 
-- 前端产物是宿主约定的闭包工厂格式，格式变化时表现为界面不出现。
-- `PLATFORM_MODULES` 是宿主冻结模块表的副本，宿主升级后需要核对。
-- 宿主浏览器模块表通过 `provides` 暴露的第三方模块只有 `@deepseek-ai/dsh-client-ui-react` 提供的 React 族与 TanStack Virtual；宿主代码查看器的 CodeMirror 与文档预览的 `yaml` 属于私有分包，插件编辑器与 frontmatter 解析继续内联自带依赖。
+- 宿主浏览器模块表通过 `provides` 暴露的第三方模块为 `@deepseek-ai/dsh-client-ui-react` 提供的 React 族与 TanStack Virtual；宿主代码查看器的 CodeMirror 与文档预览的 `yaml` 属于私有分包，本包编辑器与 frontmatter 解析内联自带依赖。
 - 前端服务可选：`slots`、`locale`、`workspaces` 缺失时对应功能静默跳过。
-- 状态路由请求失败时保留当前界面，因此行停用后最多延迟一个轮询周期才消失。
+- 状态路由请求失败时保留当前界面，行停用后最多延迟一个轮询周期才消失。
 
 ## 技能监听
 
 - 技能目录不存在时按 5 秒间隔探测，目录创建前不会报错。
 - 同时监听的项目数上限为 64，超出后淘汰最久未使用的项目。
 - 单个技能文件超过 256KB 时跳过。
-
-## Windows 长路径
-
-`node_modules` 嵌套很深，路径可能超过 Windows 的 260 字符上限。
-
-- `git worktree remove` 此时报错 `Filename too long`。
-- `finish-worktree.ts` 遇到该错误时用 Node.js `rmSync` 删除目录，再运行 `git worktree prune`。
