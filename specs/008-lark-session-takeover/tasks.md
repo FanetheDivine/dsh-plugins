@@ -67,13 +67,13 @@ description: "Task list for lark-bridge session takeover entries and visual mark
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T019 [P] [US2] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-command.test.ts` covering the single `manage` contribution, localized label/description, active/dispatch/archived availability, missing `commandUi` graceful absence, `toggle` action dispatch, refresh and localized toast.
-- [ ] T020 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser case for `/manage` toggling in both directions and error feedback.
+- [X] T019 [P] [US2] `[Unit: Function I/O]` Add `packages/lark-bridge/tests/session-control-command.test.ts` covering the single `manage` contribution, localized label/description, active/dispatch/archived availability, missing `commandUi` graceful absence, `toggle` action dispatch, refresh and localized toast.
+- [X] T020 [P] `[Real-Device: DSH]` Add `packages/lark-bridge/rdt/cases.md` browser case for `/manage` toggling in both directions and error feedback.
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] Implement `packages/lark-bridge/src/client/lark-super-agent/session-command.ts` registering the single `manage` action through `ctx.commandUi` with gating and `toggle` invocation.
-- [ ] T022 [US2] Wire optional `commandUi` and locale injection for the command contribution in `packages/lark-bridge/src/client/index.ts`.
+- [X] T021 [US2] Implement `packages/lark-bridge/src/client/lark-super-agent/session-command.ts` registering the single `manage` action through `ctx.commandUi` with gating and `toggle` invocation.
+- [X] T022 [US2] Wire optional `commandUi` and locale injection for the command contribution in `packages/lark-bridge/src/client/index.ts`.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-lark-bridge full-check`, format, and commit Phase 3 with `[X]` markers.
 

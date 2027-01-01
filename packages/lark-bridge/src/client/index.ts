@@ -14,6 +14,10 @@ import { AuthOverlay } from './auth-overlay.tsx';
 import { PluginConfigForm, ROW_ID, ROW_KEY } from './config-form.ts';
 import { ConfigPage } from './config-page.tsx';
 import {
+  type CommandUiLike,
+  installSessionManageCommand,
+} from './lark-super-agent/session-command.ts';
+import {
   type ContextMenusLike,
   installSessionControlMenus,
   type WorkspacesLike,
@@ -82,6 +86,25 @@ export function apply(ctx: Context): void {
           t: scoped.locale.bind(NS),
         }),
       `${NS}: session control menu`,
+    );
+  });
+
+  ctx.inject(['commandUi' as never, 'locale'], (scoped) => {
+    const commandUi = scoped.get('commandUi') as CommandUiLike | undefined;
+    const workspaces = scoped.get('workspaces') as WorkspacesLike | undefined;
+    scoped.effect(
+      () =>
+        installSessionManageCommand({
+          ...(commandUi === undefined ? {} : { commandUi }),
+          ...(workspaces === undefined ? {} : { workspaces }),
+          controller: sessionControl,
+          t: scoped.locale.bind(NS),
+          notify: (text, success) => {
+            const contextMenus = ctx.get('contextMenus') as ContextMenusLike | undefined;
+            contextMenus?.notify?.(text, success);
+          },
+        }),
+      `${NS}: session control command`,
     );
   });
 
