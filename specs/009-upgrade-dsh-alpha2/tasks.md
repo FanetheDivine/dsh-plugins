@@ -53,9 +53,9 @@ description: "升级 DSH 版本到 0.4.1-alpha.2 的可执行任务清单"
 **Goal**: 移除旧版本前端兼容分支，并同步测试夹具与静态文档为 `0.4.1-alpha.2` 当前事实。
 **Independent Test**: `pnpm test:root`（含 `tests/package-agents-docs.test.ts`）与 `practical-tool-bundle`、`lark-bridge` 单测通过（`[Unit: Function I/O]`）。
 
-- [ ] T008 [P] [US3] 清理 `packages/practical-tool-bundle/src/client/sweeper.tsx` 中 `0.2.2` 之前 `snapshot.state === 'ready'` 的兼容判断，并同步核对 `packages/practical-tool-bundle/tests/sweeper-client.test.ts`（FR-007）
-- [ ] T009 [P] [US3] 对齐 `packages/lark-bridge/tests/support/standard-preset.yml` 至 `node_modules/@deepseek-ai/dsh-web-app/presets/standard.patch.yml`（FR-008）
-- [ ] T010 [P] [US3] 更新 `packages/practical-tool-bundle/docs/known-risks.md`，移除已删除的 `cordis` 预设与内置 `text` 渲染器描述，并补充清理会话保留批量目录扫描删除的性能原因（FR-007、FR-008）
+- [X] T008 [P] [US3] 清理 `packages/practical-tool-bundle/src/client/sweeper.tsx` 中 `0.2.2` 之前 `snapshot.state === 'ready'` 的兼容判断，并同步核对 `packages/practical-tool-bundle/tests/sweeper-client.test.ts`（FR-007）
+- [X] T009 [P] [US3] 对齐 `packages/lark-bridge/tests/support/standard-preset.yml` 至 `node_modules/@deepseek-ai/dsh-web-app/presets/standard.patch.yml`（FR-008）
+- [X] T010 [P] [US3] 更新 `packages/practical-tool-bundle/docs/known-risks.md`，移除已删除的 `cordis` 预设与内置 `text` 渲染器描述，并补充清理会话保留批量目录扫描删除的性能原因（FR-007、FR-008）
 
 **Checkpoint**: 运行 `pnpm format`，提交 Phase 3 改动及 `[X]` 勾选。
 
