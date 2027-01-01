@@ -49,3 +49,16 @@ description: "Task list for adding external HTTP/HTTPS URL Markdown link rule to
 - Within Phase 1, `T001` executes before `T002` and must be verified failing prior to implementation.
 - Within Phase 2, `T003` and `T004` touch independent files and can run in parallel before `T005`.
 - Each phase MUST correspond to its own git commit after `pnpm format`, including `[X]` markers in `specs/004-lite-prompt-url-ref/tasks.md`.
+
+---
+
+## Phase 3: Convergence
+
+**Purpose**: 收敛 `I-001` 需求调整——更名段落标题为 `## Resource references` 并重组为三段式资源引用结构
+
+- [ ] T006 `[Unit: Function I/O]` Update `buildFileReferencesSection` structural contract assertions in `packages/practical-tool-bundle/tests/codex-behavior.test.ts` to verify `## Resource references` heading and 3-bullet structure (general rule, local files rule, URL rule) per FR-001/FR-002/FR-003 (contradicts)
+- [ ] T007 Refactor `packages/practical-tool-bundle/src/codex-behavior/prompts.ts` to use `## Resource references` heading and 3-bullet structure (`RESOURCE_REFERENCE_RULE`, platform local file rule, `URL_REFERENCE_RULE`) per FR-001/FR-002/FR-003 (contradicts)
+- [ ] T008 [P] Update `packages/practical-tool-bundle/docs/how-it-works.md` and `.changeset/change-0a9f0c59.md` to reflect `## Resource references` heading and 3-bullet structure per FR-004 (partial)
+- [ ] T009 Run `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, `pnpm check:root`, `pnpm affected -- --base origin/main`, and `pnpm changeset status`, and mark `I-001` as `Resolved` in `specs/004-lite-prompt-url-ref/issues.md` per SC-001 (missing)
+
+**Checkpoint**: Format and commit Phase 3 with `[X]` markers and `I-001` resolved.
