@@ -5,6 +5,7 @@
 import z from '@deepseek-ai/schemastery';
 
 import { apply as applyClaudeSkills } from '../claude-skills/index.ts';
+import { type SettleableFiber, settleFiber } from '../fiber-settle.ts';
 import { apply as applyReasoningReset } from '../reasoning-reset/index.ts';
 import { ROW_IDS } from '../rows.ts';
 import { apply as applySidebarFileTools } from '../sidebar-file-tools/index.ts';
@@ -114,8 +115,7 @@ type BackendFeatureKey = 'sidebarFileTools' | 'claudeSkills' | 'reasoningReset';
 
 /** 可等待、可释放的子插件 fiber 最小结构。 */
 interface MountedFeature {
-  readonly fiber: {
-    await?(): Promise<unknown>;
+  readonly fiber: SettleableFiber & {
     dispose(): Promise<void> | void;
   };
 }
@@ -174,7 +174,7 @@ export async function apply(
       if (mounted.has(key)) continue;
       const entry = mountFeature(ctx, key, features);
       mounted.set(key, entry);
-      await entry.fiber.await?.();
+      await settleFiber(entry.fiber);
     }
   };
 

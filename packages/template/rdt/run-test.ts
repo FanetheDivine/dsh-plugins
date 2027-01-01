@@ -58,10 +58,10 @@ async function main(): Promise<void> {
     await runner.check('B2 热更新 prefix 后回显使用新前缀', async () => {
       const entry = getPluginEntry(handle);
       assert(entry);
-      const uid = entry.fiber.uid;
+      const fiberId = entry.fiber.id;
       await config({ prefix: 'hot' });
       assert.equal(entry.fiber.state, FIBER_ACTIVE);
-      assert.equal(entry.fiber.uid, uid, 'volatile 配置不应重新挂载插件');
+      assert.equal(entry.fiber.id, fiberId, 'volatile 配置不应重新挂载插件');
       const a = await createSession(handle, { sessionId: 'rdt-prefix' });
       await runToolTurn(handle, a, { name: TOOL_NAME, args: { text: 'again' } });
       const out = readToolResults(a);
@@ -106,26 +106,26 @@ async function main(): Promise<void> {
       const entry = getPluginEntry(handle);
       assert(entry);
       await config({ prefix: 'rdt', demoEnabled: true });
-      const uid = entry.fiber.uid;
-      assert(uid, '插件未激活');
+      const fiberId = entry.fiber.id;
+      assert(fiberId, '插件未激活');
       const description = () => handle.ctx.tools.get(TOOL_NAME)?.description ?? '';
 
       await config({ demoEnabled: true, prefix: 'live' });
-      assert.equal(entry.fiber.uid, uid, '改 prefix 后插件被重新挂载');
+      assert.equal(entry.fiber.id, fiberId, '改 prefix 后插件被重新挂载');
       assert(description().includes('live'), `工具说明未使用新前缀：${description()}`);
 
       await config({ demoEnabled: false, prefix: 'live' });
-      assert.equal(entry.fiber.uid, uid, '注销工具时插件被重新挂载');
+      assert.equal(entry.fiber.id, fiberId, '注销工具时插件被重新挂载');
       assert.equal(handle.ctx.tools.get(TOOL_NAME), undefined, '关闭后工具仍然注册');
 
       await config({ demoEnabled: true, prefix: 'back' });
-      assert.equal(entry.fiber.uid, uid, '注册工具时插件被重新挂载');
+      assert.equal(entry.fiber.id, fiberId, '注册工具时插件被重新挂载');
       assert(description().includes('back'), `工具未按新前缀重新注册：${description()}`);
 
       const a = await createSession(handle, { sessionId: 'rdt-hot' });
       await runToolTurn(handle, a, { name: TOOL_NAME, args: { text: 'hot' } });
       assert.equal(readToolResults(a)[0], `[back] (session ${a.id}) hot`);
-      return { uid, prefix: 'back' };
+      return { fiberId, prefix: 'back' };
     });
 
     await runner.check('B6 内联 MOCK_TEXT 控制定向回复且仅作用于当前回合', async () => {

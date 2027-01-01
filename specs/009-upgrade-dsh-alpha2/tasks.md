@@ -36,13 +36,13 @@ description: "升级 DSH 版本到 0.4.1-alpha.2 的可执行任务清单"
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T004 [P] [US2] `[Unit: Function I/O]` 新增 `packages/practical-tool-bundle/tests/fiber-settle.test.ts`，覆盖 `ACTIVE`、`PENDING`、`FAILED`、`DISPOSED` 与无 `settle` 方法边界并确认实现前失败（FR-004）
+- [X] T004 [P] [US2] `[Unit: Function I/O]` 新增 `packages/practical-tool-bundle/tests/fiber-settle.test.ts`，覆盖 `ACTIVE`、`PENDING`、`FAILED`、`DISPOSED` 与无 `settle` 方法边界并确认实现前失败（FR-004）
 
 ### Implementation for User Story 2
 
-- [ ] T005 [US2] 新增 `packages/practical-tool-bundle/src/fiber-settle.ts` 实现 `settleFiber`，并在 `packages/practical-tool-bundle/src/widgets/index.ts`、`packages/practical-tool-bundle/src/experience-optimization/index.ts`、`packages/practical-tool-bundle/src/agent-optimization/index.ts` 中替换已弃用的 `entry.fiber.await?.()`（FR-004）
-- [ ] T006 [P] [US2] 将 `packages/meta-tools/rdt/run-test.ts`、`packages/better-mcp/rdt/run-test.ts`、`packages/template/rdt/run-test.ts` 与 `packages/template/rdt/cases.md` 中的已弃用 `fiber.uid` 迁移为 `fiber.id`（FR-005）
-- [ ] T007 [P] [US2] 将 `packages/practical-tool-bundle/tsdown.config.ts`、`packages/skill-folder/tsdown.config.ts`、`packages/better-mcp/tsdown.config.ts`、`packages/meta-tools/tsdown.config.ts`、`packages/lark-bridge/tsdown.config.ts`、`packages/template/tsdown.config.ts` 的 `PLATFORM_MODULES` 对齐至 `@deepseek-ai/dsh-client-web@0.4.1-alpha.2` 冻结模块表（FR-006）
+- [X] T005 [US2] 新增 `packages/practical-tool-bundle/src/fiber-settle.ts` 实现 `settleFiber`，并在 `packages/practical-tool-bundle/src/widgets/index.ts`、`packages/practical-tool-bundle/src/experience-optimization/index.ts`、`packages/practical-tool-bundle/src/agent-optimization/index.ts` 中替换已弃用的 `entry.fiber.await?.()`（FR-004）
+- [X] T006 [P] [US2] 将 `packages/meta-tools/rdt/run-test.ts`、`packages/better-mcp/rdt/run-test.ts`、`packages/template/rdt/run-test.ts` 与 `packages/template/rdt/cases.md` 中的已弃用 `fiber.uid` 迁移为 `fiber.id`（FR-005）
+- [X] T007 [P] [US2] 将 `packages/practical-tool-bundle/tsdown.config.ts`、`packages/skill-folder/tsdown.config.ts`、`packages/better-mcp/tsdown.config.ts`、`packages/meta-tools/tsdown.config.ts`、`packages/lark-bridge/tsdown.config.ts`、`packages/template/tsdown.config.ts` 的 `PLATFORM_MODULES` 对齐至 `@deepseek-ai/dsh-client-web@0.4.1-alpha.2` 冻结模块表（FR-006）
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle check` 与全仓构建校验，运行 `pnpm format` 并提交 Phase 2 改动及 `[X]` 勾选。
 

@@ -7,6 +7,7 @@ import z from '@deepseek-ai/schemastery';
 import { apply as applyBashInsteadOfPwsh } from '../bash-instead-of-pwsh/index.ts';
 import { apply as applyBetterSearch } from '../better-search/index.ts';
 import { apply as applyChangeWorkdir } from '../change-workdir/index.ts';
+import { type SettleableFiber, settleFiber } from '../fiber-settle.ts';
 import { apply as applyJobBackgroundWait } from '../job-background-wait/index.ts';
 import {
   apply as applySlimToolSchema,
@@ -169,8 +170,7 @@ type FeatureKey =
 
 /** 可等待、可释放的子插件 fiber 最小结构。 */
 interface MountedFeature {
-  readonly fiber: {
-    await?(): Promise<unknown>;
+  readonly fiber: SettleableFiber & {
     dispose(): Promise<void> | void;
   };
   readonly bashPath?: string | undefined;
@@ -282,7 +282,7 @@ export async function apply(
       }
       const entry = mountFeature(ctx, key, next, features, () => shadowOptions);
       mounted.set(key, entry);
-      await entry.fiber.await?.();
+      await settleFiber(entry.fiber);
     }
   };
 

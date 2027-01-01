@@ -81,7 +81,7 @@ export interface HostAgentPresetsService {
 /** 插件 Loader 条目最小类型描述。 */
 export interface HostLoaderEntry {
   options: { name: string; [key: string]: unknown };
-  fiber: { state: number; uid?: string };
+  fiber: { state: number; id?: string };
   update(patch: { config: Record<string, unknown> }): Promise<void>;
 }
 

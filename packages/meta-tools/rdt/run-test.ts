@@ -119,9 +119,9 @@ async function main(): Promise<void> {
     await runner.check('B3 volatile 工具开关热更新不重启：关闭与恢复 workspace_list', async () => {
       const entry = getPluginEntry(handle);
       assert(entry);
-      const uid = entry.fiber.uid;
+      const fiberId = entry.fiber.id;
       await updatePluginConfig(handle, { workspace_list: false });
-      assert.equal(entry.fiber.uid, uid, 'volatile 工具开关热更新不应重启插件');
+      assert.equal(entry.fiber.id, fiberId, 'volatile 工具开关热更新不应重启插件');
       assert.equal(handle.ctx.tools.get('workspace_list'), undefined, '关闭后不应注册');
 
       const a = await createSession(handle, { sessionId: 'rdt-toggle-off' });
@@ -131,14 +131,14 @@ async function main(): Promise<void> {
       assert(callHasTool(offCalls[0], 'list_models'), '其他开启的工具应继续存在');
 
       await updatePluginConfig(handle, { workspace_list: true });
-      assert.equal(entry.fiber.uid, uid, '恢复开关同样不应重启插件');
+      assert.equal(entry.fiber.id, fiberId, '恢复开关同样不应重启插件');
       assert(handle.ctx.tools.get('workspace_list'), '恢复后 workspace_list 应重新注册');
 
       const b = await createSession(handle, { sessionId: 'rdt-toggle-on' });
       const onCalls = await runToolTurn(handle, b, { name: 'workspace_list' });
       assert.equal(onCalls.length, 2);
       assert(callHasTool(onCalls[0], 'workspace_list'), '恢复后 workspace_list 应重新可见');
-      return { uid, restored: true };
+      return { fiberId, restored: true };
     });
 
     await runner.check('B4 严格配置校验拒绝未知键与半配默认模型，恢复后重新激活', async () => {

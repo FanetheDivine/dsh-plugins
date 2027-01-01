@@ -62,7 +62,7 @@ async function main(): Promise<void> {
       async () => {
         const entry = getPluginEntry(handle);
         assert(entry);
-        const uid = entry.fiber.uid;
+        const fiberId = entry.fiber.id;
         await updatePluginConfig(handle, {
           servers: {
             demo: {
@@ -75,9 +75,9 @@ async function main(): Promise<void> {
           },
         });
         assert.equal(entry.fiber.state, FIBER_ACTIVE);
-        assert.equal(entry.fiber.uid, uid, 'volatile servers 配置不应重挂插件');
+        assert.equal(entry.fiber.id, fiberId, 'volatile servers 配置不应重挂插件');
         await waitForTool('mcp__demo__ping_mcp', true);
-        return { uid, tool: 'mcp__demo__ping_mcp' };
+        return { fiberId, tool: 'mcp__demo__ping_mcp' };
       },
     );
 
