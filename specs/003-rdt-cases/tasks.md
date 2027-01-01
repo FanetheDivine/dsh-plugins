@@ -35,10 +35,10 @@ description: "Task list for updating real-device test cases for better-mcp, meta
 
 **Independent Test**: 执行 `setup-env.ts --pkg meta-tools`、`run-test.ts`、`gui-up.ts` 与 `browser-test.ts`，均以退出码 0 完成。
 
-- [ ] T004 [P] [US3] 移除未知 `prefix` 配置键，改为合法 `dsh-plugin-meta-tools` 隔离配置行 in packages/meta-tools/rdt/env-config.ts
-- [ ] T005 [P] [US3] 重写后端真机驱动（A1 装载一致、B1 默认元工具调用、B2 隔离工作区增改删闭环、B3 volatile 工具开关热重载不重启、B4 严格配置校验与恢复、B5 `MOCK_TEXT`、B6 `MOCK_TOOL` 多工具并行与原子拦截） in packages/meta-tools/rdt/run-test.ts
-- [ ] T006 [P] [US3] 重写浏览器真机驱动（C1 传统/标准模式调用 `workspace_list` 与工具卡片、C2 插件详情页启用开关、C3 行配置页默认模型/预设选择器与三组 14 个开关渲染、C4 切换 `workspace_list` 开关持久化与还原、C5 控制台与页面零报错） in packages/meta-tools/rdt/browser-test.ts
-- [ ] T007 [US3] 对 `packages/meta-tools` 执行 `full-check` 与隔离真机后端/浏览器全量验证，确认 7/7 与 5/5 全通 in packages/meta-tools/rdt/env-config.ts, packages/meta-tools/rdt/run-test.ts, and packages/meta-tools/rdt/browser-test.ts
+- [X] T004 [P] [US3] 移除未知 `prefix` 配置键，改为合法 `dsh-plugin-meta-tools` 隔离配置行并启用 `standard` 默认预设 in packages/meta-tools/rdt/env-config.ts
+- [X] T005 [P] [US3] 重写后端真机驱动（A1 装载一致、B1 默认元工具调用、B2 隔离工作区增改删闭环、B3 volatile 工具开关热重载不重启、B4 严格配置校验与恢复、B5 `MOCK_TEXT`、B6 `MOCK_TOOL` 多工具并行与原子拦截） in packages/meta-tools/rdt/run-test.ts
+- [X] T006 [P] [US3] 重写浏览器真机驱动（C1 传统/标准模式调用 `workspace_list` 与工具卡片、C2 插件详情页启用开关、C3 行配置页默认模型/预设选择器与三组 14 个开关渲染、C4 切换 `workspace_list` 开关持久化与还原、C5 控制台与页面零报错） in packages/meta-tools/rdt/browser-test.ts
+- [X] T007 [US3] 对 `packages/meta-tools` 执行 `full-check` 与隔离真机后端/浏览器全量验证，确认 7/7 与 5/5 全通 in packages/meta-tools/rdt/env-config.ts, packages/meta-tools/rdt/run-test.ts, and packages/meta-tools/rdt/browser-test.ts
 
 **Checkpoint**: `meta-tools` 隔离真机端到端全通。
 
