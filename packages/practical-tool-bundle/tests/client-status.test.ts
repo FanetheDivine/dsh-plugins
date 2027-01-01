@@ -389,4 +389,32 @@ describe('startRowWatch', () => {
     expect(mounted[1]?.disposed).toBe(false);
     stop();
   });
+
+  it('按需装卸 rightbarOverlay 分包并在重新开启后恢复挂载', async () => {
+    const mock = makeWatchEnv({ rightbarOverlay: true });
+    const spy = vi.spyOn(chunkLoader, 'loadClientChunk').mockResolvedValue({
+      installRightbarOverlay: () => undefined,
+    });
+    const { ctx, mounted } = makeWatchCtx();
+
+    const stop = startRowWatch(ctx, mock.env);
+    await flushMicrotasks();
+
+    expect(mounted.map((item) => item.name)).toEqual([
+      'dsh-plugin-practical-tool-bundle/rightbarOverlay',
+    ]);
+    expect(spy).toHaveBeenCalledWith('client.rightbar-overlay.js', expect.any(Function));
+
+    mock.setRows({ rightbarOverlay: false });
+    mock.emit(ROW_STATUS_REFRESH_EVENT);
+    await flushMicrotasks();
+    expect(mounted[0]?.disposed).toBe(true);
+
+    mock.setRows({ rightbarOverlay: true });
+    mock.emit(ROW_STATUS_REFRESH_EVENT);
+    await flushMicrotasks();
+    expect(mounted).toHaveLength(2);
+    expect(mounted[1]?.disposed).toBe(false);
+    stop();
+  });
 });
