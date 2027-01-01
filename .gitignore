@@ -1,9 +1,16 @@
 node_modules/
 **/dist/
+coverage/
 *.tsbuildinfo
 *.log
 *.zip
 *.tgz
+.env
+.env.*
+results.json
+browser-results.json
+shots/
+.rdt-pinned
 .DS_Store
 Thumbs.db
 

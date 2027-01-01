@@ -1,20 +1,8 @@
 # 工作机制
 
-## 插件的组成
-
-DSH 插件是一个 npm 包。宿主按约定的入口加载它。
-
-| 文件 | 作用 |
-| --- | --- |
-| `package.json` | 包元数据、`dsh.bundle` 与 `dsh.client` 声明、发布内容 `files` |
-| `cordis.patch.yml` | 插件行，`dsh plugin add` 时插入 profile |
-| `src/index.ts` | 宿主入口，打包为 `dist/index.mjs` |
-| `src/client/index.ts` | 浏览器入口，打包为 `dist/client.js` |
-| `tsdown.config.ts` | 两组打包配置 |
-
 ## 入口契约
 
-宿主 loader 只识别 `src/index.ts` 导出的四个符号。
+宿主 loader 识别 `src/index.ts` 导出的四个符号：
 
 | 导出 | 含义 |
 | --- | --- |
@@ -23,9 +11,9 @@ DSH 插件是一个 npm 包。宿主按约定的入口加载它。
 | `apply(ctx, config)` | 插件启用时调用，`config` 来自插件行的 `config` 字段 |
 | `Config` | 配置 schema，宿主据此校验配置并提供热重载与面板表单 |
 
-- `inject` 列出 `apply` 用到的全部宿主服务。`connection` 与 `skills` 在浏览器侧按功能可选。
-- 三个 `Config` 字段都用 `.volatile()` 标记，改动不重启插件。
-- 宿主类型经 `src/types.ts` 以 type-only 方式导入。
+- `inject` 列出 `apply` 必需的宿主服务；`connection` 与 `skills` 在浏览器侧按功能可选。
+- 三个 `Config` 字段均标记 `.volatile()`，改动不重启插件。
+- 宿主类型经 `src/types.ts` 以 type-only 方式导入；单元测试通过 `vitest.config.ts` 的 alias 映射 `@deepseek-ai/dsh-client-ui-primitives` 源码入口。
 
 ## 模块划分
 
@@ -148,7 +136,7 @@ DSH 插件是一个 npm 包。宿主按约定的入口加载它。
 
 ### 自动分组
 
-`autoGroup` 是纯函数，只处理未分组技能，两步完成：先按文件夹名匹配，再按首段前缀合并。规则见 README 的「分组」节。`sameFolders` 逐项比较结果，用于跳过无变化的写入。
+`autoGroup` 是纯函数，只处理未分组技能，两步完成：先按已有文件夹名匹配，再按技能名首段前缀合并。`sameFolders` 逐项比较结果，用于跳过无变化的写入。
 
 ### 始终分组
 
@@ -172,7 +160,7 @@ DSH 插件是一个 npm 包。宿主按约定的入口加载它。
 
 | 依赖 | 归属 |
 | --- | --- |
-| `@deepseek-ai/cordis`、`@deepseek-ai/schemastery` | `dependencies` 由宿主提供实例，构建保持 external |
+| `@deepseek-ai/cordis`、`@deepseek-ai/schemastery` | `devDependencies`，由宿主提供实例，构建保持 external |
 | `@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-agent` | 仅类型，编译后不留运行时依赖 |
 | `react`、`react-dom`、`@deepseek-ai/dsh-client-ui-primitives/client`、`@deepseek-ai/dsh-client-ui-slots/client` | 平台种子，前端产物保持 external |
 | `@dnd-kit/core` | `devDependencies`，前端构建内联进 `dist/client.js` |

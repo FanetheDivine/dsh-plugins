@@ -457,7 +457,7 @@ export const CLIENT_BUNDLE_FILES: readonly string[] = [
 /**
  * 两组构建：
  * 1) 每个宿主入口一个 dist/<name>.mjs。宿主依赖保持 external，
- *    `yaml` 打进使用它的入口；使用 tsconfig.host.json 编译，类型声明由 pnpm build:types 生成。
+ *    `yaml` 打进使用它的入口；使用 tsconfig.host.json 编译。
  * 2) 浏览器主入口 dist/client.js 与按需分包 dist/client.<name>.js，使用 tsconfig.client.json 编译。
  */
 export default defineConfig([

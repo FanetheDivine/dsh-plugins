@@ -1,61 +1,22 @@
 # 已知风险
 
-## 宿主版本
+本文件记录 `dsh-plugin-template` 独有的运行风险与宿主升级核对项。
 
-- `@deepseek-ai/dsh-*` 处于 rc 阶段，接口可能在版本间变化。
-- 插件依赖的 `dsh-*` 版本应与运行它的 DSH 版本一致。
-- 宿主版本升级后须执行隔离真机验证，流程见 [real-device-test](../../../.agents/skills/real-device-test/SKILL.md)。
+## 本包共享宿主实例
 
-## 安装 rc 依赖
+- 本模板运行时依赖宿主提供的 `cordis`、`dsh-tools` 与 `zod`，在 `tsdown.config.ts` 的 `neverBundle` 中保持 external，避免产生第二份实例导致类型判断与服务注入失效。
 
-pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
+## 前端槽位与配置页键
 
-- `@deepseek-ai/dsh-*` 依赖未列入 `minimumReleaseAgeExclude` 时，`pnpm install` 失败。
-- 列入规则见[宪章](../../../.specify/constitution.md)原则 I。
+- 示例行依赖 `conversation.composer.dock` 槽位；宿主调整槽位名或位置时需同步更新注册点。
+- 配置页使用 `plugins.row.config` 槽位，键为 `dsh-plugin-template#dsh-plugin-template`；复制到新插件包或修改行 id 时两处需同步修改。
 
-## 共享宿主实例
+## 工具声明 `z.toJSONSchema` 核对
 
-插件运行时使用宿主提供的 cordis、dsh-tools 与 zod。
+宿主当前枚举工具声明时拒绝 `z.toJSONSchema` 输出中的不可枚举 `~standard` 键。每次升级 `@deepseek-ai/dsh` 版本时核对：
 
-- 这些包被打进 bundle 时会产生第二份实例，类型判断和服务注入随之失效。
-- 保持 external 的规则见 [how-it-works.md](./how-it-works.md#依赖复用)。
-
-## 前端产物
-
-前端产物使用宿主约定的闭包工厂格式。
-
-- 格式变化时插件加载失败，表现为示例行不出现。
-- `PLATFORM_MODULES` 是宿主冻结模块表的副本；宿主升级后需要核对，缺失的模块在运行时请求失败。
-- 客户端依赖版本与宿主不一致时，槽位或 locale 服务可能不可用。
-- 前端没有独立页面入口，直接执行 `dist/client.js` 不会渲染。
-- 前端服务可选：缺失服务对应的功能静默跳过。`slots` 缺失时插件启用但没有可见效果。
-- `ctx.inject` 回调在服务变化时重跑；回调内未经 `ctx.effect` 登记的资源不会清理，会重复注册。
-- 示例行依赖 `conversation.composer.dock` 槽位；宿主调整 UI 后槽位名或位置可能变化。
-
-## 配置面板
-
-- 只有标记 `.volatile()` 的字段出现在“插件”面板的配置页。
-- 配置被更高层覆盖时，宿主拒绝保存，表单保留草稿并提示未接受。
-- 表单命名空间是插件行在 profile 里的 id；`plugins.row.config` 的键是 `<包名>#<行 id>`。行 id 与包名不同时两处都要改。
-- 配置页依赖 `dsh-client-ui-plugin-manager` 与 `dsh-client-ui-settings` 的客户端包；宿主未加载这两个包时配置页不出现。
-
-## 严格配置
-
-配置中出现未知键或非法值时，插件加载失败。
-
-- 用户在 `cordis.patch.yml` 写错键名会导致插件停用。
-- 用 `dsh --profile <profile> --dump-config` 检查最终配置。
-
-## 国际化
-
-- 宿主在注册时捕获的静态文案例如命令描述不会随语言切换刷新。
-- locale 服务只负责选择、持久化、语言匹配、键回退与 `<html lang>`，复数规则与双向布局由语言包自理。
-- 元数据缺失 `meta.title` 或 `meta.description` 时，界面回落显示 `package.json` 的英文包名。
-- 回退链与切换规范见 [i18n.md](./i18n.md)。
-
-## Windows 长路径
-
-`node_modules` 嵌套很深，路径可能超过 Windows 的 260 字符上限。
-
-- `git worktree remove` 此时报错 `Filename too long`。
-- `finish-worktree.ts` 遇到该错误时用 Node.js `rmSync` 删除目录，再运行 `git worktree prune`。
+1. 检查宿主是否已接受 `z.toJSONSchema` 的直接输出（`tests/tool-schema.test.ts` 断言其当前通不过无损 JSON 校验）。
+2. 若宿主已接受：
+   - 删除 `src/demo-tool.ts` 中的 `ECHO_PARAMETERS`、键同步类型断言与 `tests/support/lossless-json.ts`。
+   - 将 `parameters` 改为 `z.toJSONSchema(ECHO_ARGS_SCHEMA)` 剔除 `$schema` 后的结果。
+   - 删除 `tests/tool-schema.test.ts` 中的一致性断言与原始输出失败断言。

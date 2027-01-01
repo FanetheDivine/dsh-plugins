@@ -4,7 +4,6 @@ DSH 插件 `dsh-plugin-skill-folder`：把全局技能归入文件夹，让模�
 
 # 文档索引
 
-- [README.md](./README.md)：面向用户的插件功能与使用建议。
 - [how-it-works.md](./docs/how-it-works.md)：插件的构造方式、目录折叠与运行流程。
 - [known-risks.md](./docs/known-risks.md)：已知风险与宿主限制。
 - [rdt/cases.md](./rdt/cases.md)：本包隔离真机测试用例与断言清单。

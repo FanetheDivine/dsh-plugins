@@ -31,7 +31,7 @@ export const CLIENT_BUNDLE_FILES: readonly string[] = ['client.js'];
 /**
  * 两组构建：
  * 1) 宿主插件入口 → dist/index.mjs。npm 依赖保持 external，
- *    使用 tsconfig.host.json 编译，类型声明由 pnpm build:types 生成。
+ *    使用 tsconfig.host.json 编译。
  * 2) 浏览器入口 → dist/client.js。使用 tsconfig.client.json 编译并调用
  *    window.__ModuleLoader__.load({ id, factory }) 注册插件，
  *    require 只解析平台种子，其余模块内联。

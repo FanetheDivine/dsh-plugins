@@ -1,10 +1,6 @@
 # 已知风险
 
-## 宿主版本
-
-- `@deepseek-ai/dsh-*` 处于预览阶段，接口可能在版本间变化。
-- 插件依赖的 `dsh-*` 版本应与运行它的 DSH 版本一致；当前锁定 `0.4.0-rc.1`。
-- 真机测试按 `package.json` 锁定的 `@deepseek-ai/dsh-*` 版本在临时缓存目录独立安装同版本 `@deepseek-ai/dsh`，并使用独立临时 `DSH_HOME` 与仓库外专用测试工作区，本机 `~/.dsh` 与全局安装保持不变。
+本文件记录 `dsh-plugin-lark-bridge` 独有的运行风险与宿主限制。
 
 ## 官方模型选择器与预设名册
 
@@ -15,20 +11,6 @@
 - 浏览器产物依赖宿主静态种子模块 `@deepseek-ai/dsh-client-store`。
 - 宿主不提供预设名册时，预设选择器禁用，新建会话沿用宿主默认预设。
 - 已保存的模型或预设从宿主目录消失时，新建会话回退宿主默认，配置值保留。
-
-## 安装 rc 依赖
-
-pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
-
-- `@deepseek-ai/dsh-*` 依赖未列入 `minimumReleaseAgeExclude` 时，`pnpm install` 失败。
-- 列入规则见[宪章](../../../.specify/constitution.md)原则 I。
-
-## 共享宿主实例
-
-插件运行时使用宿主提供的 cordis、dsh-tools 与 zod。
-
-- 这些包被打进 bundle 时会产生第二份实例，类型判断和服务注入随之失效。
-- 保持 external 的规则见 [how-it-works.md](./how-it-works.md#依赖)。
 
 ## 本机 lark-cli
 
@@ -45,7 +27,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 
 - 终端里切换 lark-cli 的生效配置会同时改变插件使用的机器人，下一次检测或重启监听后生效。
 - 用户登录只请求 `auth:user.id:read`，新令牌会替换终端里同一配置原有的授权范围，需要时重新授权其他 scope。
-- 旧版本创建的专用配置 `dsh-lark-bridge` 保留在 lark-cli 中，插件不会读取或删除它。
+- 插件读取 lark-cli 当前生效配置，不读取也不删除名为 `dsh-lark-bridge` 的独立配置。
 
 ## 飞书开放平台
 
@@ -86,7 +68,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 
 - 回复规则写在固定中文提醒里，模型是否遵守需要人工验收；正文最多一句的规则同样依赖模型遵守。
 - 压缩由宿主后端执行。压力触发阈值按上下文窗口比例与 `headroomTokens`（默认 `32768`）计算，到达阈值时直接生成摘要，仅在溢出恢复或摘要超限时调用 `tool-result-pruner`。插件在 `agent/pre-step` 检查表层并在缺失时补回，补回发生在下一个模型请求之前。
-- 旧版本创建的会话不在支持范围；其中的历史消息不是 `<lark-message>` 块。
+- 本插件仅解析含 `<lark-message>` 块格式的桥接会话消息。
 
 ## 浏览器路由
 
@@ -96,13 +78,10 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - 非回环来源与非同源 `Origin` 被拒绝；远程访问模式需要通过宿主自身的认证。
 - 状态请求失败时保留上一份状态，界面不显示网络或 CLI 原始错误。
 
-## 配置面板
+## 配置面板与兼容键
 
-- 只有标记 `.volatile()` 的字段出现在“插件”面板的配置页。
-- 配置被更高层覆盖时，宿主拒绝保存，表单保留草稿并提示未接受。
-- 表单命名空间是插件行在 profile 里的 id；`plugins.row.config` 的键是 `<包名>#<行 id>`。
-- 配置页依赖 `dsh-client-ui-plugin-manager` 与 `dsh-client-ui-settings`；两个槽位共用 `configForms`。
 - 工作区选项通过 `dsh-client-ui-workspace` 提供的 `useWorkspaces` 读取；提供方不可用时选择器没有注册数据。
+- `profile`、`ownerOpenId`、`larkCli`、`sessionTitle` 与 `authCheckOnStartup` 作为兼容键在加载时被忽略；其余未知键会导致插件加载失败。
 
 ## 工作区注册与路径
 
@@ -110,19 +89,6 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - `domain/changed` 是宿主通用存储事件，插件版本需要与宿主版本对齐。
 - Linux 风格盘符路径在 Windows Host 边界转换回原生路径；归一化不解析符号链接。
 - 异步注册解析使用序号丢弃旧结果，最终注入前再次校验，覆盖删除与消息处理的竞争。
-
-## 严格配置
-
-配置中出现未知键或非法值时，插件加载失败。
-
-- 用户在 `cordis.patch.yml` 写错键名会导致插件停用。旧版本的 `profile`、`ownerOpenId`、`larkCli`、`sessionTitle` 与 `authCheckOnStartup` 例外，加载时被丢弃。
-- 用 `dsh --profile <profile> --dump-config` 检查最终配置。
-
-## 国际化
-
-- 宿主在注册时捕获的文案保持注册时的语言；槽位渲染的文案随切换更新。
-- 元数据或字典缺当前语言时按回退链取值。
-- 规范见 [i18n.md](./i18n.md)。
 
 ## lark-super-agent
 
@@ -144,11 +110,6 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 
 - 全局行与预设子行的工具叠加，`SA-调度会话` 的实际工具集取决于整个 profile。
 - 其他插件可能增加工具或引入同名工具，本行不收窄全局工具。
-
-### 旧版组合包并存
-
-- 仍含该功能的旧版 `dsh-plugin-practical-tool-bundle` 同时启用时，`lark-super-agent` 行、两个预设与调度工具重复注册。
-- 插件不检测这种情况，用户应升级或停用组合包中的该功能。
 
 ### 独立 meta-tools 重复
 
@@ -180,8 +141,8 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - 只有 `SA-调度会话` 的 `session_create` 套用该模型与预设；其他路径新建的会话保持宿主默认。
 - 选择只写入新会话本身，不改变宿主默认模型，也不改变「用飞书和DSH对话」配置页的模型。
 - 恢复历史会话与 `/clear` 不重新选择模型。
-- 覆写的 `session_create` 对齐 `meta-tools 0.2.3` 的创建流程。升级 meta-tools 后该工具的参数或语义变化不会同步，升级时需对照。
-- meta-tools 行配置的默认模型与默认预设对 `session_create` 不再生效；任务会话的模型与预设由 `lark-super-agent` 行的普通/复杂任务配置或显式 `agent_preset`/`provider`/`model`/`effort` 参数决定。
+- 覆写的 `session_create` 沿用 `dsh-plugin-meta-tools` 的创建流程，升级 `dsh-plugin-meta-tools` 时需同步核对参数与语义。
+- 任务会话的模型与预设由 `lark-super-agent` 行的普通/复杂任务配置或显式 `agent_preset`/`provider`/`model`/`effort` 参数决定，不读取 `meta-tools` 行的默认模型与默认预设。
 - 显式传入 `agent_preset` 时直接交给宿主创建流程校验，不存在或损坏时报错；准确的预设标识由 meta-tools 的 `list_presets` 提供。
 - 依赖宿主 `sessionController` 的 `create`、`rename`、`resolveAgent` 与 `Agent.model.select`、`Agent.steer`。
 
@@ -237,17 +198,10 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 ### 通知正文卡片
 
 - 通知卡片依赖宿主 Chat 的 `conversation.chat.node` 槽位、`ChatNodeDataMap` 声明合并与 `uiConversation.events` Definition 注册；接口变化时卡片不显示，工具行仍由宿主显示。
-- 成功识别依赖 `lark_notify` 的结果 render 文案，新旧文案都识别。文案再次变化时不再产生卡片，发送行为不受影响。
+- 成功识别依赖 `lark_notify` 的结果 render 文案；文案格式变化时卡片不渲染，发送行为不受影响。
 - 结果对应的 `tool/call` 不在已加载窗口内时没有正文来源，因此不产生空卡片。
-- 没有 `task_id` 的新通知不显示会话；旧通知没有 `tool/result.meta` 时只显示正文，无法补回来源会话。
-- 卡片模式依赖飞书客户端 7.20 及以上的 Card 2.0 与折叠面板；旧客户端只显示标题。拆成多张卡片时，代码块等跨段 Markdown 结构可能被段落边界截断。
+- 无 `task_id` 的通知不显示会话；缺少 `tool/result.meta` 时只显示正文，无法补回来源会话。
+- 卡片模式依赖飞书客户端 7.20 及以上的 Card 2.0 与折叠面板；较低版本客户端只显示标题。拆成多张卡片时，代码块等跨段 Markdown 结构可能被段落边界截断。
 - 多段或多张发送中途失败时，已发出的消息不撤回，靠调度会话按错误说明补发剩余部分；`idempotency-key` 每次调用重新生成，整批重试会重复发送。
 - 正文的「引用文本」依赖宿主 Chat 的选区来源标记 `data-text-interaction-source`。宿主改掉该约定后，选中正文回到浏览器原生选区行为，卡片其余功能不受影响。
 - 会话链接依赖 `useWorkspaces` 的工作区成员关系与归档状态，以及 `uiWorkspace.openSession`。宿主改变这些接口后入口退化为只读标识或无法跳转。
-
-## Windows 长路径
-
-`node_modules` 嵌套很深，路径可能超过 Windows 的 260 字符上限。
-
-- `git worktree remove` 此时报错 `Filename too long`。
-- `finish-worktree.ts` 遇到该错误时用 Node.js `rmSync` 删除目录，再运行 `git worktree prune`。

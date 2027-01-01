@@ -1,20 +1,8 @@
 # 工作机制
 
-## 插件的组成
-
-插件是一个 npm 包，包含宿主半与浏览器半。
-
-| 文件 | 作用 |
-| --- | --- |
-| `package.json` | 包元数据、`dsh.bundle.patch`、`dsh.client`、发布内容 |
-| `cordis.patch.yml` | 插入 `better-mcp` 行；`servers` 默认为空 |
-| `src/index.ts` | 宿主入口 |
-| `src/client/index.tsx` | 浏览器入口 |
-| `tsdown.config.ts` | 两组构建配置 |
-
 ## 入口契约
 
-宿主 loader 识别四个导出。
+宿主 loader 识别 `src/index.ts` 导出的四个符号：
 
 | 导出 | 含义 |
 | --- | --- |
@@ -99,7 +87,7 @@
 
 `WorkspacePresentationRuntime` 过滤其他工作区的 instructions，并将内部显示名还原为公开配置名。`InstructionRuntime` 在装配后移除本插件共享服务器的 `mcp:<serverName>` section 并保存原文；每个 Agent 的 pre-step 按 active 状态把缺失的 instructions 写入表层日志，已可见时不重复。资源服务器提示移除内部名，只保留共享服务器。
 
-`WorkspaceBindings` 管理目录引用与关闭屏障。active、目录切换和目录缺失以 notice 形式并入 catalog 的 `<system-reminder>`，由会话投影确认并去重。切换与缺失只在旧工作区有实例时提醒。投影仍接受历史日志中的 `inactive` notice。
+`WorkspaceBindings` 管理目录引用与关闭屏障。active、目录切换和目录缺失以 notice 形式并入 catalog 的 `<system-reminder>`，由会话投影确认并去重。切换与缺失只在原工作区有实例时提醒。投影接受会话日志中的 `inactive` notice。
 
 ### 会话可见性
 
@@ -190,7 +178,7 @@ deny 列表不变时跳过，插件自身的 `restrict` 引起的 `tools/change`
 5. 回调换码，写授权记录，卸载旧实例并重新挂载，随后执行 `VisibilityRuntime.syncAll()` 与 `notifyAll()`。
 6. 距过期 30 秒内用刷新令牌换新；刷新失败沿用旧令牌并告警。
 
-配置面板的鉴权行显示完整地址 `<origin>/better-mcp/oauth/start?server=<name>`，由宿主按默认外链行为打开。地址取 Web 服务监听源，桌面端因此得到宿主认可的绝对地址；相对地址在 `dsh-app://` 页面下不会触发外链。该 Web 路由复用授权启动逻辑，成功返回 `302 Location`，失败返回带原始原因的 HTML 错误页。同源 JSON 启动路由继续保留。
+配置面板的鉴权行显示完整地址 `<origin>/better-mcp/oauth/start?server=<name>`，由宿主按默认外链行为打开。地址取 Web 服务监听源，桌面端因此得到宿主认可的绝对地址；相对地址在 `dsh-app://` 页面下不会触发外链。该 Web 路由复用授权启动逻辑，成功返回 `302 Location`，失败返回带原始原因的 HTML 错误页。同源 JSON 启动路由同时可用。
 
 回调地址取 `host` 头的来源加回调路径。Web 载体把 fetch 路由的请求 URL 解析到占位来源 `http://x`，真实来源只在 `host` 头里；缺少该头时回落到 Web 服务监听地址。
 
@@ -220,8 +208,6 @@ Figma 默认回调与显式 `oauth.redirectUri` 都使用临时回环监听；10
 - 回调内的资源经 `ctx.effect` 或 `ctx.slots.inject` 登记，卸载时清理。
 
 配置页使用 `McpPanel` 调用插件自己的 `/api` 路由。面板与侧栏分别每 10 秒串行读取状态，卸载后停止；面板快照序号防止旧响应覆盖新状态。侧栏存在待鉴权服务器时图标显示纯警告色。
-
-元数据与字典的完整规范见 [i18n.md](./i18n.md)。
 
 ## 数据流
 
@@ -265,14 +251,3 @@ Agent
     → 按最新设置添加至多一条目录消息
       → better-mcp-catalog 投影
 ```
-
-## 依赖复用
-
-插件运行时使用宿主提供的 cordis、schemastery 与 dsh 服务实例。依赖分为两类，新增依赖时在 plan 中声明归属：
-
-| 归属 | 放在 | 打包 |
-| --- | --- | --- |
-| 宿主提供 | `devDependencies` | 由 `tsdown.config.ts` 的 `neverBundle` 保持 external |
-| 插件自备 | `dependencies` | 列入 `tsdown.config.ts` 的 `alwaysBundle`，打进 `dist`，由 `tests/package-pack.test.ts` 回归发布内容 |
-
-宿主依赖的版本规则见[宪章](../../../.specify/constitution.md)原则 I。
