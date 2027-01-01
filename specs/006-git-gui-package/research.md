@@ -20,4 +20,20 @@
 
 ## Technical Decisions
 
-*Pending `/speckit-plan` Phase 0.*
+### Decision 1: 最小可装载骨架而非复制模板演示功能
+
+- **Decision**: `packages/git-gui` 保留干净的宿主入口（`name`、`inject: []`、`Config: Schema.object({})`、`apply`）与浏览器入口（仅按需等待 `locale` 服务并注册 `dsh-plugin-git-gui` 中英双语字典），不包含模板中的 `demo_echo` 工具、示例槽位与演示配置表单。
+- **Rationale**: 作为 `0.1.0` npm 占坑公开包，用户若安装启用不应看到无关的 `demo_echo` 工具或示例按钮；最小骨架依然满足 DSH 插件加载契约、`tsdown --minify` 双组构建与后续扩展需求。
+- **Alternatives considered**: 直接保留 `packages/template` 全部示例代码并重命名 — 会在正式公开包中暴露无意义演示功能，已被排除。
+
+### Decision 2: 最小 `devDependencies` 与全量 `catalog:` 锁定
+
+- **Decision**: `packages/git-gui/package.json` 仅声明实际需要的开发依赖（`@biomejs/biome`、`@deepseek-ai/cordis`、`@deepseek-ai/dsh-client-locale`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/schemastery`、`@types/node`、`playwright`、`tsdown`、`typescript`、`vitest`），全部使用 `catalog:`；运行时 `dependencies` 留空。
+- **Rationale**: 严格符合宪章原则 I（全部 `@deepseek-ai/*` 走 `catalog:`），避免引入无关依赖并保证 `pnpm-lock.yaml` 零多版本冲突。
+- **Alternatives considered**: 照搬 `packages/template` 全部 28 项依赖 — 引入大量未使用的 React/UI 依赖，冗余且增加维护面。
+
+### Decision 3: 隔离真机最小装载验证与发布流程
+
+- **Decision**: 为 `packages/git-gui/rdt/` 实现最小后端用例（A1 隔离装载与 `dist/index.mjs` 哈希对齐）与浏览器用例（C1 插件页已安装且启用 + 中英文标题展示、C2 控制台零报错）。通过 `pnpm full-check` 与隔离真机验证后，使用 `pnpm pack` 产出 tarball，确认无 `catalog:` / `workspace:*` 残留，再运行 `npm publish <tarball> --access public` 发布 `0.1.0` 并执行 `npm trust github dsh-plugin-git-gui --repo FanetheDivine/dsh-plugins --file publish.yml --allow-publish -y`。
+- **Rationale**: 符合宪章原则 II（涉及宿主装载与前端客户端的变更必须执行四重隔离真机测试）及 `docs/development.md` 的首次发布与 Trusted Publishing 流程。
+- **Alternatives considered**: 直接在包目录运行 `npm publish` — `npm publish` 不会替换 `catalog:` 协议，必须先经 `pnpm pack` 解析后再发布。
