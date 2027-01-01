@@ -41,8 +41,8 @@
 **Goal**: 点击继续三角时正确发送「继续」用户消息或提交空继续请求
 **Independent Test**: 用假会话与假事件源断言三类动作、宿主错误继续复用与在途防重
 
-- [ ] T008 [US2] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/continue-session.test.ts` 增加最后输出为 text 发送「继续」、非 text 提交空请求、真实失败序号调用宿主 `retry` 与重复点击防重测试，确认测试先失败
-- [ ] T009 [US2] 在 `packages/practical-tool-bundle/src/client/continue-session.tsx` 实现继续动作选择、公开 `Session.prompt` 调用、宿主 `retry` 复用与在途防重
+- [X] T008 [US2] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/continue-session.test.ts` 增加最后输出为 text 发送「继续」、非 text 提交空请求、真实失败序号调用宿主 `retry` 与重复点击防重测试，确认测试先失败
+- [X] T009 [US2] 在 `packages/practical-tool-bundle/src/client/continue-session.tsx` 实现继续动作选择、公开 `Session.prompt` 调用、宿主 `retry` 复用与在途防重
 
 **Checkpoint**: 运行包级 `check`，提交 Phase 3 产物并勾选任务。
 

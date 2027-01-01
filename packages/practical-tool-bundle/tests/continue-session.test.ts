@@ -1,12 +1,15 @@
 // 快捷继续会话纯逻辑与槽位包装测试：事件窗口判定、宿主条目可逆包装与继续动作。
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   analyzeContinueState,
   COMPOSER_BAR_SLOT,
+  CONTINUE_MESSAGE,
   CONTINUE_SESSION_HOST_MODULE,
   type ContinueEventEntryLike,
+  type ContinueSessionBindingLike,
   installComposerBarPatch,
+  performContinueAction,
   type SlotEntryLike,
   type SlotsRegistryLike,
 } from '../src/client/continue-session.tsx';
@@ -270,5 +273,170 @@ describe('installComposerBarPatch', () => {
     host.emit([entry]);
     expect(wraps).toHaveLength(1);
     dispose();
+  });
+});
+
+/** 造一个带事件窗口与假 prompt 的会话绑定。 */
+function makeBinding(entries: readonly ContinueEventEntryLike[]): {
+  binding: ContinueSessionBindingLike & {
+    session: { prompt: ReturnType<typeof vi.fn> };
+  };
+  prompt: ReturnType<typeof vi.fn>;
+} {
+  const prompt = vi.fn(async () => ({ ok: true }));
+  const binding = {
+    eventSource: {
+      getSnapshot: () => ({ entries }),
+      subscribe: () => () => undefined,
+    },
+    session: { prompt },
+  };
+  return { binding, prompt };
+}
+
+/** 造一个手动结算的 Promise。 */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+describe('performContinueAction', () => {
+  it('最后模型输出为 text 时发送「继续」用户消息', async () => {
+    const { binding, prompt } = makeBinding([
+      userEntry(),
+      assistantEntry([{ type: 'text', text: '回答' }]),
+    ]);
+    const retry = vi.fn();
+
+    const outcome = await performContinueAction({
+      sessionId: 'session-text',
+      binding,
+      retry,
+      failureSeq: 5,
+      synthetic: false,
+    });
+
+    expect(outcome).toBe('send-continue-message');
+    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: CONTINUE_MESSAGE }], 'queue');
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('最后输出非 text 且为合成判定时提交空继续请求', async () => {
+    const { binding, prompt } = makeBinding([
+      userEntry(),
+      assistantEntry([
+        { type: 'text', text: '回答' },
+        { type: 'tool-call', name: 'read' },
+      ]),
+    ]);
+    const retry = vi.fn();
+
+    const outcome = await performContinueAction({
+      sessionId: 'session-empty',
+      binding,
+      retry,
+      failureSeq: -1,
+      synthetic: true,
+    });
+
+    expect(outcome).toBe('submit-empty-continue');
+    expect(prompt).toHaveBeenCalledWith([], 'queue');
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('非 text 且宿主给出真实失败序号时沿用宿主继续', async () => {
+    const { binding, prompt } = makeBinding([
+      userEntry(),
+      eventEntry({ type: 'assistant/attempt', seq: 2, data: {} }),
+    ]);
+    const retry = vi.fn();
+
+    const outcome = await performContinueAction({
+      sessionId: 'session-host-retry',
+      binding,
+      retry,
+      failureSeq: 9,
+      synthetic: false,
+    });
+
+    expect(outcome).toBe('host-retry');
+    expect(retry).toHaveBeenCalledWith(9);
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it('继续请求在途时拒绝重复提交并在结算后释放', async () => {
+    const { binding, prompt } = makeBinding([
+      userEntry(),
+      assistantEntry([{ type: 'text', text: '回答' }]),
+    ]);
+    const gate = deferred<{ ok: boolean }>();
+    prompt.mockReturnValueOnce(gate.promise);
+
+    const first = performContinueAction({
+      sessionId: 'session-in-flight',
+      binding,
+      failureSeq: -1,
+      synthetic: true,
+    });
+    const second = await performContinueAction({
+      sessionId: 'session-in-flight',
+      binding,
+      failureSeq: -1,
+      synthetic: true,
+    });
+    expect(second).toBe('in-flight');
+    expect(prompt).toHaveBeenCalledTimes(1);
+
+    gate.resolve({ ok: true });
+    expect(await first).toBe('send-continue-message');
+
+    const third = await performContinueAction({
+      sessionId: 'session-in-flight',
+      binding,
+      failureSeq: -1,
+      synthetic: true,
+    });
+    expect(third).toBe('send-continue-message');
+    expect(prompt).toHaveBeenCalledTimes(2);
+  });
+
+  it('请求异常时释放防重状态，空事件窗口跳过动作', async () => {
+    const { binding, prompt } = makeBinding([
+      userEntry(),
+      assistantEntry([{ type: 'text', text: '回答' }]),
+    ]);
+    prompt.mockRejectedValueOnce(new Error('network'));
+    await expect(
+      performContinueAction({
+        sessionId: 'session-failed',
+        binding,
+        failureSeq: -1,
+        synthetic: true,
+      }),
+    ).rejects.toThrow('network');
+    expect(
+      await performContinueAction({
+        sessionId: 'session-failed',
+        binding,
+        failureSeq: -1,
+        synthetic: true,
+      }),
+    ).toBe('send-continue-message');
+
+    const empty = makeBinding([]);
+    expect(
+      await performContinueAction({
+        sessionId: 'session-empty-window',
+        binding: empty.binding,
+        failureSeq: -1,
+        synthetic: true,
+      }),
+    ).toBe('skipped');
+    expect(empty.prompt).not.toHaveBeenCalled();
   });
 });

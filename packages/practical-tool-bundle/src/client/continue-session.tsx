@@ -17,6 +17,9 @@ const REFRESH_BUMP_KEY = '__dsh_practical_tools_continue_session_refresh__';
 /** 合成继续判定使用的内部失败序号，与宿主真实序号不冲突。 */
 export const SYNTHETIC_CONTINUATION_SEQ = -1;
 
+/** 模型最后输出为 text 时发送的用户消息内容。 */
+export const CONTINUE_MESSAGE = '继续';
+
 /** 日志前缀。 */
 const LOG_PREFIX = '[dsh-plugin-practical-tool-bundle] continue-session:';
 
@@ -100,6 +103,9 @@ const EMPTY_EVENT_WINDOW = { entries: [] as readonly ContinueEventEntryLike[] };
 /** 已由本分包包装的组件集合，避免同一组件重复嵌套包装。 */
 const wrappedComponents = new WeakSet<object>();
 
+/** 正在提交继续请求的会话集合，防止连续点击重复发送。 */
+const continueInFlight = new Set<string>();
+
 /** 输出一条告警日志。 */
 function warnContinueSession(message: string): void {
   console.warn(`${LOG_PREFIX} ${message}`);
@@ -153,6 +159,63 @@ export function analyzeContinueState(entries: readonly ContinueEventEntryLike[])
     }
   }
   return { hasMessages, lastOutputIsText: false };
+}
+
+/** 继续动作参数。 */
+export interface PerformContinueActionParams {
+  readonly sessionId: string;
+  readonly binding: ContinueSessionBindingLike | undefined;
+  readonly retry?: ((failureSeq: number) => void) | undefined;
+  readonly failureSeq: number;
+  readonly synthetic: boolean;
+}
+
+/** 继续动作结果。 */
+export type ContinueActionOutcome =
+  | 'send-continue-message'
+  | 'submit-empty-continue'
+  | 'host-retry'
+  | 'in-flight'
+  | 'skipped';
+
+/**
+ * 按当前事件窗口执行继续动作：text 发送「继续」用户消息，非 text 复用宿主继续或提交空继续请求。
+ * @param params - 会话绑定、宿主继续回调与失败序号信息。
+ * @returns 实际执行的动作或跳过原因。
+ */
+export async function performContinueAction(
+  params: PerformContinueActionParams,
+): Promise<ContinueActionOutcome> {
+  const { sessionId, binding, retry, failureSeq, synthetic } = params;
+  if (binding?.session === undefined) return 'skipped';
+  const entries = binding.eventSource?.getSnapshot().entries ?? [];
+  const analysis = analyzeContinueState(entries);
+  if (!analysis.hasMessages) return 'skipped';
+
+  if (analysis.lastOutputIsText) {
+    if (continueInFlight.has(sessionId)) return 'in-flight';
+    continueInFlight.add(sessionId);
+    try {
+      await binding.session.prompt([{ type: 'text', text: CONTINUE_MESSAGE }], 'queue');
+    } finally {
+      continueInFlight.delete(sessionId);
+    }
+    return 'send-continue-message';
+  }
+
+  if (!synthetic && typeof retry === 'function') {
+    retry(failureSeq);
+    return 'host-retry';
+  }
+
+  if (continueInFlight.has(sessionId)) return 'in-flight';
+  continueInFlight.add(sessionId);
+  try {
+    await binding.session.prompt([], 'queue');
+  } finally {
+    continueInFlight.delete(sessionId);
+  }
+  return 'submit-empty-continue';
 }
 
 /** 判断对象是否满足槽位注册表接口。 */
@@ -351,10 +414,19 @@ function createWrappedComposerBarComponent(
     const wrappedRetry = useMemo(() => {
       if (typeof originalRetry !== 'function') return undefined;
       return (failureSeq: number) => {
-        if (failureSeq === SYNTHETIC_CONTINUATION_SEQ) return;
-        originalRetry(failureSeq);
+        if (sessionId === undefined) return;
+        const binding = sessions?.binding(sessionId);
+        void performContinueAction({
+          sessionId,
+          binding,
+          retry: originalRetry,
+          failureSeq,
+          synthetic: failureSeq === SYNTHETIC_CONTINUATION_SEQ,
+        }).catch((error: unknown) => {
+          warnContinueSession(`failed to continue session: ${String(error)}`);
+        });
       };
-    }, [originalRetry]);
+    }, [originalRetry, sessionId, sessions]);
 
     return <Original {...props} useProjection={wrappedUseProjection} retry={wrappedRetry} />;
   });
