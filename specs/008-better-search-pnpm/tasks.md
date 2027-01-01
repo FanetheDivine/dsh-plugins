@@ -60,13 +60,13 @@ description: "Task list for better-search explicit path ignore relaxation and sy
 
 ### Tests for User Story 3
 
-- [ ] T007 [US3] 在 `packages/practical-tool-bundle/tests/better-search.test.ts` 补充显式 `path` 与缺省 `path` 空结果提示区分以及工具影子引用稳定验证
+- [X] T007 [US3] 在 `packages/practical-tool-bundle/tests/better-search.test.ts` 补充显式 `path` 与缺省 `path` 空结果提示区分以及工具影子引用稳定验证
 
 ### Implementation for User Story 3
 
-- [ ] T008 [US3] 在 `packages/practical-tool-bundle/src/better-search/tools.ts` 更新 `PATH_BASE`、`TOOL_TEXT` 与 `emptyResultText`，准确反映显式 `path` 下的软链与祖先忽略放宽规则
-- [ ] T009 [P] [US3] 在 `packages/practical-tool-bundle/docs/how-it-works.md` 更新「更好的 grep & glob」工作机制说明
-- [ ] T010 [P] [US3] 在 `packages/practical-tool-bundle/docs/known-risks.md` 更新「更好的 grep & glob」符号链接与忽略规则边界说明
+- [X] T008 [US3] 在 `packages/practical-tool-bundle/src/better-search/tools.ts` 更新 `PATH_BASE`、`TOOL_TEXT` 与 `emptyResultText`，准确反映显式 `path` 下的软链与祖先忽略放宽规则
+- [X] T009 [P] [US3] 在 `packages/practical-tool-bundle/docs/how-it-works.md` 更新「更好的 grep & glob」工作机制说明
+- [X] T010 [P] [US3] 在 `packages/practical-tool-bundle/docs/known-risks.md` 更新「更好的 grep & glob」符号链接与忽略规则边界说明
 
 **Checkpoint**: 全部功能与文档同步完成。
 

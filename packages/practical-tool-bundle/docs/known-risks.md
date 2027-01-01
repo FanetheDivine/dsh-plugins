@@ -55,7 +55,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包，或将传
 - 精简工具 Schema 通过匹配模块名 `/tool-(?:executor|registry)-(?!native\b)/` 跳过 PTC 等自定义执行器预设；第三方自定义执行器不遵循该命名规则时可能被误识别为 native。
 - Agent 优化中的「更好的 grep & glob」能力依赖宿主 `@deepseek-ai/dsh-tool-fs-search` 的导出函数、`runRipgrep` 读取 `workingDirectory.ensure()` 的方式，以及 `paths`、`matches` 与 `origin` 契约。宿主升级时按[开发文档](../../../docs/development.md#宿主-glob-与-grep-的替换)核对。
 - Agent 优化中的「更好的 grep & glob」在远程执行主机上使用宿主实现，`pattern` 与 `include` 相对该主机的会话工作目录匹配。
-- Agent 优化中的「更好的 grep & glob」的 `grep` 沿用 ripgrep 的忽略规则，跳过隐藏文件与 `.gitignore` 排除的文件。两个工具都不进入符号链接目录。
+- Agent 优化中的「更好的 grep & glob」在缺省 `path` 时不进入符号链接目录，且 `grep` 跳过隐藏文件与 `.gitignore` 排除的文件；显式传入 `path` 时通过有界 BFS（默认最多扫描 512 个目录、最大深度 4）发现符号链接/联接点子目录，仅处理软链目录（不含软链文件），并跳过同可见度内部互链以防止类似 `.pnpm` 的多倍重复膨胀；`grep` 在显式 `path` 命中祖先忽略规则时通过 `--no-ignore-parent` 解除祖先忽略文件，仍遵守目标目录内部自身的忽略文件并跳过未显式指定的内部隐藏子目录。
 - 后台任务等待规范按段名 `tool:jobs` 定位宿主提示，判定依赖装配上下文的 `toolStep.declarations` 与 PTC 会话的 `tools:sdk` 段工具声明（含 `tools.<name>:` 签名行）；宿主升级改段名、绑定声明格式或旁路装配契约时需同步核对。
 - `job_output` 影子依赖宿主 `tools.getRegistration()`（缺失时依次回退 `tools.registered()` 与 `tools.get()`）、`agent.ctx.tools.register()`、`agent/created`、`agent/disposed`、`tools/change` 以及 `wait`/`timeout_ms` 参数名；预设声明 `complete` 提示词时宿主恢复该段为唯一段落，提示词替换不生效；规则与描述为静态英文文本，宿主改动 job 工具名或后台任务机制时需同步更新。
 - pwsh 替换仅在 Windows 上且会话处于 `danger-full-access` 模式（或未启用 `sandboxPolicy`）时生效；Git Bash（MSYS2）不兼容 Windows 低完整性 `windows-acl` 受限令牌（会产生 `couldn't create signal pipe, Win32 error 5`），因此 `read-only` 与 `workspace-write` 会话保留宿主 `pwsh`。

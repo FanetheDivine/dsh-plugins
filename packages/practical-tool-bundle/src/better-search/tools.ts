@@ -86,7 +86,7 @@ export interface SearchDeps {
 
 const PATH_BASE =
   'absolute or relative to the session working directory. Defaults to the session working directory. ' +
-  'Symlinked directories inside it are not followed, so set path to the linked directory itself to search it.';
+  'Setting path explicitly searches symlinked subdirectories inside it; default workspace searches skip symlinked directories.';
 
 /** 各工具的顶层描述与参数 Schema。 */
 const TOOL_TEXT: Readonly<
@@ -115,7 +115,7 @@ const TOOL_TEXT: Readonly<
     description:
       'Search file contents with a ripgrep regular expression. Returns matching lines with line numbers, grouped by file; ' +
       'a result over the inline limit reports where the complete match list was saved. ' +
-      'Directory searches skip hidden files and files ignored by .gitignore.',
+      'Directory searches skip hidden files and files ignored by .gitignore; setting path to an ignored directory disables ancestor ignore files while keeping ignore files inside path.',
     parameters: {
       type: 'object',
       properties: {
@@ -343,12 +343,17 @@ async function search(
 
 /** 生成空结果文本，写明实际搜索范围与被跳过的内容。 */
 function emptyResultText(toolName: string, args: SearchInput): string {
-  const place = args.path ?? 'the session working directory';
   if (toolName === 'glob') {
-    return `No files found matching "${args.pattern}" relative to ${place}. Symlinked directories are not followed.`;
+    if (args.path !== undefined) {
+      return `No files found matching "${args.pattern}" relative to ${args.path}.`;
+    }
+    return `No files found matching "${args.pattern}" relative to the session working directory. Symlinked directories are skipped when path is omitted; pass path explicitly to search them.`;
   }
   const filter = args.include ? ` in files matching "${args.include}"` : '';
-  return `No matches found${filter} relative to ${place}. Directory searches skip hidden files, ignored files, and symlinked directories.`;
+  if (args.path !== undefined) {
+    return `No matches found${filter} relative to ${args.path}. Directory searches skip hidden subdirectories unless path points to them directly.`;
+  }
+  return `No matches found${filter} relative to the session working directory. Directory searches skip hidden files, ignored files, and symlinked directories when path is omitted.`;
 }
 
 /** 判断调用参数的字段类型是否符合 Schema；不符时交由宿主生成参数错误。 */

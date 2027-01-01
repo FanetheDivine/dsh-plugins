@@ -217,17 +217,36 @@ describe('createSearchTool', () => {
     expect(runs).toEqual([]);
   });
 
-  it('空结果写明搜索范围，非空结果沿用宿主渲染，其余成员与 origin 保留', () => {
+  it('空结果写明搜索范围并区分缺省与显式 path，非空结果沿用宿主渲染，其余成员与 origin 保留', () => {
     const { module } = makeModule();
     const glob = build('glob', module);
-    const text = renderText(glob.tool, { pattern: 'a/*.ts', path: 'lib' }, { paths: [] });
-    expect(text).toContain('a/*.ts');
-    expect(text).toContain('lib');
+    const explicitGlobEmpty = renderText(
+      glob.tool,
+      { pattern: 'a/*.ts', path: 'lib' },
+      { paths: [] },
+    );
+    const defaultGlobEmpty = renderText(glob.tool, { pattern: 'a/*.ts' }, { paths: [] });
+    expect(explicitGlobEmpty).toContain('a/*.ts');
+    expect(explicitGlobEmpty).toContain('lib');
+    expect(explicitGlobEmpty).not.toContain('not followed');
+    expect(defaultGlobEmpty).not.toBe(explicitGlobEmpty);
     expect(renderText(glob.tool, { pattern: '*' }, { paths: ['a'] })).toBe('host');
     const grep = build('grep', module);
-    expect(renderText(grep.tool, { pattern: 'x', include: '*.md' }, { matches: [] })).toContain(
-      '*.md',
+    const explicitGrepEmpty = renderText(
+      grep.tool,
+      { pattern: 'x', path: 'lib', include: '*.md' },
+      { matches: [] },
     );
+    const defaultGrepEmpty = renderText(
+      grep.tool,
+      { pattern: 'x', include: '*.md' },
+      { matches: [] },
+    );
+    expect(explicitGrepEmpty).toContain('*.md');
+    expect(explicitGrepEmpty).toContain('lib');
+    expect(explicitGrepEmpty).not.toContain('symlinked directories');
+    expect(defaultGrepEmpty).toContain('*.md');
+    expect(defaultGrepEmpty).not.toBe(explicitGrepEmpty);
     expect(glob.tool.origin).toBe(glob.source);
     expect(glob.tool.guidance).toBe(glob.source.guidance);
   });
