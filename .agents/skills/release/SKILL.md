@@ -51,5 +51,5 @@ disable-model-invocation: true
 | --- | --- |
 | `full-check` 失败 | 停止发布，报告错误。版本号尚未改动 |
 | push 失败 | 报告错误，请用户确认远程权限后重试 `git push && git push origin <pkg-name>@<version>` |
-| CI 的 publish 失败 | 报告日志。常见原因是 npm Trusted Publisher 尚未改绑到 `FanetheDivine/dsh-plugins` 与 `.github/workflows/publish.yml` |
+| CI 的 publish 失败 | 报告日志 |
 | npm 版本轮询超时 | 报告脚本输出的最后观测版本，请用户确认 npm 发布结果 |
