@@ -49,13 +49,13 @@ export const DEFAULT_EXPERIENCE_OPTIMIZATION_DRAFT: ExperienceOptimizationConfig
 /** 开关字段顺序。 */
 const SWITCH_FIELDS = [
   'sidebarFileTools',
+  'rightbarOverlay',
   'keepTerminalMounted',
   'disableTransitions',
   'claudeSkills',
   'reasoningReset',
   'extendTurnFork',
   'classicMarkdown',
-  'rightbarOverlay',
 ] as const;
 
 /** 判断未知值是否为普通对象。 */

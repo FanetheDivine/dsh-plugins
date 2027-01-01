@@ -1,4 +1,4 @@
-// 右侧栏悬浮覆盖纯计算测试：宽度偏好解析、几何状态与边界夹取。
+// 更宽的右栏纯计算测试：宽度偏好解析、几何状态与边界夹取。
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -17,7 +17,7 @@ const ACTIVE_BASE = {
   hostWidth: 0,
 } as const;
 
-describe('右侧栏悬浮覆盖宽度状态', () => {
+describe('更宽的右栏宽度状态', () => {
   it('按已保存宽度、宿主面板宽度与框架宽度 45% 的优先级取偏好宽度', () => {
     expect(
       resolveRightbarOverlayState({ ...ACTIVE_BASE, storedWidth: 640, hostWidth: 500 }),

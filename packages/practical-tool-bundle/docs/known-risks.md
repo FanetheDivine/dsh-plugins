@@ -71,7 +71,7 @@
 
 - 样式覆写依赖宿主 `MarkdownText` 根容器类名以 `_markdown` 结尾（`div[class*="_markdown"]:where([class$="_markdown"], [class*="_markdown "])`）、紧凑变体携带 `data-markdown-variant="compact"`、文件链接/引用携带 `_fileLink`/`_fileMention` 类名片段、轨迹页紧凑上下文选择器特异性高于基础 `MarkdownText` 选择器，以及明暗主题 `body[data-ds-dark-theme]` 与 `--dsw-*` / `--dsh-content-font-delta` 令牌；宿主重构 `MarkdownText` DOM 结构、调整轨迹页选择器特异性或移除上述令牌时部分规则会失效或覆盖宿主紧凑排版。
 
-## 右侧栏悬浮覆盖
+## 更宽的右栏
 
 - 覆盖样式依赖宿主 `AppFrame` 的 `[data-rightbar-col]`、`[data-rightbar-fullscreen]`、`[data-sidebar-drawer]`、`[data-side="rightbar"]` 与 `[data-side="sidebar"]` 属性，`SidebarRight` 的 `[data-sidebar-right-panel]` 与行内 `--dsh-sidebar-right-panel-width` 变量，以及中间列紧邻 `[data-rightbar-col]` 之前、左侧栏列紧邻中间列之前的结构；宿主调整列顺序、属性名或面板宽度变量时覆盖样式失效并恢复宿主挤压表现。
 - 拖拽接管依赖宿主右侧栏手柄为 frame 直接子元素并在捕获阶段以 `stopPropagation` 屏蔽宿主 React 处理器，同时依赖右侧栏列为 `pointer-events: none` 时 dockkit 宿主显式声明 `pointer-events: auto`；宿主改为自定义手柄元素、调整事件绑定层级或移除该声明时交互可能失效或被透明列拦截。

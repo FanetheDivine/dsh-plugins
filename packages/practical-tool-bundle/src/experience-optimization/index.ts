@@ -1,5 +1,5 @@
 /**
- * 「体验优化」行：按配置装配侧栏能力增强、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、拓展 Turn Fork、经典 Markdown 样式与右侧栏悬浮覆盖。
+ * 「体验优化」行：按配置装配右栏能力增强、更宽的右栏、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、拓展 Turn Fork 与经典 Markdown 样式。
  * 导出配置 schema、配置规范化与热切换装配入口，供宿主行与测试使用。
  */
 import z from '@deepseek-ai/schemastery';

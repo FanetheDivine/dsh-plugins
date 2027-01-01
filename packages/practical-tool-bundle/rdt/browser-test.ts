@@ -1553,14 +1553,14 @@ try {
     const switches = panel.locator('[role="switch"]');
     assert.equal(await switches.count(), 8, '体验优化配置面板开关数量不是 8');
     for (const label of [
-      '侧栏能力增强',
+      '右栏能力增强',
+      '更宽的右栏',
       'Shell 保持连接',
       '禁止过渡动画',
       '加载项目 Claude 技能',
       '推理报错自动重试',
       '非正常结束 Turn 允许 Fork',
       '经典 Markdown 样式',
-      '右侧栏悬浮覆盖',
     ]) {
       const control = page.getByRole('switch', { name: label });
       assert.equal(await control.count(), 1, `缺少开关 ${label}`);
@@ -1588,7 +1588,7 @@ try {
       true,
       '关闭过渡动画影响了 Shell 保持连接',
     );
-    assert.equal(statusOff.body?.rows?.sidebarFileTools, true, '关闭过渡动画影响了侧栏能力增强');
+    assert.equal(statusOff.body?.rows?.sidebarFileTools, true, '关闭过渡动画影响了右栏能力增强');
     const afterOff = await page.evaluate(() => {
       const wideEl = document.querySelector(
         'div:has(> [data-rightbar-col]) > div:has([data-sidebar-toggle]) [class*="wide"]',
@@ -2946,7 +2946,7 @@ try {
     return { multiTool: true, blocked: 'missing_tool' };
   });
 
-  await check('E16 右侧栏悬浮覆盖不挤压对话区并按左侧栏边界拖拽', async () => {
+  await check('E16 更宽的右栏不挤压对话区并按左侧栏边界拖拽', async () => {
     /** 读取 frame、左侧栏、中间列、右侧栏面板与覆盖标记的几何快照。 */
     const readGeometry = () =>
       page.evaluate(() => {
@@ -2996,7 +2996,7 @@ try {
       await page.getByRole('button', { name: '配置 体验优化' }).click();
       const panel = page.locator('[data-experience-optimization-config="true"]');
       await panel.waitFor({ state: 'visible', timeout: 20000 });
-      await page.getByRole('switch', { name: '右侧栏悬浮覆盖' }).click();
+      await page.getByRole('switch', { name: '更宽的右栏' }).click();
       await page.getByRole('button', { name: '保存', exact: true }).click();
       await panel
         .getByText('已保存并生效。', { exact: true })
@@ -3043,7 +3043,7 @@ try {
       await page.waitForTimeout(300);
     }
     const baseline = await readGeometry();
-    assert.equal(baseline.stylePresent, true, '右侧栏悬浮覆盖样式表未注入');
+    assert.equal(baseline.stylePresent, true, '更宽的右栏样式表未注入');
 
     // 展开右侧栏：对话区宽度不变、无遮罩。
     await page.locator('[data-sidebar-right-expand]').first().click();
@@ -3128,8 +3128,8 @@ try {
     // 关闭开关：样式与标记移除，右侧栏恢复挤压对话区。
     await toggleOverlay(false);
     const statusOff = await api('/api/dsh-practical-tools/status');
-    assert.equal(statusOff.body?.rows?.rightbarOverlay, false, '状态路由未反映右侧栏悬浮覆盖关闭');
-    assert.equal(statusOff.body?.rows?.classicMarkdown, true, '关闭右侧栏悬浮覆盖影响了同行开关');
+    assert.equal(statusOff.body?.rows?.rightbarOverlay, false, '状态路由未反映更宽的右栏关闭');
+    assert.equal(statusOff.body?.rows?.classicMarkdown, true, '关闭更宽的右栏影响了同行开关');
     await backToConversation();
     await page.locator('[data-sidebar-right-expand]').first().click();
     await page

@@ -66,11 +66,11 @@ describe('体验优化配置草稿与差异写入', () => {
       ),
     ).toEqual([
       { op: 'set', path: ['sidebarFileTools'], value: false },
+      { op: 'set', path: ['rightbarOverlay'], value: false },
       { op: 'set', path: ['disableTransitions'], value: false },
       { op: 'set', path: ['reasoningReset'], value: false },
       { op: 'set', path: ['extendTurnFork'], value: false },
       { op: 'set', path: ['classicMarkdown'], value: false },
-      { op: 'set', path: ['rightbarOverlay'], value: false },
     ]);
   });
 });

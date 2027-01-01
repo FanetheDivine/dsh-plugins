@@ -1,10 +1,10 @@
 /**
- * 「右侧栏悬浮覆盖」前端分包：让右侧栏以无遮罩覆盖层浮在对话区之上，不挤压对话区且不覆盖左侧栏。
+ * 「更宽的右栏」前端分包：让右侧栏以无遮罩覆盖层浮在对话区之上，不挤压对话区且不覆盖左侧栏。
  * 导出纯几何函数、样式表、宽度偏好键与挂载器。
  */
 import type { Context } from '@deepseek-ai/cordis';
 
-/** 注入右侧栏悬浮覆盖样式的 `<style>` 元素 id。 */
+/** 注入更宽的右栏样式的 `<style>` 元素 id。 */
 export const RIGHTBAR_OVERLAY_STYLE_ID = 'dsh-rightbar-overlay-style';
 
 /** 覆盖模式保存右侧栏宽度偏好的本地存储键。 */
@@ -31,7 +31,7 @@ export const RIGHTBAR_OVERLAY_MIN_WIDTH = 300;
 /** 无宽度偏好时按框架宽度取的比例，与宿主首次打开右侧栏的默认比例一致。 */
 export const RIGHTBAR_OVERLAY_DEFAULT_RATIO = 0.45;
 
-/** 右侧栏悬浮覆盖样式表：中间列跨两列、面板宽度与手柄位置按覆盖宽度、右侧栏列让出点击。 */
+/** 更宽的右栏样式表：中间列跨两列、面板宽度与手柄位置按覆盖宽度、右侧栏列让出点击。 */
 export const RIGHTBAR_OVERLAY_CSS = [
   `div:has(> [data-rightbar-col])[${OVERLAY_ATTRIBUTE}="on"] > div:has(+ [data-rightbar-col]) {`,
   '  grid-column: 2 / -1;',
@@ -52,7 +52,7 @@ export const RIGHTBAR_OVERLAY_CSS = [
   '}',
 ].join('\n');
 
-/** 右侧栏悬浮覆盖几何输入。 */
+/** 更宽的右栏几何输入。 */
 export interface RightbarOverlayGeometryInput {
   /** 宿主 frame 渲染宽度。 */
   readonly frameWidth: number;
@@ -68,7 +68,7 @@ export interface RightbarOverlayGeometryInput {
   readonly hostWidth: number;
 }
 
-/** 右侧栏悬浮覆盖几何结果。 */
+/** 更宽的右栏几何结果。 */
 export interface RightbarOverlayState {
   /** 是否启用覆盖呈现。 */
   readonly overlayActive: boolean;
@@ -232,7 +232,7 @@ function readHostPanelWidth(frame: HTMLElement): number | null {
 }
 
 /**
- * 挂载右侧栏悬浮覆盖控制器。
+ * 挂载更宽的右栏控制器。
  * @returns 释放函数：移除标记、自定义属性与全部观察器。
  */
 function mountRightbarOverlay(): () => void {
@@ -429,7 +429,7 @@ function mountRightbarOverlay(): () => void {
 }
 
 /**
- * 挂载右侧栏悬浮覆盖，在子插件停用或卸载时自动清理。
+ * 挂载更宽的右栏，在子插件停用或卸载时自动清理。
  * @param ctx - 子插件上下文。
  */
 export function installRightbarOverlay(ctx: Context): void {

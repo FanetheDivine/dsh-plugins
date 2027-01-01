@@ -13,7 +13,7 @@
 - 宿主公开的 `ctx.layout` 只暴露 `selectPanel`、`toggleSidebar`、`openRightbar`、`closeRightbar` 与 `panelInfo`，不暴露 `setRightbar` 或列宽状态。
 - `packages/practical-tool-bundle/docs/known-risks.md` 已登记依赖宿主 `[data-rightbar-col]`、`[data-animating]` 等属性与结构的前端增强规则；本需求同属该漂移面。
 - 约束：本包不能修改宿主代码，只能用前端客户端分包注入样式、脚本并读写宿主 DOM 与公开服务。
-- 已确认范围：无遮罩覆盖层；在「体验优化」新增第 8 个开关，默认开启；宿主全屏表现与窄屏自动全屏保持现状。
+- 已确认范围：无遮罩覆盖层；在「体验优化」新增第 8 个开关，默认开启；宿主全屏表现与窄屏自动全屏保持现状；新开关名称「更宽的右栏」、提示文案「让右栏变得更宽，且不再挤占会话视图。」、位于配置面板第 2 行；「侧栏能力增强」更名为「右栏能力增强」。
 - 两个列容器都是 frame 直接子元素，中间列紧邻 `[data-rightbar-col]` 之前；手柄带 `data-side="sidebar"` 或 `data-side="rightbar"`。
 - 右侧栏座位在宿主可用空间不足时自动收起：当 `normal.rightbar = 0`（框架宽度减左侧栏与 400px 对话区下限后不足 300px）时，面板以 `canShow: false` 在宿主内部收起，插件无法从外部阻止。
 - 宿主的 dockkit 宿主元素显式声明 `pointer-events: auto`，把右侧栏列设为 `pointer-events: none` 不会阻断右侧栏内部交互。
