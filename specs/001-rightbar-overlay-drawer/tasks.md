@@ -67,12 +67,12 @@ description: "Task list for 右侧栏悬浮抽屉"
 
 ### Tests for US2
 
-- [ ] T014 [P] [US2] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-rightbar-overlay.test.ts` 覆盖 `data-model.md` 的 `maxWidth`、`lowerBound`、`Drag Transition`：左侧栏展开宽度、窄轨宽度、左侧栏宽度为 0、可用宽度不足 300px、越界拖拽与非法指针增量
+- [X] T014 [P] [US2] `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-rightbar-overlay.test.ts` 覆盖 `data-model.md` 的 `maxWidth`、`lowerBound`、`Drag Transition`：左侧栏展开宽度、窄轨宽度、左侧栏宽度为 0、可用宽度不足 300px、越界拖拽与非法指针增量
 
 ### Implementation for US2
 
-- [ ] T015 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 接管 `[data-side="rightbar"]` 手柄的捕获阶段 `pointerdown`，阻止宿主拖拽并实现指针捕获与逐帧宽度更新，把目标宽度夹在 `lowerBound` 与 `maxWidth` 之间并写回 `preferredWidth`，指针释放或取消时写入本地宽度偏好
-- [ ] T016 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 用 `ResizeObserver` 监听框架与左侧栏渲染宽度，实时重算 `sidebarWidth` 与 `maxWidth` 并收缩超界宽度；样式内把手柄定位到 `left: calc(100% - var(--ptb-rightbar-width)) !important`，并调整 `[data-side="sidebar"]` 与 `[data-side="rightbar"]` 命中条使二者在边界重合时不重叠
+- [X] T015 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 接管 `[data-side="rightbar"]` 手柄的捕获阶段 `pointerdown`，阻止宿主拖拽并实现指针捕获与逐帧宽度更新，把目标宽度夹在 `lowerBound` 与 `maxWidth` 之间并写回 `preferredWidth`，指针释放或取消时写入本地宽度偏好
+- [X] T016 [US2] 在 `packages/practical-tool-bundle/src/client/rightbar-overlay.ts` 用 `ResizeObserver` 监听框架与左侧栏渲染宽度，实时重算 `sidebarWidth` 与 `maxWidth` 并收缩超界宽度；样式内把手柄定位到 `left: calc(100% - var(--ptb-rightbar-width)) !important`，并调整 `[data-side="sidebar"]` 与 `[data-side="rightbar"]` 命中条使二者在边界重合时不重叠
 
 **Checkpoint**: 运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check`，执行 `pnpm format` 后提交 Phase 3。
 

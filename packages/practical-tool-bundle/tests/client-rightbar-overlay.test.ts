@@ -107,3 +107,54 @@ describe('右侧栏悬浮覆盖宽度状态', () => {
     expect(clampRightbarOverlayWidth(Number.NaN, 1000, 280)).toBe(300);
   });
 });
+
+describe('左侧栏边界与拖拽约束', () => {
+  it('左侧栏展开、窄轨与隐藏时最大宽度随左侧栏宽度变化', () => {
+    expect(clampRightbarOverlayWidth(2000, 1280, 56)).toBe(1224);
+    expect(clampRightbarOverlayWidth(1200, 1280, 280)).toBe(1000);
+    expect(clampRightbarOverlayWidth(2000, 1280, 0)).toBe(1280);
+    expect(clampRightbarOverlayWidth(1200, 1280, 0)).toBe(1200);
+  });
+
+  it('左侧栏变宽后已保存宽度即时收缩，不越过左侧栏', () => {
+    const before = resolveRightbarOverlayState({
+      frameWidth: 1280,
+      sidebarWidth: 264,
+      rightbarFullscreen: false,
+      narrow: false,
+      storedWidth: 1000,
+      hostWidth: 0,
+    });
+    expect(before.maxWidth).toBe(1016);
+    expect(before.width).toBe(1000);
+    const after = resolveRightbarOverlayState({
+      frameWidth: 1280,
+      sidebarWidth: 420,
+      rightbarFullscreen: false,
+      narrow: false,
+      storedWidth: 1000,
+      hostWidth: 0,
+    });
+    expect(after.maxWidth).toBe(860);
+    expect(after.width).toBe(860);
+  });
+
+  it('可用宽度不足 300px 时按下限收缩到可用宽度', () => {
+    const tight = resolveRightbarOverlayState({
+      frameWidth: 1000,
+      sidebarWidth: 900,
+      rightbarFullscreen: false,
+      narrow: false,
+      storedWidth: 600,
+      hostWidth: 0,
+    });
+    expect(tight.maxWidth).toBe(100);
+    expect(tight.lowerBound).toBe(100);
+    expect(tight.width).toBe(100);
+  });
+
+  it('拖拽在左侧栏边界与最小宽度处停止', () => {
+    expect(dragRightbarOverlayWidth(800, -400, 1280, 280)).toBe(1000);
+    expect(dragRightbarOverlayWidth(800, 600, 1280, 280)).toBe(300);
+  });
+});

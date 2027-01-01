@@ -44,6 +44,11 @@ export const RIGHTBAR_OVERLAY_CSS = [
   '}',
   `div:has(> [data-rightbar-col])[${OVERLAY_ATTRIBUTE}="on"] > [data-side="rightbar"] {`,
   `  left: calc(100% - var(${WIDTH_VARIABLE})) !important;`,
+  '  margin-left: 0;',
+  '}',
+  // 右侧栏撑满到左侧栏边界时两个手柄重合，各自只占边界一侧，左侧栏手柄保持可拖。
+  `div:has(> [data-rightbar-col])[${OVERLAY_ATTRIBUTE}="on"] > [data-side="sidebar"] {`,
+  '  margin-left: -8px;',
   '}',
 ].join('\n');
 
@@ -240,6 +245,91 @@ function mountRightbarOverlay(): () => void {
   let retryFrame: number | null = null;
   let retriesLeft = 120;
   let disposed = false;
+  let dragCleanup: (() => void) | null = null;
+
+  /** 读取 frame 当前生效的覆盖宽度。 */
+  const readAppliedWidth = (frame: HTMLElement): number | null => {
+    const raw = frame.style.getPropertyValue(WIDTH_VARIABLE).trim();
+    if (!raw.endsWith('px')) return null;
+    const value = Number.parseFloat(raw);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  };
+
+  /** 捕获阶段接管宿主右侧栏手柄拖拽，指针释放后写入宽度偏好。 */
+  const onPointerDown = (event: PointerEvent): void => {
+    if (disposed || targets === undefined || dragCleanup !== null) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const handle = target?.closest<HTMLElement>('[data-side="rightbar"]') ?? null;
+    if (handle === null) return;
+    const frame = targets.frame;
+    if (!frame.contains(handle)) return;
+    if (frame.getAttribute(OVERLAY_ATTRIBUTE) !== 'on') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const sidebarCol = targets.sidebarCol;
+    const startX = event.clientX;
+    const startWidth = readAppliedWidth(frame) ?? preferredWidth ?? RIGHTBAR_OVERLAY_MIN_WIDTH;
+    const pointerId = event.pointerId;
+    let latestX = startX;
+    let raf: number | null = null;
+    let finished = false;
+    try {
+      handle.setPointerCapture(pointerId);
+    } catch {
+      // 捕获失败时仍按事件流继续拖拽。
+    }
+    const update = (): void => {
+      raf = null;
+      if (disposed || targets === undefined || targets.frame !== frame) return;
+      const frameWidth = frame.getBoundingClientRect().width;
+      const sidebarWidth = sidebarCol === null ? 0 : sidebarCol.getBoundingClientRect().width;
+      preferredWidth = dragRightbarOverlayWidth(
+        startWidth,
+        latestX - startX,
+        frameWidth,
+        sidebarWidth,
+      );
+      apply();
+    };
+    const onMove = (moveEvent: PointerEvent): void => {
+      if (moveEvent.pointerId !== pointerId) return;
+      moveEvent.preventDefault();
+      latestX = moveEvent.clientX;
+      if (raf === null && typeof requestAnimationFrame === 'function') {
+        raf = requestAnimationFrame(() => {
+          update();
+        });
+      }
+    };
+    const cleanup = (): void => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onPointerEnd);
+      handle.removeEventListener('pointercancel', onPointerEnd);
+      handle.removeEventListener('lostpointercapture', onPointerEnd);
+      try {
+        if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      } catch {
+        // 指针已释放时忽略。
+      }
+      dragCleanup = null;
+    };
+    const onPointerEnd = (endEvent: PointerEvent): void => {
+      if (endEvent.pointerId !== pointerId || finished) return;
+      finished = true;
+      if (raf !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(raf);
+        raf = null;
+      }
+      update();
+      cleanup();
+      if (preferredWidth !== null) persistRightbarOverlayWidth(preferredWidth);
+    };
+    dragCleanup = cleanup;
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onPointerEnd);
+    handle.addEventListener('pointercancel', onPointerEnd);
+    handle.addEventListener('lostpointercapture', onPointerEnd);
+  };
 
   /** 清掉 frame 上的覆盖标记与宽度属性。 */
   const clearFrame = (frame: HTMLElement): void => {
@@ -324,9 +414,12 @@ function mountRightbarOverlay(): () => void {
   };
 
   bind();
+  document.addEventListener('pointerdown', onPointerDown, true);
 
   return () => {
     disposed = true;
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    dragCleanup?.();
     if (retryFrame !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(retryFrame);
     }
