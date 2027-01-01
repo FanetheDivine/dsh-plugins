@@ -43,27 +43,26 @@
 
 ---
 
-### User Story 3 - 清理会话改用宿主公开永久删除 API (Priority: P2)
+### User Story 3 - 清理过时兼容逻辑与同步事实文档 (Priority: P2)
 
-`packages/practical-tool-bundle` 的清理会话能力改用宿主公开 API `workspaceRegistry.deleteSession` 删除已归档会话，替代直接扫描和 `fs.rm` 磁盘日志目录的自建实现，同时清理旧版本前端兼容写法。
+`packages/practical-tool-bundle`、`packages/lark-bridge` 与受影响公开包的旧版本兼容代码、测试基准夹具、`known-risks.md` 与 `CHANGELOG.md` 同步反映 `0.4.1-alpha.2` 当前事实。
 
-**Why this priority**: 符合项目宪章对宿主公开 API 替代重复实现的要求，并使清理会话兼容 SQLite 与 JSONL 持久化、自动清理宿主归档记录、无需等待重启释放内存。
+**Why this priority**: 避免静态文档与基准夹具残留已移除预设或旧宿主行为，同时记录经评估暂不切换宿主 API 的性能与能力边界原因。
 
-**Independent Test**: 运行 `packages/practical-tool-bundle` 的 `sweeper` 单元测试覆盖正常删除、保护集合、子代理跳过、未知会话跳过与删除失败分支（`[Unit: Function I/O]`），并在 `0.4.1-alpha.2` 隔离真机上回归清理会话用例（`[Real-Device: DSH]`）。
+**Independent Test**: 运行 `pnpm test:root`（含 `tests/package-agents-docs.test.ts`）与受影响包单元测试全部通过（`[Unit: Function I/O]`）。
 
 **Acceptance Scenarios**:
 
-1. **Given** 存在未置顶非活跃会话与已归档会话，**When** 触发清理会话，**Then** 未置顶且非打开非活跃会话先归档，再对非保护的已归档会话逐一调用 `workspaceRegistry.deleteSession` 完成永久删除并同步更新计数。
-2. **Given** 已归档会话集合中包含父会话仍在的子代理、已不存在的会话或持久化不支持删除的会话，**When** 执行清理，**Then** 子代理与未知会话安全跳过不报错，不支持删除或真实删除失败的会话计入 `failed` 并记录原因。
+1. **Given** `packages/practical-tool-bundle/src/client/sweeper.tsx`，**When** 清理 `0.2.2` 之前 `snapshot.state === 'ready'` 的兼容分支并保留现有批量目录扫描删除实现，**Then** 清理会话面板在 `0.4.1-alpha.2` 下正常就绪且批量删除性能不回退。
+2. **Given** `packages/practical-tool-bundle/docs/known-risks.md` 与 `packages/lark-bridge/tests/support/standard-preset.yml`，**When** 同步移除已删除的 `cordis` 预设与内置 `text` 渲染器描述并更新基准预设快照，**Then** 静态文档与测试夹具全部匹配 `0.4.1-alpha.2` 宿主事实。
 
 ---
 
 ### Edge Cases
 
 - `packages/practical-tool-bundle` 子插件在单元测试中使用简化假 fiber（未实现 `settle()`）或真实 Cordis 4.3 `Fiber`（返回 `PENDING`/`ACTIVE`/`FAILED`/`DISPOSED` 快照）时，等待逻辑均正常处理且不误报。
-- `workspaceRegistry.deleteSession` 删除父会话时会连带删除其 `subagent`/`side` 后代；当后续遍历到已被连带删除的子会话 id 时，收到 `WorkspaceUnknownSessionError` 须按已删除或跳过处理，不计入 `failed`。
-- `workspaceRegistry.deleteSession` 不可用（旧宿主或未挂载）时，清理路由须返回明确错误而非静默吞掉或崩溃。
 - `packages/practical-tool-bundle` 与 `packages/template` 中宿主行为未变的专属核对项（`dsh-tool-fs-search` 相对路径匹配、`dsh-tools` 拒绝不可枚举 `~standard` 键）不得被误删。
+- `packages/practical-tool-bundle` 的 `sidebar-file-tools` 在 `0.4.1-alpha.2` 宿主原生编辑启用后，其高优先级 `loading: 'renderer'` 渲染器与 `CODE_BODY_ID` 槽位覆盖须与宿主 `TextPreview` 保持兼容，不破坏现有编辑器增强。
 - 各包静态文档同步更新时必须遵守单向引用与无硬编码精确版本号规范，避免触发 `tests/package-agents-docs.test.ts` 失败。
 
 ## Requirements
@@ -76,7 +75,7 @@
 - **FR-004**: `packages/practical-tool-bundle` 的 `src/widgets/index.ts`、`src/experience-optimization/index.ts` 与 `src/agent-optimization/index.ts` MUST 将已弃用的 `fiber.await()` 迁移为 `fiber.settle()`（在 `FAILED` 时抛出 `reason`，`PENDING` 时不阻塞同组其余能力）。
 - **FR-005**: `packages/meta-tools/rdt/run-test.ts`、`packages/better-mcp/rdt/run-test.ts`、`packages/template/rdt/run-test.ts` 与 `packages/template/rdt/cases.md` MUST 将已弃用的 `fiber.uid` 迁移为 `fiber.id`。
 - **FR-006**: 全部 6 个插件包的 `tsdown.config.ts` MUST 将 `PLATFORM_MODULES` 对齐至 `@deepseek-ai/dsh-client-web@0.4.1-alpha.2` 的宿主冻结模块表，移除已不存在的旧模块名（`@deepseek-ai/dsh-client-web-react`、`@deepseek-ai/dsh-client-ui-attachment`、`@deepseek-ai/dsh-client-schema-form`）并补齐当前平台模块。
-- **FR-007**: `packages/practical-tool-bundle/src/sweeper/index.ts` MUST 改用宿主公开 API `workspaceRegistry.deleteSession` 删除已归档会话，移除直接扫描与 `rm` `<DSH home>/sessions` 目录的自建实现及 `@deepseek-ai/dsh-home-paths` 无用依赖（若本包无其他引用则同步清理 `package.json`）；`packages/practical-tool-bundle/src/client/sweeper.tsx` MUST 移除 `0.2.2` 之前 `snapshot.state === 'ready'` 的过时兼容判断；对应测试与文档 MUST 同步更新。
+- **FR-007**: `packages/practical-tool-bundle/src/sweeper/index.ts` 保持现有批量目录扫描清理实现（不切换至串行 $O(M \times N)$ 的 `workspaceRegistry.deleteSession`），`packages/practical-tool-bundle/src/client/sweeper.tsx` MUST 移除 `0.2.2` 之前 `snapshot.state === 'ready'` 的过时兼容判断，`packages/practical-tool-bundle/docs/known-risks.md` MUST 记录原因。
 - **FR-008**: 受 `session-modes` 与 `sidebar-text-preview` 影响的测试夹具与静态文档（`packages/lark-bridge/tests/support/standard-preset.yml`、`packages/practical-tool-bundle/docs/known-risks.md` 等）MUST 同步更新为 `0.4.1-alpha.2` 当前事实。
 - **FR-009**: 受影响公开包的 `CHANGELOG.md` MUST 维护待发布变更条目。
 
