@@ -21,3 +21,22 @@
   - Small 层单元测试禁止断言 CSS 源码字面值。
   - 前端 UI 变更必须执行隔离真机测试（`[Real-Device: DSH]`）。`packages/skill-folder/rdt/browser-test.ts` 的 `C0` 用例已覆盖 `[data-skill-folder-sidebar-action]` 的展开态、窄栏态、深浅主题计算颜色与截图取证，可扩展校验图标计算色深于 `--dsw-alias-label-secondary` 且匹配目标主题令牌。
 - 打包与门禁约束（宪章原则 IV）：修改 `src/client/sidebar-action.tsx` 后需构建更新 `dist/client.js`，并通过 `pnpm --filter dsh-plugin-skill-folder full-check`（含 `dist-freshness` 与 `package-pack` 校验）。
+
+## Technical Decisions
+
+### Decision 1: 侧边栏快捷按钮前景色令牌选择
+
+- **Decision**: 将 `packages/skill-folder/src/client/sidebar-action.tsx` 中 `.sf-sidebar-action` 的 `color` 从 `var(--dsw-alias-label-secondary)` 调整为 `var(--dsw-alias-menu-icon)`。
+- **Rationale**: `--dsw-alias-menu-icon` 是 DSH 官方主题定义的图标色令牌（浅色 `#353638` 对应 `neutral-bluish-800`，深色 `#ebeef2` 对应 `--dsw-alias-label-primary-dimmed`）。浅色主题下相比 `--dsw-alias-label-secondary`（`#61666b`）加深一档，视觉上与相邻粗描边侧栏图标平衡且不过于突兀；深色主题下自动切换为更高对比度浅色，符合宪章原则 VI。
+- **Alternatives considered**:
+  - `var(--dsw-alias-label-primary)`（浅色 `#0f1115`、深色 `#f9fafb`）：浅色模式下接近纯黑，对比相邻次级灰图标偏重，超出「加深一点」预期。
+  - 替换为 `IconSkillOutlineMedium`（1.3px 描边）：`skill-outline` 外框路径为固定 1 单位实心填充，仅内部横线与星标受 `stroke-width` 影响，会导致内外粗细失衡。
+  - 自定义 `color-mix(...)` 或硬编码十六进制色值：绕过官方语义图标令牌，增加主题漂移风险。
+
+### Decision 2: 验证策略与真机断言
+
+- **Decision**: 不新增纯 Node CSS 字面值单测；在 `packages/skill-folder/rdt/browser-test.ts` 的 `C0` 用例中通过读取同页根节点解析后的 `--dsw-alias-menu-icon` 与 `--dsw-alias-label-secondary` 计算色，验证浅色主题下按钮计算色等于 `--dsw-alias-menu-icon` 且亮度低于 `--dsw-alias-label-secondary`，深色主题下自动切换并等于深色 `--dsw-alias-menu-icon`。
+- **Rationale**: 严格遵守 `docs/testing.md` 禁止测试 CSS 源码字面值的要求，同时在真实 DSH 浏览器环境中以客观计算样式与浅/深色截图完成端到端取证。
+- **Alternatives considered**:
+  - 在 Vitest 中对 `sidebarActionStyleText` 做字符串包含断言：违反 `docs/testing.md` 单元测试要求。
+  - 在浏览器测试中硬编码 `rgb(53, 54, 56)`：与宿主具体调色板耦合，后续主题微调会导致误报；改为对比宿主当前解析后的 CSS 变量值更稳健。
