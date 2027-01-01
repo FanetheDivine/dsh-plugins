@@ -88,3 +88,10 @@ description: "Task list for better-search explicit path ignore relaxation and sy
 - **Phase 2 (US2)**：依赖 Phase 1 提供的 `loadDirectoryIgnoreRules`（供 `grep` 在 BFS 中遵守生效忽略规则）。
 - **Phase 3 (US3)**：依赖 Phase 1 与 Phase 2 的行为定型；其中 `T009` 与 `T010` 改动不同文档文件可并行执行。
 - **Phase 4 (Polish)**：依赖 Phase 1–3 全部完成；`T011` → `T012` → `T013` 顺序执行，确保真机测试基于最新构建产物运行。
+
+---
+
+## Phase 5: Convergence
+
+- [ ] T014 扩展 `packages/practical-tool-bundle/rdt/browser-test.ts` 的 E12 展示会话（并同步补充 E10 与 `packages/practical-tool-bundle/rdt/cases.md`），增加 `glob` 与 `grep` 成功搜索符号链接目录（`node_modules` 与非 `node_modules` 的 `libs`）以及被 `.gitignore` 忽略目录（`vendor/third-party`）的调用与断言 per `specs/008-better-search-pnpm/issues.md#I-001` (partial)
+- [ ] T015 重新运行 `pnpm --filter dsh-plugin-practical-tool-bundle full-check` 与隔离真机浏览器测试（复用运行中的隔离 GUI），确认 E10 与 E12 全部断言通过且侧栏展示会话包含新增工具调用示例 per `specs/008-better-search-pnpm/issues.md#I-001` (partial)
