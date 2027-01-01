@@ -64,7 +64,12 @@ DSH 插件 Monorepo，要求 Node.js >= 24.9.0，使用 pnpm workspace 与 `cata
 
 ## 关于 `issue` 的说明
 
-`issue` 指当前 feature 在 `speckit-specify` 阶段之后出现的需求变更或实现缺陷。处理 `issue` 时 MUST 遵循 `speckit-intake` 的流程。
+`issue` 指当前 feature 在 `speckit-specify` 阶段之后出现的需求变更或实现缺陷，包括但不限于以下情形：
+
+- 规格确认后，需要调整或新增需求
+- 功能实现后，自测、用户或子代理发现缺陷
+
+处理 `issue` 时 MUST 遵循 `speckit-intake` 的流程。
 
 ## 提交规则
 
