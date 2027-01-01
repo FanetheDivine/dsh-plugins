@@ -18,8 +18,8 @@ description: "Task list for sidebar directory file-resource redirect"
 
 **Purpose**: 建立目录资源打开模块的值类型与地址目标解析，供两个用户故事共用
 
-- [ ] T001 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-sidebar-dir-resource.test.ts` 先写地址解析测试，覆盖本地 session/absolute `FileResourceTarget.sessionId`、`FileResourceTarget.path` 与远程 `FileResourceTarget.remote` 判定，并运行确认测试失败
-- [ ] T002 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/dir-resource-open.ts` 定义 `data-model.md` 的 `FileResourceTarget`、`ResolvedPath`、`OpenPlacement` 与 `DirectoryOpenPlan` 类型并实现本地文件资源目标解析，运行 T001 测试通过
+- [X] T001 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/client-sidebar-dir-resource.test.ts` 先写地址解析测试，覆盖本地 session/absolute `FileResourceTarget.sessionId`、`FileResourceTarget.path` 与远程 `FileResourceTarget.remote` 判定，并运行确认测试失败
+- [X] T002 在 `packages/practical-tool-bundle/src/client/sidebar-file-tools/dir-resource-open.ts` 定义 `data-model.md` 的 `FileResourceTarget`、`ResolvedPath`、`OpenPlacement` 与 `DirectoryOpenPlan` 类型并实现本地文件资源目标解析，运行 T001 测试通过
 
 **Checkpoint**: 运行 `pnpm format` 并提交 Phase 1，勾选 `[X]`。
 
