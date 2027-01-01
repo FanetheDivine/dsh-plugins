@@ -43,8 +43,8 @@ description: "Task list for Worktree 仓库初始化指引与命令约定"
 
 **Purpose**: 核对文档规范与全仓质量门禁，确认验收就绪。
 
-- [ ] T003 按 `specs/009-worktree-repo-init/quickstart.md` 与 `.specify/constitution.md` 原则 III、V 复核 `AGENTS.md` 与 `.agents/skills/speckit-worktree-create/SKILL.md`（零断链、零越界链接、零本机绝对路径、无 `.changeset/*.md`）
-- [ ] T004 运行 `pnpm affected -- --base origin/main`、`pnpm check:root` 与 `pnpm full-check`，确认根级与全仓校验及 `tests/package-agents-docs.test.ts` 全部通过
+- [X] T003 按 `specs/009-worktree-repo-init/quickstart.md` 与 `.specify/constitution.md` 原则 III、V 复核 `AGENTS.md` 与 `.agents/skills/speckit-worktree-create/SKILL.md`（零断链、零越界链接、零本机绝对路径、无 `.changeset/*.md`）
+- [X] T004 运行 `pnpm affected -- --base origin/main`、`pnpm check:root` 与 `pnpm full-check`，确认根级与全仓校验及 `tests/package-agents-docs.test.ts` 全部通过
 
 **Checkpoint**: Run `pnpm format` and commit Phase 3 with `[X]` markers.
 
