@@ -48,7 +48,7 @@ description: "Task list template for feature implementation"
 
 **Purpose**: Sync docs, cross-package checks, and real-device verification
 
-- [ ] TXXX [P] Update affected static docs (`packages/<pkg>/docs/`, `docs/`, `AGENTS.md`, `CHANGELOG.md`) per Constitution Principle III
+- [ ] TXXX [P] Update affected static docs (`packages/<pkg>/docs/`, `docs/`, `AGENTS.md`) per Constitution Principle III; add `.changeset/*.md` via `node scripts/add-changeset.ts` only when public-package releasable content changed (omit for repo/process/private/internal-only changes)
 - [ ] TXXX Run `pnpm affected -- --base origin/main` and `pnpm --filter ...<pkg-name> full-check` (or `pnpm full-check` for root changes) per Constitution Principle IV
 - [ ] TXXX `[Real-Device: DSH]` Run isolated `real-device-test` with `--pkg <pkg>` when host/client/config/dependency behavior changed, and keep GUI running for user review
 
