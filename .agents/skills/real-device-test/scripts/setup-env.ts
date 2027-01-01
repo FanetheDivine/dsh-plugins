@@ -1,15 +1,7 @@
 #!/usr/bin/env node
 // 搭建四重隔离真机测试环境并写入本轮独立状态 JSON 文件：基础脚本全仓一致，各包通过 packages/<pkg>/rdt/env-config.ts 声明差异化环境配置。
 import { randomBytes } from 'node:crypto';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,6 +10,7 @@ import {
   createIsolatedProfile,
   installPluginToProfile,
   readWelcomeNoticeVersion,
+  syncMockFiles,
   writeIsolationCordisPatch,
 } from './plugin-ops.ts';
 import {
@@ -392,12 +385,7 @@ async function main(): Promise<void> {
 
   const mockProviderSrc = custom.mockProviderPath ?? path.join(scriptsDir, 'mock-provider.ts');
   const mockDirectiveSrc = custom.mockDirectivePath ?? path.join(scriptsDir, 'mock-directive.ts');
-  const providerCode = readFileSync(mockProviderSrc, 'utf8').replaceAll(
-    "'../../../.agents/skills/real-device-test/scripts/mock-directive.ts'",
-    "'./mock-directive.ts'",
-  );
-  writeFileSync(path.join(profileDir, 'mock-provider.ts'), providerCode, 'utf8');
-  copyFileSync(mockDirectiveSrc, path.join(profileDir, 'mock-directive.ts'));
+  syncMockFiles({ profileDir, mockProviderSrc, mockDirectiveSrc });
 
   log('== 6/6 创建并注册专用隔离测试工作区');
   rmSync(workspace, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
@@ -438,6 +426,8 @@ async function main(): Promise<void> {
     ...(custom.extraEnv && Object.keys(custom.extraEnv).length > 0
       ? { extraEnv: custom.extraEnv }
       : {}),
+    mockProviderSrc,
+    mockDirectiveSrc,
   };
   writeRdtState(stateFile, state);
 

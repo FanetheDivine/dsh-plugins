@@ -1,5 +1,6 @@
-// 真机测试共享插件安装与隔离配置工具：提供创建隔离 profile、安装插件、写入 cordis.patch.yml 等基础操作。
+// 真机测试共享插件安装与隔离配置工具：提供创建隔离 profile、安装插件、同步 rdt-mock 与写入 cordis.patch.yml 等基础操作。
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -199,6 +200,49 @@ export function buildPresetRegistryPatchLines(options?: {
   return lines;
 }
 
+/** 隔离 profile 内独立 rdt-mock 目录与脚本路径。 */
+export interface MockPluginPaths {
+  readonly mockDir: string;
+  readonly providerPath: string;
+  readonly directivePath: string;
+}
+
+/** 同步 rdt-mock 源文件所需的参数。 */
+export interface SyncMockFilesOptions {
+  readonly profileDir: string;
+  readonly mockProviderSrc: string;
+  readonly mockDirectiveSrc: string;
+}
+
+/** 返回隔离 profile 下供 Cordis HMR 单独监听的 rdt-mock 目录与文件路径。 */
+export function resolveMockPluginPaths(profileDir: string): MockPluginPaths {
+  const mockDir = path.join(profileDir, 'rdt-mock');
+  return {
+    mockDir,
+    providerPath: path.join(mockDir, 'mock-provider.ts'),
+    directivePath: path.join(mockDir, 'mock-directive.ts'),
+  };
+}
+
+/** 将最新 mock-provider.ts 与 mock-directive.ts 同步到隔离 profile 的 rdt-mock 子目录，供 HMR 热重载。 */
+export function syncMockFiles(options: SyncMockFilesOptions): MockPluginPaths {
+  if (!existsSync(options.mockProviderSrc)) {
+    throw new Error(`错误：mock-provider 源文件不存在 (${options.mockProviderSrc})`);
+  }
+  if (!existsSync(options.mockDirectiveSrc)) {
+    throw new Error(`错误：mock-directive 源文件不存在 (${options.mockDirectiveSrc})`);
+  }
+  const targets = resolveMockPluginPaths(options.profileDir);
+  mkdirSync(targets.mockDir, { recursive: true });
+  const providerCode = readFileSync(options.mockProviderSrc, 'utf8').replaceAll(
+    "'../../../.agents/skills/real-device-test/scripts/mock-directive.ts'",
+    "'./mock-directive.ts'",
+  );
+  copyFileSync(options.mockDirectiveSrc, targets.directivePath);
+  writeFileSync(targets.providerPath, providerCode, 'utf8');
+  return targets;
+}
+
 /** 写入或叠加隔离 profile 的 cordis.patch.yml。 */
 export function writeIsolationCordisPatch(options: {
   readonly patchFile: string;
@@ -212,7 +256,9 @@ export function writeIsolationCordisPatch(options: {
 }): void {
   const q = (s: string): string => JSON.stringify(s);
   const slash = (p: string): string => p.replace(/\\/g, '/');
+  const mockPaths = resolveMockPluginPaths(options.profileDir);
 
+  mkdirSync(path.dirname(options.patchFile), { recursive: true });
   let existing = '';
   if (options.preserveExisting && existsSync(options.patchFile)) {
     existing = readFileSync(options.patchFile, 'utf8')
@@ -227,7 +273,10 @@ export function writeIsolationCordisPatch(options: {
       ? { legacyPresetsEnabled: options.legacyPresetsEnabled }
       : {}),
   });
-  const hmrList = options.hmrRoots.map((r) => q(slash(r))).join(', ');
+  const uniqueHmrRoots = [
+    ...new Set([...options.hmrRoots, mockPaths.mockDir].map((r) => slash(r))),
+  ];
+  const hmrList = uniqueHmrRoots.map((r) => q(r)).join(', ');
   const lines = [
     '# RDT_ISOLATION_BEGIN',
     '# 真机测试隔离配置：停用真实模型，会话与存储写入独立 profile 目录，mock provider 由末尾 insert 加载。',
@@ -268,7 +317,7 @@ export function writeIsolationCordisPatch(options: {
     );
   }
 
-  const mockUrl = pathToFileURL(path.resolve(options.profileDir, 'mock-provider.ts')).href;
+  const mockUrl = pathToFileURL(path.resolve(mockPaths.providerPath)).href;
   lines.push(
     '- insert:',
     '    - id: rdt-mock',

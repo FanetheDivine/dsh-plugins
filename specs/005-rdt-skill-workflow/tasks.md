@@ -22,14 +22,14 @@ description: "Task list for real-device-test skill delivery, GUI reuse, mock HMR
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T001 [US3] `[Unit: Function I/O]` 在 `tests/rdt-isolation.test.ts` 补充 `resolveMockPluginPaths`、`syncMockFiles`（含相对导入改写与缺文件报错）及 `writeIsolationCordisPatch`（`rdt-mock` 入口路径与 `hmr.config.root` 自动包含并去重）单元测试
+- [X] T001 [US3] `[Unit: Function I/O]` 在 `tests/rdt-isolation.test.ts` 补充 `resolveMockPluginPaths`、`syncMockFiles`（含相对导入改写与缺文件报错）及 `writeIsolationCordisPatch`（`rdt-mock` 入口路径与 `hmr.config.root` 自动包含并去重）单元测试
 
 ### Implementation for User Story 3
 
-- [ ] T002 [P] [US3] 在 `.agents/skills/real-device-test/scripts/rdt-lib.ts` 为 `RealDeviceTestState` 增加可选 `mockProviderSrc` 与 `mockDirectiveSrc` 字段
-- [ ] T003 [US3] 在 `.agents/skills/real-device-test/scripts/plugin-ops.ts` 实现 `resolveMockPluginPaths` 与 `syncMockFiles`，并更新 `writeIsolationCordisPatch` 将 `rdt-mock` 指向 `<profileDir>/rdt-mock/mock-provider.ts` 且自动将 `<profileDir>/rdt-mock` 加入 `hmr.config.root`
-- [ ] T004 [US3] 在 `.agents/skills/real-device-test/scripts/setup-env.ts` 改用 `syncMockFiles` 写入 `<profileDir>/rdt-mock/`，并在 `rdt-state.json` 持久化 `mockProviderSrc` 与 `mockDirectiveSrc`
-- [ ] T005 [US3] 新增 `.agents/skills/real-device-test/scripts/sync-mock.ts`（含 `#!/usr/bin/env node`、LF、`100755`、`--help`），按 `--profile` / `--state` 同步最新 mock 文件触发 HMR 仅热重载 `rdt-mock` 并输出当前 `guiPid` / `guiUrl`
+- [X] T002 [P] [US3] 在 `.agents/skills/real-device-test/scripts/rdt-lib.ts` 为 `RealDeviceTestState` 增加可选 `mockProviderSrc` 与 `mockDirectiveSrc` 字段
+- [X] T003 [US3] 在 `.agents/skills/real-device-test/scripts/plugin-ops.ts` 实现 `resolveMockPluginPaths` 与 `syncMockFiles`，并更新 `writeIsolationCordisPatch` 将 `rdt-mock` 指向 `<profileDir>/rdt-mock/mock-provider.ts` 且自动将 `<profileDir>/rdt-mock` 加入 `hmr.config.root`
+- [X] T004 [US3] 在 `.agents/skills/real-device-test/scripts/setup-env.ts` 改用 `syncMockFiles` 写入 `<profileDir>/rdt-mock/`，并在 `rdt-state.json` 持久化 `mockProviderSrc` 与 `mockDirectiveSrc`
+- [X] T005 [US3] 新增 `.agents/skills/real-device-test/scripts/sync-mock.ts`（含 `#!/usr/bin/env node`、LF、`100755`、`--help`），按 `--profile` / `--state` 同步最新 mock 文件触发 HMR 仅热重载 `rdt-mock` 并输出当前 `guiPid` / `guiUrl`
 
 **Checkpoint**: 运行 `pnpm test:root`、`pnpm format`，以 `[X]` 勾选提交 Phase 1。
 

@@ -34,6 +34,8 @@ export interface RealDeviceTestState {
   plugin: string;
   extraPlugins?: string[];
   extraEnv?: Record<string, string>;
+  mockProviderSrc?: string;
+  mockDirectiveSrc?: string;
   guiPid?: number;
   guiPort?: number;
   guiToken?: string;
