@@ -12,7 +12,7 @@ Explore repository context, cache external references, and produce `specs/<NNN>-
 1. Resolve `FEATURE_DIR=specs/<segment>/` and `SPEC_FILE=FEATURE_DIR/spec.md` from the segment after the last `/` of `git branch --show-current`. Stop and instruct the user to run `/speckit-worktree-create` when the segment fails to match `^[0-9]{3,}-`.
 
 2. **Explore and cache**:
-   - Inspect relevant source files, project docs, and `.specify/constitution.md`.
+   - Inspect relevant source files, root `docs/`, each affected package's `packages/<pkg>/AGENTS.md` and `packages/<pkg>/docs/`, downstream `workspace:*` dependents (e.g., `packages/lark-bridge` when `packages/meta-tools` changes), and `.specify/constitution.md`.
    - Initialize `FEATURE_DIR/research.md` from `.specify/templates/research-template.md` and record findings, constraints, and facts under `Repository Findings`.
    - Fetch user-provided external docs or UI sources such as Figma URLs, web docs, and screenshots into `FEATURE_DIR/references/` and index them under `External References` in `FEATURE_DIR/research.md`.
    - Follow `.specify/constitution.md` Principle V (Public References): commit only public URLs and repository-relative paths; for private or restricted sources, record sanitized summaries and omit private URLs.

@@ -91,15 +91,15 @@ description: "Task list for 006 unify docs, constitution, speckit and skills"
 
 ### Tests for User Story 4
 
-- [ ] T021 [P] [US4] 在 `tests/script-utils.test.ts` 与 `tests/release-scripts.test.ts` 中先补充 `planArchive()` 处理可选 `## Unreleased`（正常剥离、空 `## Unreleased` 返回空正文）及 `wait-npm-version.ts` 缺少 `--pkg` 报错引导的函数边界单测
+- [X] T021 [P] [US4] 在 `tests/script-utils.test.ts` 与 `tests/release-scripts.test.ts` 中先补充 `planArchive()` 处理可选 `## Unreleased`（正常剥离、空 `## Unreleased` 返回空正文）及 `wait-npm-version.ts` 缺少 `--pkg` 报错引导的函数边界单测
 
 ### Implementation for User Story 4
 
-- [ ] T022 [P] [US4] 更新 `scripts/release-archive.ts`（`planArchive` 兼容剥离可选前导 `## Unreleased` 标题）与 `.agents/skills/release/scripts/wait-npm-version.ts`（导出目标解析逻辑并在缺 `--pkg` 时输出明确 `--pkg` 引导错误）
-- [ ] T023 [P] [US4] 更新 `.specify/templates/spec-template.md`、`.specify/templates/plan-template.md` 与 `.specify/templates/tasks-template.md`：补全 `[Unit: Function I/O]`/`[Real-Device: DSH]` 标注示例、函数边界清单、隔离真机场景与 `packages/<pkg>/` 路径布局，清除单仓与异构语言占位符
-- [ ] T024 [P] [US4] 更新全部 11 个 `.agents/skills/speckit-*/SKILL.md`：对齐 monorepo 闭环（`Affected Packages`、读取受影响包 `packages/<pkg>/AGENTS.md` 与包内文档、跨包依赖传导、`[Unit: Function I/O]`/`[Real-Device: DSH]`、函数边界单测、`real-device-test --pkg <pkg>`、受影响范围 `full-check` 与统一 `# Changelog` 条目约定）
-- [ ] T025 [P] [US4] 更新 `.agents/skills/release/SKILL.md`：补回 Trusted Publishing 排障提示、区分 `<pkg>` 与 `packages/<dir>/`、统一 `# Changelog` 条目约定并补充 `--no-push`/`--allow-empty-changelog` 说明
-- [ ] T026 [P] [US4] 更新 `.agents/skills/real-device-test/SKILL.md`、`.agents/skills/real-device-test/references/cases.md` 与 `.agents/skills/real-device-test/references/pitfalls.md`：补全 9 个通用环境变量表、`--state`/`--port`/`--json`、`register-workspace.ts`、mock 重启与留档规则、内联指令校验细节；清除 `demo_echo`/`src/demo-tool.ts` 与已删「SKILL.md 阶段 3 表格」引用；修复 `setup-env.ts --pkg <pkg>` 与 monorepo 命令/tag 写法
+- [X] T022 [P] [US4] 更新 `scripts/release-archive.ts`（`planArchive` 兼容剥离可选前导 `## Unreleased` 标题）与 `.agents/skills/release/scripts/wait-npm-version.ts`（导出目标解析逻辑并在缺 `--pkg` 时输出明确 `--pkg` 引导错误）
+- [X] T023 [P] [US4] 更新 `.specify/templates/spec-template.md`、`.specify/templates/plan-template.md` 与 `.specify/templates/tasks-template.md`：补全 `[Unit: Function I/O]`/`[Real-Device: DSH]` 标注示例、函数边界清单、隔离真机场景与 `packages/<pkg>/` 路径布局，清除单仓与异构语言占位符
+- [X] T024 [P] [US4] 更新全部 11 个 `.agents/skills/speckit-*/SKILL.md`：对齐 monorepo 闭环（`Affected Packages`、读取受影响包 `packages/<pkg>/AGENTS.md` 与包内文档、跨包依赖传导、`[Unit: Function I/O]`/`[Real-Device: DSH]`、函数边界单测、`real-device-test --pkg <pkg>`、受影响范围 `full-check` 与统一 `# Changelog` 条目约定）
+- [X] T025 [P] [US4] 更新 `.agents/skills/release/SKILL.md`：补回 Trusted Publishing 排障提示、区分 `<pkg>` 与 `packages/<dir>/`、统一 `# Changelog` 条目约定并补充 `--no-push`/`--allow-empty-changelog` 说明
+- [X] T026 [P] [US4] 更新 `.agents/skills/real-device-test/SKILL.md`、`.agents/skills/real-device-test/references/cases.md` 与 `.agents/skills/real-device-test/references/pitfalls.md`：补全 9 个通用环境变量表、`--state`/`--port`/`--json`、`register-workspace.ts`、mock 重启与留档规则、内联指令校验细节；清除 `demo_echo`/`src/demo-tool.ts` 与已删「SKILL.md 阶段 3 表格」引用；修复 `setup-env.ts --pkg <pkg>` 与 monorepo 命令/tag 写法
 
 ---
 

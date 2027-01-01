@@ -14,7 +14,7 @@ Record mid-flow defects, requirement adjustments, and new requests in `specs/<NN
 2. Split distinct items and record them in a single Markdown table in `FEATURE_DIR/issues.md` with columns `| ID | Date | Summary | Classification | Route | Status | Notes |`:
    - Assign strictly increasing unique IDs starting at `I-001`.
    - Update `Date` and `Notes` on the existing row when an identical issue is reported again.
-   - Use repository-relative paths and public URLs.
+   - Use repository-relative paths and public URLs, and note affected package directories (`packages/<pkg>` or `root`) in `Notes`.
    - Use `Open`, `Routed`, `Resolved`, or `Deferred` for `Status`.
 
 3. Classify and route each row. Ask one brief question when classification is unclear:

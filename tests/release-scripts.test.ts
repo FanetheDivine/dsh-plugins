@@ -1,9 +1,14 @@
 // 发布与归档脚本纯函数单测：覆盖 tag 格式解析、CHANGELOG 归档计划与 publish-guard 查询。
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { resolveWaitTarget } from '../.agents/skills/release/scripts/wait-npm-version.ts';
 import { isVersionPublished } from '../scripts/publish-guard.ts';
 import { planArchive } from '../scripts/release-archive.ts';
 import { formatReleaseTag, parseReleaseTag } from '../scripts/release-package.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('release-package tag 工具', () => {
   it('构造与解析 <pkg-name>@<version> tag', () => {
@@ -23,18 +28,39 @@ describe('release-package tag 工具', () => {
 });
 
 describe('release-archive planArchive', () => {
-  it('有条目时生成归档文件并重置 CHANGELOG.md', () => {
+  it('有条目时生成归档文件、剥离可选 ## Unreleased 并重置 CHANGELOG.md', () => {
     const plan = planArchive(
       '# Changelog\n\n## Unreleased\n\n- feat: add x\n',
       '1.2.3',
       '2027-01-01',
     );
-    expect(plan.body).toContain('feat: add x');
+    expect(plan.body).toBe('- feat: add x');
     expect(plan.files.map((f) => f.rel)).toEqual(['changelogs/CHANGE.1.2.3.md', 'CHANGELOG.md']);
   });
 
-  it('空模板不产生文件写入', () => {
+  it('空模板或空 ## Unreleased 不产生归档文件', () => {
     expect(planArchive('# Changelog\n', '1.2.3', '2027-01-01').files).toEqual([]);
+    expect(
+      planArchive('# Changelog\n\n## Unreleased\n', '1.2.3', '2027-01-01').files.map((f) => f.rel),
+    ).toEqual(['CHANGELOG.md']);
+  });
+});
+
+describe('wait-npm-version resolveWaitTarget', () => {
+  it('支持 --pkg 解析包名与版本、显式参数直通，且缺省 --pkg 时在无 version 的根仓给出明确 --pkg 提示', () => {
+    const byPkg = resolveWaitTarget({ rootDir: REPO_ROOT, pkgSelector: 'meta-tools' });
+    expect(byPkg.pkgName).toBe('dsh-plugin-meta-tools');
+    expect(byPkg.targetVersion).toMatch(/^\d+\.\d+\.\d+/);
+
+    expect(
+      resolveWaitTarget({
+        rootDir: REPO_ROOT,
+        pkgName: 'custom-pkg',
+        targetVersion: '9.9.9',
+      }),
+    ).toEqual({ pkgName: 'custom-pkg', targetVersion: '9.9.9' });
+
+    expect(() => resolveWaitTarget({ rootDir: REPO_ROOT })).toThrow(/--pkg/);
   });
 });
 

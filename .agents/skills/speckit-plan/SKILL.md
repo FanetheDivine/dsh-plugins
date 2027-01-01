@@ -14,8 +14,8 @@ Produce `plan.md` and design artifacts under `specs/<NNN>-<name>/` from the conf
    - Stop and point to `/speckit-specify` when `FEATURE_SPEC` is missing.
 
 2. **Initialize `IMPL_PLAN`**:
-   - Read `FEATURE_SPEC`, `.specify/constitution.md`, each affected package's `AGENTS.md` (when present), `.specify/templates/plan-template.md`, `.specify/templates/research-template.md`, and existing `FEATURE_DIR/research.md` and `FEATURE_DIR/references/`.
-   - Fill `Technical Context` and mark unknowns as `NEEDS CLARIFICATION`.
+   - Read `FEATURE_SPEC`, `.specify/constitution.md`, each affected package's `packages/<pkg>/AGENTS.md` and `packages/<pkg>/docs/` (including downstream `workspace:*` dependents), `.specify/templates/plan-template.md`, `.specify/templates/research-template.md`, and existing `FEATURE_DIR/research.md` and `FEATURE_DIR/references/`.
+   - Fill `Technical Context`, `Function Boundaries & Testability`, `Dependency Ownership`, and `Real-Device Verification Plan` (`--pkg <pkg>` when host/client/config/dependency behavior changes), marking unknowns as `NEEDS CLARIFICATION`.
    - Fill `Constitution Check` against `.specify/constitution.md` and every affected package's `AGENTS.md`. Stop when unjustified constitution violations exist.
 
 3. **Phase 0: Research and technical clarification**:
