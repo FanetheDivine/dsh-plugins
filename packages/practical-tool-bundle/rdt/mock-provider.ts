@@ -374,29 +374,55 @@ export function apply(ctx: MockHostContext): void {
         (message) =>
           message?.role === 'user' && textOf([message]).includes('[RDT_CLASSIC_MARKDOWN]'),
       );
-      const text = isClassicMarkdownSample
-        ? [
-            '# Classic Heading One',
-            '',
-            'Paragraph with **bold text**, `inline_code`, and [Example Link](https://example.com).',
-            '',
-            'Second paragraph for spacing check.',
-            '',
-            '> Blockquote sample line.',
-            '',
-            '- First item',
-            '- Second item',
-            '',
-            '## Classic Heading Two',
-            '',
-            '### Classic Heading Three',
-          ].join('\n')
-        : showcaseIndex >= 0
+      let dirLinkRequest: 'dir' | 'file' | undefined;
+      for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
+        const msg = messages[idx];
+        if (msg?.role !== 'user') continue;
+        const match = /\[RDT_DIR_LINK:(dir|file)\]/.exec(textOf([msg]));
+        if (match !== null) {
+          dirLinkRequest = match[1] === 'file' ? 'file' : 'dir';
+          break;
+        }
+      }
+      let dirLinkText: string | undefined;
+      if (dirLinkRequest !== undefined) {
+        try {
+          const linkTargets = JSON.parse(
+            readFileSync(join(root, 'dir-link.json'), 'utf8'),
+          ) as Record<string, unknown>;
+          const target = linkTargets[dirLinkRequest];
+          if (typeof target === 'string' && target.trim() !== '') {
+            dirLinkText = `[${target}](${target})`;
+          }
+        } catch {
+          // 缺少 dir-link.json 时按普通回复处理
+        }
+      }
+      const text =
+        dirLinkText ??
+        (isClassicMarkdownSample
           ? [
-              'mock：搜索演示完成，工具调用见「轨迹」页签，结果如下：',
-              ...showcaseResults.map((result) => `- ${result}`),
+              '# Classic Heading One',
+              '',
+              'Paragraph with **bold text**, `inline_code`, and [Example Link](https://example.com).',
+              '',
+              'Second paragraph for spacing check.',
+              '',
+              '> Blockquote sample line.',
+              '',
+              '- First item',
+              '- Second item',
+              '',
+              '## Classic Heading Two',
+              '',
+              '### Classic Heading Three',
             ].join('\n')
-          : 'mock：已收到';
+          : showcaseIndex >= 0
+            ? [
+                'mock：搜索演示完成，工具调用见「轨迹」页签，结果如下：',
+                ...showcaseResults.map((result) => `- ${result}`),
+              ].join('\n')
+            : 'mock：已收到');
       yield { type: 'block-end', index: 0, block: { type: 'text', text } };
       yield {
         type: 'usage',

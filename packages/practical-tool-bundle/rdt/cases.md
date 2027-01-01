@@ -11,6 +11,7 @@
   - `[RDT_PARALLEL_SHELL]`（E14 双 shell 并行验证）
   - `[RDT_TOOL_CALLS]`（配合 profile 目录 `tool-calls.json` 驱动 E10 工具调用）
   - `[RDT_CLASSIC_MARKDOWN]`（E13 经典 Markdown 排版样本）
+  - `[RDT_DIR_LINK:dir]` 与 `[RDT_DIR_LINK:file]`（C9 读取 profile 目录 `dir-link.json` 的 `dir` 与 `file` 字段，返回 `[<路径>](<路径>)` 形式的模型输出）
   - `[RDT_WAIT_ABORT]`（E16 输出部分文本后等待用户手动中止）
   - 搜索演示自然语言提示（E12 展示会话）
 - 涉及工具注册、影子、限制或包装变更时，运行 E1 与 E9，并将受影响的工具列入 `rdt/mock-provider.ts` 的 `toolStepCalls()`。
@@ -52,6 +53,7 @@ B2 仅提交空 id 列表；清理操作会永久删除已归档会话，仅在�
 | C6 | 悬停 `src` 文件夹行并点击 `@` 热区 | 插入 `src/` 引用，文件树行数与 `aria-expanded` 不变，主按钮仍可展开收起 |
 | C7 | 文件行右键选择「添加到对话」 | 菜单保留原生项且「添加到对话」仅一项；引用写入并保留选区与聚焦 |
 | C8 | 在搜索树与预览旁文件树悬停 `@` 并点击 | 两处均显示 `@` 伪元素、插入引用，当前标签不变 |
+| C9 | 写入 `dir-link.json` 后发送 `[RDT_DIR_LINK:dir]` 并点击模型输出的目录链接与再次点击，再发送 `[RDT_DIR_LINK:file]` 并点击文件链接 | 目录链接打开根目录匹配的目录浏览 Tab 且不出现文件预览 Tab；重复点击只聚焦已有目录 Tab 且 Tab 数不变；文件链接按宿主文本预览打开 `sample.ts` |
 
 ## E 探针、配置与专项能力
 

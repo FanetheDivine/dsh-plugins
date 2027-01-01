@@ -1207,6 +1207,86 @@ try {
     return { chips: snapshot.chips, tab: await activeRightTab(page) };
   });
 
+  await check('C9 对话目录路径链接打开目录浏览并保持文件链接行为', async () => {
+    const dirPath = toSlashPath(join(WORKSPACE, 'src'));
+    const filePath = toSlashPath(join(WORKSPACE, 'src', 'sample.ts'));
+    const closeRightPanel = async () => {
+      if ((await page.locator('[data-sidebar-right-panel][data-sidebar-right-open]').count()) > 0) {
+        await page.locator('[data-sidebar-right-toggle]').first().click();
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]') === null,
+          undefined,
+          { timeout: 10000 },
+        );
+      }
+    };
+    writeFileSync(
+      join(root, 'dir-link.json'),
+      JSON.stringify({ dir: dirPath, file: filePath }),
+      'utf8',
+    );
+    const reloaded = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    if (reloaded?.status() !== 200)
+      throw new Error(`重新打开 GUI 失败：HTTP ${reloaded?.status()}`);
+    await page.waitForTimeout(2500);
+    await dismissWelcome(page);
+    await selectWorkspaceDraft();
+    await selectPreset('标准模式');
+    await submitPrompt('[RDT_DIR_LINK:dir]');
+
+    await closeRightPanel();
+    const dirLink = page.getByRole('button', { name: dirPath, exact: true }).last();
+    await dirLink.waitFor({ state: 'visible', timeout: 30000 });
+    await dirLink.click();
+    const dirPage = page.locator('[data-dsh-sft-dir-page]').last();
+    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
+    const dirRoot = (await dirPage.getAttribute('data-dsh-sft-dir-root')) ?? '';
+    assert.equal(
+      dirRoot.replaceAll('\\', '/').toLowerCase(),
+      dirPath.toLowerCase(),
+      `目录路径链接打开的根目录不符：${dirRoot}`,
+    );
+
+    const tabsBefore = await page.locator('[data-sidebar-right-panel] [role="tab"]').count();
+    await closeRightPanel();
+    await dirLink.click();
+    await dirPage.waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(600);
+    assert.equal(
+      await page.locator('[data-dsh-sft-dir-page]').count(),
+      1,
+      '重复点击同一目录链接产生了重复目录浏览 Tab',
+    );
+    assert.equal(
+      await page.locator('[data-sidebar-right-panel] [role="tab"]').count(),
+      tabsBefore,
+      '重复点击同一目录链接改变了侧栏 Tab 数量',
+    );
+
+    await submitPrompt('[RDT_DIR_LINK:file]');
+    await closeRightPanel();
+    const fileLink = page.getByRole('button', { name: filePath, exact: true }).last();
+    await fileLink.waitFor({ state: 'visible', timeout: 30000 });
+    await fileLink.click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-sidebar-right-panel] [role="tab"][aria-selected="true"]')
+          ?.textContent?.includes('sample.ts') ?? false,
+      undefined,
+      { timeout: 15000 },
+    );
+    assert.equal(await activeRightTab(page), 'sample.ts', '文件路径链接未按文件预览打开');
+    assert(
+      (await page.locator('[data-textpreview-url]').count()) > 0,
+      '文件路径链接缺少文本预览容器',
+    );
+    await page.screenshot({ path: join(shots, 'c9-dir-link.png'), fullPage: true });
+    rmSync(join(root, 'dir-link.json'), { force: true });
+    return { dirRoot, tabsBefore, fileTab: await activeRightTab(page) };
+  });
+
   await check('E1 真实会话、探针快照与工具写入压力', async () => {
     // 重新加载页面，关闭前序用例打开的文件栏与搜索态，回到新会话界面。
     const reloaded = await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -1851,10 +1931,16 @@ try {
       { timeout: 15000 },
     );
     const sessionCountBefore = await page.locator('[data-row-key^="session:"]').count();
+    const rowKeysBefore = await page
+      .locator('[data-row-key^="session:"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-row-key') ?? ''));
     await forkButton.click();
     await page.waitForFunction(
-      (before) => document.querySelectorAll('[data-row-key^="session:"]').length > before,
-      sessionCountBefore,
+      (beforeKeys) =>
+        [...document.querySelectorAll('[data-row-key^="session:"]')].some(
+          (el) => !beforeKeys.includes(el.getAttribute('data-row-key') ?? ''),
+        ),
+      rowKeysBefore,
       { timeout: 20000 },
     );
     await page
