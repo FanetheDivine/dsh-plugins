@@ -101,6 +101,7 @@ describe('状态路由', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      continueSession: true,
       restart: false,
       sweeper: true,
     });
@@ -139,6 +140,7 @@ describe('状态路由', () => {
       reasoningReset: null,
       extendTurnFork: null,
       classicMarkdown: null,
+      continueSession: null,
       restart: null,
       sweeper: null,
     });

@@ -24,6 +24,7 @@ export interface ExperienceOptimizationConfigDraft {
   readonly reasoningReset: boolean;
   readonly extendTurnFork: boolean;
   readonly classicMarkdown: boolean;
+  readonly continueSession: boolean;
 }
 
 /** 写入宿主配置命名空间的一项路径操作。 */
@@ -33,7 +34,7 @@ export interface ExperienceOptimizationConfigOp {
   readonly value: boolean;
 }
 
-/** 默认配置草稿：七项开关全部开启。 */
+/** 默认配置草稿：八项开关全部开启。 */
 export const DEFAULT_EXPERIENCE_OPTIMIZATION_DRAFT: ExperienceOptimizationConfigDraft = {
   sidebarFileTools: true,
   keepTerminalMounted: true,
@@ -42,6 +43,7 @@ export const DEFAULT_EXPERIENCE_OPTIMIZATION_DRAFT: ExperienceOptimizationConfig
   reasoningReset: true,
   extendTurnFork: true,
   classicMarkdown: true,
+  continueSession: true,
 };
 
 /** 开关字段顺序。 */
@@ -53,6 +55,7 @@ const SWITCH_FIELDS = [
   'reasoningReset',
   'extendTurnFork',
   'classicMarkdown',
+  'continueSession',
 ] as const;
 
 /** 判断未知值是否为普通对象。 */
@@ -77,6 +80,7 @@ export function experienceOptimizationDraftFromConfig(
     reasoningReset: value.reasoningReset !== false,
     extendTurnFork: value.extendTurnFork !== false,
     classicMarkdown: value.classicMarkdown !== false,
+    continueSession: value.continueSession !== false,
   };
 }
 

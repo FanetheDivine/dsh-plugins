@@ -64,6 +64,7 @@ describe('readRowStatus', () => {
       reasoningReset: true,
       extendTurnFork: true,
       classicMarkdown: true,
+      continueSession: true,
       restart: true,
       sweeper: true,
     });
@@ -82,6 +83,7 @@ describe('readRowStatus', () => {
             reasoningReset: volatile(false),
             extendTurnFork: volatile(false),
             classicMarkdown: volatile(false),
+            continueSession: volatile(false),
           },
           rawConfig: {
             sidebarFileTools: true,
@@ -107,6 +109,7 @@ describe('readRowStatus', () => {
     expect(status.reasoningReset).toBe(false);
     expect(status.extendTurnFork).toBe(false);
     expect(status.classicMarkdown).toBe(false);
+    expect(status.continueSession).toBe(false);
     expect(status.widgets).toBe(true);
     expect(status.restart).toBe(false);
     expect(status.sweeper).toBe(true);
@@ -140,6 +143,7 @@ describe('readRowStatus', () => {
     expect(status.reasoningReset).toBe(true);
     expect(status.extendTurnFork).toBe(true);
     expect(status.classicMarkdown).toBe(true);
+    expect(status.continueSession).toBe(true);
     expect(status.restart).toBe(true);
     expect(status.sweeper).toBe(false);
   });
@@ -194,6 +198,7 @@ describe('readRowStatus', () => {
       reasoningReset: false,
       extendTurnFork: false,
       classicMarkdown: false,
+      continueSession: false,
       restart: false,
       sweeper: false,
     });
@@ -213,6 +218,7 @@ describe('readRowStatus', () => {
       reasoningReset: null,
       extendTurnFork: null,
       classicMarkdown: null,
+      continueSession: null,
       restart: null,
       sweeper: null,
     });

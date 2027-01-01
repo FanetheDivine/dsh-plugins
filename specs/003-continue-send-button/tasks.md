@@ -14,10 +14,10 @@
 
 **Purpose**: 建立「体验优化」新开关、行状态与前端字典基础
 
-- [ ] T001 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/experience-optimization.test.ts`、`packages/practical-tool-bundle/tests/client-experience-optimization.test.ts`、`packages/practical-tool-bundle/tests/row-status.test.ts` 增加 `continueSession` 默认开启、Volatile 解包、面板差异写入与状态路由断言，确认测试先失败
-- [ ] T002 在 `packages/practical-tool-bundle/src/experience-optimization/index.ts` 增加 `continueSession` 配置字段、schema 与规范化
-- [ ] T003 `[P]` 在 `packages/practical-tool-bundle/src/rows.ts` 与 `packages/practical-tool-bundle/src/row-status.ts` 增加 `continueSession` 状态字段
-- [ ] T004 `[P]` 在 `packages/practical-tool-bundle/src/client/experience-optimization.tsx` 增加第八个开关，并在 `packages/practical-tool-bundle/src/client/locales.ts` 补齐中英文文案与摘要
+- [X] T001 `[Unit: Function I/O]` 在 `packages/practical-tool-bundle/tests/experience-optimization.test.ts`、`packages/practical-tool-bundle/tests/client-experience-optimization.test.ts`、`packages/practical-tool-bundle/tests/row-status.test.ts` 增加 `continueSession` 默认开启、Volatile 解包、面板差异写入与状态路由断言，确认测试先失败
+- [X] T002 在 `packages/practical-tool-bundle/src/experience-optimization/index.ts` 增加 `continueSession` 配置字段、schema 与规范化
+- [X] T003 `[P]` 在 `packages/practical-tool-bundle/src/rows.ts` 与 `packages/practical-tool-bundle/src/row-status.ts` 增加 `continueSession` 状态字段
+- [X] T004 `[P]` 在 `packages/practical-tool-bundle/src/client/experience-optimization.tsx` 增加第八个开关，并在 `packages/practical-tool-bundle/src/client/locales.ts` 补齐中英文文案与摘要
 
 **Checkpoint**: 提交 Phase 1 产物并勾选任务。
 

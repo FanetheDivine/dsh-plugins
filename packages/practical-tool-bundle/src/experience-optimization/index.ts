@@ -31,6 +31,8 @@ export interface ExperienceOptimizationConfig {
   readonly extendTurnFork?: boolean;
   /** 启用经典 Markdown 渲染样式，默认开启。 */
   readonly classicMarkdown?: boolean;
+  /** 有消息的空闲会话显示继续按钮，默认开启。 */
+  readonly continueSession?: boolean;
 }
 
 /** 宿主配置表单只展示 volatile 字段；保存后通过 `loader/volatile-update` 实时生效。 */
@@ -42,6 +44,7 @@ export const Config = z.object({
   reasoningReset: z.boolean().default(true).volatile(),
   extendTurnFork: z.boolean().default(true).volatile(),
   classicMarkdown: z.boolean().default(true).volatile(),
+  continueSession: z.boolean().default(true).volatile(),
 });
 
 /** 规范化后的配置。 */
@@ -53,6 +56,7 @@ export interface ResolvedExperienceOptimizationConfig {
   readonly reasoningReset: boolean;
   readonly extendTurnFork: boolean;
   readonly classicMarkdown: boolean;
+  readonly continueSession: boolean;
 }
 
 /** 后端三个子能力的装配入口集合，测试可替换。 */
@@ -91,7 +95,7 @@ function booleanOption(value: unknown): boolean {
 }
 
 /**
- * 规范化原始行配置：七项开关均默认开启。
+ * 规范化原始行配置：八项开关均默认开启。
  * @param raw - 宿主传入的原始配置。
  * @returns 规范化后的配置。
  */
@@ -107,6 +111,7 @@ export function resolveExperienceOptimizationConfig(
     reasoningReset: booleanOption(record.reasoningReset),
     extendTurnFork: booleanOption(record.extendTurnFork),
     classicMarkdown: booleanOption(record.classicMarkdown),
+    continueSession: booleanOption(record.continueSession),
   };
 }
 

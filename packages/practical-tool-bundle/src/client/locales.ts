@@ -286,7 +286,7 @@ export const zh = {
   'agentOptimization.saved': '已保存并生效。',
   'agentOptimization.saveFailed': '保存失败，请稍后重试。',
   'experienceOptimization.summary':
-    '配置侧栏能力增强、Shell 保持连接、禁止过渡动画、Claude 技能、推理报错自动重试、Turn Fork 解锁与经典 Markdown 样式',
+    '配置侧栏能力增强、Shell 保持连接、禁止过渡动画、Claude 技能、推理报错自动重试、Turn Fork 解锁、经典 Markdown 样式与快捷继续会话',
   'experienceOptimization.loading': '正在读取配置…',
   'experienceOptimization.unavailable': '当前环境未提供该行配置。',
   'experienceOptimization.readOnly': '当前环境仅支持查看配置。',
@@ -309,6 +309,9 @@ export const zh = {
   'experienceOptimization.classicMarkdown.label': '经典 Markdown 样式',
   'experienceOptimization.classicMarkdown.hint':
     '启用经典 Markdown 排版，包含加粗标题与正文强调、蓝色链接、浅底边框行内代码与左竖线引用块。',
+  'experienceOptimization.continueSession.label': '快捷继续会话',
+  'experienceOptimization.continueSession.hint':
+    '有消息的会话空闲且输入为空时，将禁用的发送按钮变为继续按钮；模型最后输出为文本时发送「继续」，否则继续当前会话。',
   'experienceOptimization.save': '保存',
   'experienceOptimization.saving': '保存中…',
   'experienceOptimization.saved': '已保存并生效。',
@@ -641,7 +644,7 @@ export const en: Record<PracticalToolKey, string> = {
   'agentOptimization.saved': 'Saved and applied.',
   'agentOptimization.saveFailed': 'Save failed. Try again later.',
   'experienceOptimization.summary':
-    'Configure sidebar tools, persistent shell tabs, transition disabling, Claude skills, reasoning retry, unlocked turn fork, and classic Markdown style',
+    'Configure sidebar tools, persistent shell tabs, transition disabling, Claude skills, reasoning retry, unlocked turn fork, classic Markdown style, and quick continue',
   'experienceOptimization.loading': 'Loading settings…',
   'experienceOptimization.unavailable': 'This row configuration is not available here.',
   'experienceOptimization.readOnly': 'This environment only allows viewing settings.',
@@ -666,6 +669,9 @@ export const en: Record<PracticalToolKey, string> = {
   'experienceOptimization.classicMarkdown.label': 'Classic Markdown style',
   'experienceOptimization.classicMarkdown.hint':
     'Uses classic Markdown typography with bolder headings and strong text, blue links, bordered inline code, and left-border blockquotes.',
+  'experienceOptimization.continueSession.label': 'Quick continue',
+  'experienceOptimization.continueSession.hint':
+    'Shows a continue button for idle sessions with messages; it sends a continue message after a text reply and otherwise continues the current session.',
   'experienceOptimization.save': 'Save',
   'experienceOptimization.saving': 'Saving…',
   'experienceOptimization.saved': 'Saved and applied.',
