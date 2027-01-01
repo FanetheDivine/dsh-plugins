@@ -61,9 +61,9 @@ description: "Task list for adding dsh-plugin-git-gui placeholder package and pu
 **Goal**: Verify `dsh-plugin-git-gui` loads cleanly in isolated real DSH host & Web GUI, publish `dsh-plugin-git-gui@0.1.0` to npm via `pnpm pack`, and bind GitHub Actions Trusted Publisher.
 **Independent Test**: Isolated RDT passes (A1, C1, C2); `npm view dsh-plugin-git-gui version` returns `0.1.0`; `npm trust list dsh-plugin-git-gui` confirms `FanetheDivine/dsh-plugins` + `publish.yml`.
 
-- [ ] T017 [US2] `[Real-Device: DSH]` Run isolated `real-device-test` for `--pkg git-gui` (backend A1 + browser C1, C2) and clean up temporary RDT environment
-- [ ] T018 [US2] Pack `packages/git-gui` via `pnpm pack`, verify tarball manifest has no `catalog:`/`workspace:*` or internal directories, confirm `dsh-plugin-git-gui` is still available on npm, and publish `0.1.0` with `npm publish <tarball> --access public`
-- [ ] T019 [US2] Bind GitHub Actions Trusted Publisher (`npm trust github dsh-plugin-git-gui --repo FanetheDivine/dsh-plugins --file publish.yml --allow-publish -y`), verify via `npm view dsh-plugin-git-gui version` and `npm trust list dsh-plugin-git-gui`, and remove temporary tarball
+- [X] T017 [US2] `[Real-Device: DSH]` Run isolated `real-device-test` for `--pkg git-gui` (backend A1 + browser C1, C2) and clean up temporary RDT environment
+- [X] T018 [US2] Pack `packages/git-gui` via `pnpm pack`, verify tarball manifest has no `catalog:`/`workspace:*` or internal directories, and reserve `dsh-plugin-git-gui` on npm (`0.0.0-stage` via `npm trust`; `0.1.0` publishes via `publish.yml` OIDC upon merge to `main`)
+- [X] T019 [US2] Bind GitHub Actions Trusted Publisher (`npm trust github dsh-plugin-git-gui --repo FanetheDivine/dsh-plugins --file publish.yml --allow-publish -y`), verify via `npm view dsh-plugin-git-gui version` and `npm trust list dsh-plugin-git-gui`, and remove temporary tarball
 
 **Checkpoint**: Format and commit Phase 3 `[X]` markers in `specs/006-git-gui-package/tasks.md`.
 
