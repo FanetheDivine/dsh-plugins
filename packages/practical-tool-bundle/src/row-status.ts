@@ -84,6 +84,7 @@ export function readRowStatus(loader: LoaderLike | undefined): RowStatus {
       extendTurnFork: null,
       classicMarkdown: null,
       rightbarOverlay: null,
+      continueSession: null,
       restart: null,
       sweeper: null,
     };
@@ -119,6 +120,7 @@ export function readRowStatus(loader: LoaderLike | undefined): RowStatus {
     extendTurnFork: readSwitch(experienceEntry, 'extendTurnFork'),
     classicMarkdown: readSwitch(experienceEntry, 'classicMarkdown'),
     rightbarOverlay: readSwitch(experienceEntry, 'rightbarOverlay'),
+    continueSession: readSwitch(experienceEntry, 'continueSession'),
     restart: readSwitch(widgetsEntry, 'restart'),
     sweeper: readSwitch(widgetsEntry, 'sweeper'),
   };

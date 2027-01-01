@@ -398,6 +398,20 @@ async function submitPrompt(text: string): Promise<void> {
   else await send.click();
 }
 
+/** 等待定位器匹配数量达到下限。 */
+async function waitForLocatorCount(
+  locator: Locator,
+  minimum: number,
+  timeout = 30000,
+): Promise<void> {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if ((await locator.count()) >= minimum) return;
+    await page.waitForTimeout(150);
+  }
+  throw new Error(`等待元素数量达到 ${minimum} 超时`);
+}
+
 /** 从携带指定工具调用的最后一次请求读取工具结果文本与系统提示词。 */
 function readToolResults(lastCallId: string): { system: string; resultOf(id: string): string } {
   const lines = readFileSync(join(root, 'requests.jsonl'), 'utf8').trim().split('\n');
@@ -790,6 +804,7 @@ try {
       'extendTurnFork',
       'classicMarkdown',
       'rightbarOverlay',
+      'continueSession',
       'restart',
       'sweeper',
     ];
@@ -1616,7 +1631,7 @@ try {
     };
   });
 
-  await check('E4 体验优化配置页展示八项开关并即时切换过渡动画', async () => {
+  await check('E4 体验优化配置页展示九项开关并即时切换过渡动画', async () => {
     const back = page.getByRole('button', { name: 'DSH 实用工具组合包' }).first();
     if (await back.isVisible().catch(() => false)) {
       await back.click();
@@ -1631,7 +1646,7 @@ try {
     const panel = page.locator('[data-experience-optimization-config="true"]');
     await panel.waitFor({ state: 'visible', timeout: 20000 });
     const switches = panel.locator('[role="switch"]');
-    assert.equal(await switches.count(), 8, '体验优化配置面板开关数量不是 8');
+    assert.equal(await switches.count(), 9, '体验优化配置面板开关数量不是 9');
     for (const label of [
       '右栏能力增强',
       '更宽的右栏',
@@ -1641,11 +1656,19 @@ try {
       '推理报错自动重试',
       '非正常结束 Turn 允许 Fork',
       '经典 Markdown 样式',
+      '快捷继续会话',
     ]) {
       const control = page.getByRole('switch', { name: label });
       assert.equal(await control.count(), 1, `缺少开关 ${label}`);
       assert.equal(await control.getAttribute('aria-checked'), 'true', `开关 ${label} 默认未开启`);
     }
+    assert.equal(
+      await panel
+        .getByText('有消息的会话空闲且输入为空时，将禁用的发送按钮变为继续按钮。', { exact: true })
+        .count(),
+      1,
+      '快捷继续会话说明文案未简化',
+    );
     await page.screenshot({
       path: join(shots, 'experience-optimization-config.png'),
       fullPage: true,
@@ -3030,6 +3053,150 @@ try {
       .last()
       .waitFor({ state: 'visible', timeout: 30000 });
     return { multiTool: true, blocked: 'missing_tool' };
+  });
+
+  await check('E17 有消息空闲会话显示继续三角并支持快捷继续与开关还原', async () => {
+    const requestsPath = join(root, 'requests.jsonl');
+    const countRequests = () =>
+      existsSync(requestsPath)
+        ? readFileSync(requestsPath, 'utf8')
+            .split('\n')
+            .filter((line) => line.trim() !== '').length
+        : 0;
+    const continueButton = page.getByRole('button', { name: '继续生成' }).last();
+    const sendButton = page.getByRole('button', { name: '发送消息' }).last();
+    const replyText = page.getByText('mock：已收到', { exact: true });
+    const userRows = page.locator('[data-chat-flow-kind="user"]');
+
+    await selectWorkspaceDraft();
+    await selectPreset('标准模式');
+    assert.equal(await continueButton.count(), 0, '空白会话不应显示继续三角');
+    assert.equal(await sendButton.isDisabled(), true, '空白会话发送按钮应保持禁用');
+
+    await submitPrompt('普通消息触发继续按钮');
+    await replyText.last().waitFor({ state: 'visible', timeout: 30000 });
+    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await continueButton.isDisabled(), false, '正常完成后继续按钮应可用');
+    const repliesBeforeText = await replyText.count();
+    const usersBeforeText = await userRows.count();
+    const requestsBeforeText = countRequests();
+    await continueButton.click();
+    await waitForLocatorCount(userRows, usersBeforeText + 1, 15000);
+    const continueUserText = (await userRows.last().innerText()).split('\n')[0]?.trim();
+    assert.equal(
+      continueUserText,
+      'continue',
+      `继续消息内容不符：${await userRows.last().innerText()}`,
+    );
+    await waitForLocatorCount(replyText, repliesBeforeText + 1, 30000);
+    const deadlineText = Date.now() + 15000;
+    while (Date.now() < deadlineText && countRequests() <= requestsBeforeText) {
+      await page.waitForTimeout(150);
+    }
+    assert(countRequests() > requestsBeforeText, '点击继续后未产生新的模型请求');
+    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
+    await page.screenshot({ path: join(shots, 'e17-continue-text.png'), fullPage: true });
+
+    await selectWorkspaceDraft();
+    await selectPreset('标准模式');
+    await submitPrompt('[RDT_WAIT_ABORT] 中止当前回答');
+    await waitForFile(join(root, 'wait-abort.ready'), 20000);
+    const stopButton = page.getByRole('button', { name: '停止生成' }).last();
+    await stopButton.waitFor({ state: 'visible', timeout: 10000 });
+    await stopButton.click();
+    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
+    const repliesBeforeAbort = await replyText.count();
+    const usersBeforeAbort = await userRows.count();
+    await continueButton.click();
+    await waitForLocatorCount(userRows, usersBeforeAbort + 1, 15000);
+    assert.equal(
+      (await userRows.last().innerText()).split('\n')[0]?.trim(),
+      'continue',
+      `中止后继续应发送 continue 用户消息：${await userRows.last().innerText()}`,
+    );
+    await waitForLocatorCount(replyText, repliesBeforeAbort + 1, 30000);
+
+    await selectWorkspaceDraft();
+    await selectPreset('标准模式');
+    await submitPrompt('[RDT_FORCE_TURN_ERROR] 非文本错误继续');
+    await page
+      .getByText('mock：第一段回复后出错', { exact: true })
+      .last()
+      .waitFor({ state: 'visible', timeout: 20000 });
+    await page
+      .locator('[data-chat-flow-kind="turn-error"]')
+      .last()
+      .waitFor({ state: 'visible', timeout: 20000 });
+    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
+    const receipt = page.getByText('已请求继续生成', { exact: true });
+    assert.equal(await receipt.count(), 0, '点击前不应出现空继续回执');
+    await continueButton.click();
+    await receipt.last().waitFor({ state: 'visible', timeout: 15000 });
+    await page.screenshot({ path: join(shots, 'e17-continue-empty.png'), fullPage: true });
+
+    const continueRowKey = await page.evaluate(() => {
+      const active = document.querySelector(
+        '[data-row-key^="session:"][aria-current="true"], [data-row-key^="session:"][data-active="true"]',
+      );
+      const first = active ?? document.querySelector('[data-row-key^="session:"]');
+      return first?.getAttribute('data-row-key') ?? null;
+    });
+    assert(continueRowKey !== null, '找不到继续测试会话的侧栏条目');
+
+    await page.getByRole('button', { name: '插件', exact: true }).click();
+    const bundle = page.getByRole('button', { name: 'DSH 实用工具组合包', exact: true }).first();
+    await bundle.waitFor({ state: 'visible', timeout: 20000 });
+    await bundle.click();
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: '配置 体验优化' }).click();
+    const panel = page.locator('[data-experience-optimization-config="true"]');
+    await panel.waitFor({ state: 'visible', timeout: 20000 });
+    await page.getByRole('switch', { name: '快捷继续会话' }).click();
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+    await panel
+      .getByText('已保存并生效。', { exact: true })
+      .waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForFunction(
+      async () => {
+        const res = await fetch('/api/dsh-practical-tools/status', { credentials: 'same-origin' });
+        const json = (await res.json()) as { rows?: { continueSession?: unknown } };
+        return json?.rows?.continueSession === false;
+      },
+      undefined,
+      { timeout: 15000 },
+    );
+    await page.locator(`[data-row-key="${continueRowKey}"]`).first().click();
+    await page.waitForFunction(
+      () => document.querySelector('button[aria-label="继续生成"]') === null,
+      undefined,
+      { timeout: 15000 },
+    );
+    assert.equal(await sendButton.isDisabled(), true, '关闭开关后发送按钮应恢复禁用');
+
+    await page.getByRole('button', { name: '插件', exact: true }).click();
+    await bundle.waitFor({ state: 'visible', timeout: 20000 });
+    await bundle.click();
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: '配置 体验优化' }).click();
+    await panel.waitFor({ state: 'visible', timeout: 20000 });
+    await page.getByRole('switch', { name: '快捷继续会话' }).click();
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+    await panel
+      .getByText('已保存并生效。', { exact: true })
+      .waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForFunction(
+      async () => {
+        const res = await fetch('/api/dsh-practical-tools/status', { credentials: 'same-origin' });
+        const json = (await res.json()) as { rows?: { continueSession?: unknown } };
+        return json?.rows?.continueSession === true;
+      },
+      undefined,
+      { timeout: 15000 },
+    );
+    await page.locator(`[data-row-key="${continueRowKey}"]`).first().click();
+    await continueButton.waitFor({ state: 'visible', timeout: 15000 });
+    await page.screenshot({ path: join(shots, 'e17-continue-switch.png'), fullPage: true });
+    return { textContinue: true, abortContinue: true, emptyContinue: true, toggle: true };
   });
 
   await check('E16 更宽的右栏不挤压对话区并按左侧栏边界拖拽', async () => {

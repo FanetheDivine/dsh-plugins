@@ -62,7 +62,8 @@ type ChunkKey =
   | 'keepTerminalMounted'
   | 'extendTurnFork'
   | 'classicMarkdown'
-  | 'rightbarOverlay';
+  | 'rightbarOverlay'
+  | 'continueSession';
 
 /** 单个界面块挂载器。 */
 type ChunkInstaller = (ctx: Context) => void;
@@ -223,6 +224,17 @@ const CHUNKS: readonly Chunk[] = [
           process.env.VITEST ? () => import('./rightbar-overlay.ts') : undefined,
         )
       ).installRightbarOverlay,
+  },
+  {
+    key: 'continueSession',
+    file: 'client.continue-session.js',
+    load: async () =>
+      (
+        await loadClientChunk<{ installContinueSession: ChunkInstaller }>(
+          'client.continue-session.js',
+          process.env.VITEST ? () => import('./continue-session.tsx') : undefined,
+        )
+      ).installContinueSession,
   },
 ];
 

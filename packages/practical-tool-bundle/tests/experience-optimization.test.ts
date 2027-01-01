@@ -64,7 +64,7 @@ describe('experience-optimization', () => {
     expect(Config).toBeDefined();
   });
 
-  it('resolveExperienceOptimizationConfig 默认开启全部 8 项并解包 Volatile 与非法值', () => {
+  it('resolveExperienceOptimizationConfig 默认开启全部 9 项并解包 Volatile 与非法值', () => {
     expect(resolveExperienceOptimizationConfig(undefined)).toEqual({
       sidebarFileTools: true,
       keepTerminalMounted: true,
@@ -74,6 +74,7 @@ describe('experience-optimization', () => {
       extendTurnFork: true,
       classicMarkdown: true,
       rightbarOverlay: true,
+      continueSession: true,
     });
     expect(resolveExperienceOptimizationConfig('not-an-object')).toEqual({
       sidebarFileTools: true,
@@ -84,6 +85,7 @@ describe('experience-optimization', () => {
       extendTurnFork: true,
       classicMarkdown: true,
       rightbarOverlay: true,
+      continueSession: true,
     });
     expect(
       resolveExperienceOptimizationConfig({
@@ -99,6 +101,7 @@ describe('experience-optimization', () => {
         extendTurnFork: makeVolatile(false),
         classicMarkdown: makeVolatile(false),
         rightbarOverlay: makeVolatile(false),
+        continueSession: makeVolatile(false),
       }),
     ).toEqual({
       sidebarFileTools: false,
@@ -109,9 +112,13 @@ describe('experience-optimization', () => {
       extendTurnFork: false,
       classicMarkdown: false,
       rightbarOverlay: false,
+      continueSession: false,
     });
     expect(
       resolveExperienceOptimizationConfig({ rightbarOverlay: 'invalid' }).rightbarOverlay,
+    ).toBe(true);
+    expect(
+      resolveExperienceOptimizationConfig({ continueSession: 'invalid' }).continueSession,
     ).toBe(true);
   });
 
@@ -121,6 +128,7 @@ describe('experience-optimization', () => {
       sidebarFileTools: vi.fn(),
       claudeSkills: vi.fn(),
       reasoningReset: vi.fn(),
+      continueSession: vi.fn(),
     };
 
     await apply(
@@ -132,10 +140,12 @@ describe('experience-optimization', () => {
     expect(mounted.map((item) => ({ name: item.name, inject: item.inject }))).toEqual([
       { name: 'experience-optimization/sidebarFileTools', inject: undefined },
       { name: 'experience-optimization/reasoningReset', inject: ['sessions'] },
+      { name: 'experience-optimization/continueSession', inject: undefined },
     ]);
     expect(features.sidebarFileTools).toHaveBeenCalledTimes(1);
     expect(features.claudeSkills).not.toHaveBeenCalled();
     expect(features.reasoningReset).toHaveBeenCalledTimes(1);
+    expect(features.continueSession).toHaveBeenCalledTimes(1);
 
     ctx._dispose();
     await flushMicrotasks();
@@ -148,6 +158,7 @@ describe('experience-optimization', () => {
       sidebarFileTools: vi.fn(),
       claudeSkills: vi.fn(),
       reasoningReset: vi.fn(),
+      continueSession: vi.fn(),
     };
     const sidebarRef = makeVolatile(true);
     const claudeRef = makeVolatile(true);
@@ -164,25 +175,27 @@ describe('experience-optimization', () => {
       },
       features,
     );
-    expect(mounted).toHaveLength(3);
+    expect(mounted).toHaveLength(4);
 
-    // 仅关闭 claudeSkills：只有它被释放，其余两项不重建。
+    // 仅关闭 claudeSkills：只有它被释放，其余三项不重建。
     claudeRef.set(false);
     ctx._emit('loader/volatile-update');
     await flushMicrotasks();
     expect(mounted[0]?.disposed).toBe(false);
     expect(mounted[1]?.disposed).toBe(true);
     expect(mounted[2]?.disposed).toBe(false);
+    expect(mounted[3]?.disposed).toBe(false);
     expect(features.sidebarFileTools).toHaveBeenCalledTimes(1);
     expect(features.reasoningReset).toHaveBeenCalledTimes(1);
+    expect(features.continueSession).toHaveBeenCalledTimes(1);
 
     // 重新开启 claudeSkills：只补挂 claudeSkills。
     claudeRef.set(true);
     ctx._emit('loader/volatile-update');
     await flushMicrotasks();
-    expect(mounted).toHaveLength(4);
-    expect(mounted[3]?.name).toBe('experience-optimization/claudeSkills');
-    expect(mounted[3]?.inject).toEqual(['skills']);
+    expect(mounted).toHaveLength(5);
+    expect(mounted[4]?.name).toBe('experience-optimization/claudeSkills');
+    expect(mounted[4]?.inject).toEqual(['skills']);
     expect(features.claudeSkills).toHaveBeenCalledTimes(2);
 
     // 整行释放后忽略后续 volatile 事件。
@@ -192,6 +205,6 @@ describe('experience-optimization', () => {
     sidebarRef.set(false);
     ctx._emit('loader/volatile-update');
     await flushMicrotasks();
-    expect(mounted).toHaveLength(4);
+    expect(mounted).toHaveLength(5);
   });
 });

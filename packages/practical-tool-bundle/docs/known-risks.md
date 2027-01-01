@@ -67,6 +67,13 @@
 - 直接修改定义属性不会触发宿主注册表通知，切换标签页或会话时才按新值保留或卸载正文。
 - 每个访问过的终端在关闭前保留 xterm 实例与输出流，占用内存并继续接收输出；停用「性能优化」行可恢复宿主默认重连行为。
 
+## 快捷继续会话
+
+- 输入框包装依赖宿主 `conversation.composer.bar` 单条目槽位、内置条目 `module` 为 `@deepseek-ai/dsh-client-ui-conversation`，以及宿主输入框的 `useProjection('conversationContinuation')` 与 `retry` 注入契约；宿主改包名、拆分输入框或改变继续投影形状时包装跳过并恢复原生输入框。
+- 继续状态判定依赖宿主事件窗口的 `user/message`、`assistant/message`、`assistant/attempt` 与 `message.content` 块结构；宿主调整事件结构时可能误判最后输出类型。
+- 宿主公开 `session.prompt` 只接受可继续报错会话的空请求；其它非 text 状态由本包宿主路由调用 `sessionController.resolveAgent`、`Agent.runMaintenance` 与 `Agent.followup` 提交空 `retry` 用户消息。宿主调整这些接口或空 retry 消息投影时，继续失败并记录前端告警，不发送文本消息。
+- 继续按钮仅在宿主输入框自身允许继续的空闲条件下显示，运行中、草稿、附件、队列、阻止、无权限与子代理会话保持原生行为。
+
 ## 经典 Markdown 样式
 
 - 样式覆写依赖宿主 `MarkdownText` 根容器类名以 `_markdown` 结尾（`div[class*="_markdown"]:where([class$="_markdown"], [class*="_markdown "])`）、紧凑变体携带 `data-markdown-variant="compact"`、文件链接/引用携带 `_fileLink`/`_fileMention` 类名片段、轨迹页紧凑上下文选择器特异性高于基础 `MarkdownText` 选择器，以及明暗主题 `body[data-ds-dark-theme]` 与 `--dsw-*` / `--dsh-content-font-delta` 令牌；宿主重构 `MarkdownText` DOM 结构、调整轨迹页选择器特异性或移除上述令牌时部分规则会失效或覆盖宿主紧凑排版。
