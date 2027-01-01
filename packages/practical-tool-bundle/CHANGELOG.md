@@ -1,5 +1,17 @@
 # dsh-plugin-practical-tool-bundle
 
+## 2.1.0
+
+### Minor Changes
+
+- 63ec617: 体验优化新增「更宽的右栏」开关：右侧栏浮在对话区之上不再挤压对话区，可拖动左边缘调整宽度且不覆盖左侧栏；「侧栏能力增强」更名为「右栏能力增强」
+- 9b59f8a: 有消息会话空闲时将发送按钮变为继续按钮，文本输出后发送 continue 继续会话
+
+### Patch Changes
+
+- 5f78f04: 简洁模式系统提示词末尾引用段落更名为 Resource references，并按总纲、本地文件与完整协议 HTTP/HTTPS URL 三段式规范资源引用格式
+- d0228a4: 点击目录路径链接时在侧栏打开目录浏览
+
 ## 2.0.47
 
 ### Patch Changes
