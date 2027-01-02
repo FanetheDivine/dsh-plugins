@@ -39,7 +39,7 @@ export const sidebarActionStyleText = String.raw`
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
-[data-sidebar-collapsed] [class*="footerActions"]:has(.sf-sidebar-entry[data-rail='rail']) {
+[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part='entry'][data-rail='rail']) {
   flex-direction: column;
   align-items: center;
   gap: 4px;

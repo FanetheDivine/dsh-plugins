@@ -68,14 +68,14 @@ description: "Task list for unified left sidebar icon tooltip behavior"
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T012 [P] [US3] `[Real-Device: DSH]` Extend `packages/practical-tool-bundle/rdt/browser-test.ts` C3 and E6 to assert the collapsed rail footer actions use column direction and the sweep button stays centered without horizontal overflow, including while the restart button is disabled.
+- [X] T012 [P] [US3] `[Real-Device: DSH]` Extend `packages/practical-tool-bundle/rdt/browser-test.ts` C3 and E6 to assert the collapsed rail footer actions use column direction and the sweep button stays centered without horizontal overflow, including while the restart button is disabled.
 
 ### Implementation for User Story 3
 
-- [ ] T013 [P] [US3] Add an entry wrapper in `packages/practical-tool-bundle/src/client/sweeper.tsx` carrying `data-dsh-part="entry"` and `data-rail={wide ? undefined : 'rail'}`, move `data-dsh-part` off the button, and inject the shared collapsed rail column style in `installSweeper` with cleanup.
-- [ ] T014 [P] [US3] Change the collapsed rail selector in `packages/better-mcp/src/client/ui.tsx` to match `[data-dsh-part="entry"][data-rail="rail"]` inside `[class*="footerActions"]`, keeping the column layout and centered gap.
-- [ ] T015 [P] [US3] Change the collapsed rail selector in `packages/skill-folder/src/client/sidebar-action.tsx` to match `[data-dsh-part="entry"][data-rail="rail"]` inside `[class*="footerActions"]`, keeping the column layout and centered gap.
-- [ ] T016 [P] [US3] Change the collapsed rail selector in `packages/practical-tool-bundle/src/client/restart.tsx` to match `[data-dsh-part="entry"][data-rail="rail"]` inside `[class*="footerActions"]`, keeping the column layout, centered gap and mobile ordering rules.
+- [X] T013 [P] [US3] Add an entry wrapper in `packages/practical-tool-bundle/src/client/sweeper.tsx` carrying `data-dsh-part="entry"` and `data-rail={wide ? undefined : 'rail'}`, move `data-dsh-part` off the button, and inject the shared collapsed rail column style in `installSweeper` with cleanup.
+- [X] T014 [P] [US3] Change the collapsed rail selector in `packages/better-mcp/src/client/ui.tsx` to match `[data-dsh-part="entry"][data-rail="rail"]` inside `[class*="footerActions"]`, keeping the column layout and centered gap.
+- [X] T015 [P] [US3] Change the collapsed rail selector in `packages/skill-folder/src/client/sidebar-action.tsx` to match `[data-dsh-part="entry"][data-rail="rail"]` inside `[class*="footerActions"]`, keeping the column layout and centered gap.
+- [X] T016 [P] [US3] Change the collapsed rail selector in `packages/practical-tool-bundle/src/client/restart.tsx` to match `[data-dsh-part="entry"][data-rail="rail"]` inside `[class*="footerActions"]`, keeping the column layout, centered gap and mobile ordering rules.
 
 **Checkpoint**: Run all three package `full-check` commands, `pnpm format`, and commit Phase 3 with `[X]` markers.
 

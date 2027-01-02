@@ -202,7 +202,7 @@ const styles = {
 
 /** 折叠栏把页脚动作排成纵向一列，手机断点把整块排到紧凑条目之前。 */
 const RAIL_CSS = [
-  '[data-sidebar-collapsed] [class*="footerActions"]:has(.dsrr-entry[data-rail="rail"]) {',
+  '[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part="entry"][data-rail="rail"]) {',
   '  flex-direction: column;',
   '  align-items: center;',
   '  gap: 4px;',

@@ -995,6 +995,11 @@ try {
       state: 'visible',
       timeout: 10_000,
     });
+    const railLayout = await page.evaluate(() => {
+      const actions = document.querySelector('[data-sidebar-collapsed] [class*="footerActions"]');
+      return actions ? getComputedStyle(actions).flexDirection : null;
+    });
+    assert.equal(railLayout, 'column', `窄栏底部动作区未纵向排列：${railLayout}`);
     for (const button of [sweepButton, restartButton]) {
       await expectSidebarTooltip(button, 'right', () => button.hover());
       await page.mouse.move(0, 0);
@@ -1760,6 +1765,46 @@ try {
       1,
       '关闭重启按钮不应影响清理会话按钮',
     );
+
+    const sidebarToggle = page.locator('button[data-sidebar-toggle]').first();
+    await sidebarToggle.click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-sidebar-collapsed]') !== null,
+      undefined,
+      { timeout: 10000 },
+    );
+    await page.waitForTimeout(300);
+    const sweepRail = await page.evaluate(() => {
+      const entry = document.querySelector('.dsptr-sweeper-entry[data-rail="rail"]');
+      const btn = entry?.querySelector('button');
+      const sidebarEl =
+        entry?.closest('[data-slot="sidebar"]')?.firstElementChild ??
+        entry?.closest('[class*="footArea"]');
+      const actions = entry?.closest('[class*="footerActions"]');
+      return {
+        hasEntry: entry !== null,
+        flexDirection: actions ? getComputedStyle(actions).flexDirection : null,
+        btnLeft: btn ? Math.round(btn.getBoundingClientRect().left) : -1,
+        btnRight: btn ? Math.round(btn.getBoundingClientRect().right) : -1,
+        sidebarLeft: sidebarEl ? Math.round(sidebarEl.getBoundingClientRect().left) : -1,
+        sidebarRight: sidebarEl ? Math.round(sidebarEl.getBoundingClientRect().right) : -1,
+      };
+    });
+    assert.equal(sweepRail.hasEntry, true, '窄栏下清理会话入口缺少 data-rail 标记');
+    assert.equal(
+      sweepRail.flexDirection,
+      'column',
+      `仅剩清理会话按钮时窄栏未纵向排列：${sweepRail.flexDirection}`,
+    );
+    assert(
+      sweepRail.btnLeft >= sweepRail.sidebarLeft - 1 &&
+        sweepRail.btnRight <= sweepRail.sidebarRight + 1,
+      `窄栏下清理会话按钮横向溢出：${JSON.stringify(sweepRail)}`,
+    );
+    await expectSidebarTooltip(sweepButton, 'right', () => sweepButton.hover());
+    await page.mouse.move(0, 0);
+    await sidebarToggle.click();
+    await page.waitForTimeout(300);
 
     await page.getByRole('switch', { name: '重启按钮' }).click();
     await page.getByRole('button', { name: '保存', exact: true }).click();

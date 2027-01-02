@@ -27,6 +27,15 @@ const SWEEP_API = SWEEP_PATH.replace(/^\//, '');
 /** 悬停背景：与重启按钮一致的 12% 强调色混合。 */
 const HOVER_BACKGROUND = 'color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent)';
 
+/** 折叠栏把页脚动作排成纵向一列。 */
+const RAIL_CSS = [
+  '[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part="entry"][data-rail="rail"]) {',
+  '  flex-direction: column;',
+  '  align-items: center;',
+  '  gap: 4px;',
+  '}',
+].join('\n');
+
 /** 视为「打开」的持有来源：主对话区、子代理聊天、右侧会话视图。 */
 const PROTECTED_SOURCES = ['mainView', 'sidebarChat', 'sidebarView'] as const;
 
@@ -216,6 +225,12 @@ export function triggerStyle(hover: boolean): CSSProperties {
 
 /** 面板与行的行内样式。 */
 const styles = {
+  entry: {
+    flex: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    minWidth: 0,
+  } as CSSProperties,
   backdrop: {
     position: 'fixed',
     inset: 0,
@@ -420,29 +435,35 @@ export function SweepButton({ wide, t, api }: SweepButtonProps): ReactNode {
 
   return (
     <>
-      <Tooltip
-        portal
-        label={t('action.label')}
-        side={wide ? 'top' : 'right'}
-        delayMs={0}
-        focusDelayMs={0}
-        disabled={open}
+      <div
+        className="dsptr-sweeper-entry"
+        style={styles.entry}
+        data-dsh-part="entry"
+        data-rail={wide ? undefined : 'rail'}
       >
-        <Button
-          ref={buttonRef}
-          variant="ghost"
-          style={triggerStyle(hover)}
-          onClick={toggle}
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
-          aria-label={t('action.label')}
-          data-dsh-part="entry"
-          aria-haspopup="menu"
-          aria-expanded={open}
+        <Tooltip
+          portal
+          label={t('action.label')}
+          side={wide ? 'top' : 'right'}
+          delayMs={0}
+          focusDelayMs={0}
+          disabled={open}
         >
-          <BroomIcon />
-        </Button>
-      </Tooltip>
+          <Button
+            ref={buttonRef}
+            variant="ghost"
+            style={triggerStyle(hover)}
+            onClick={toggle}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            aria-label={t('action.label')}
+            aria-haspopup="menu"
+            aria-expanded={open}
+          >
+            <BroomIcon />
+          </Button>
+        </Tooltip>
+      </div>
       {open && anchor !== null ? (
         <SweepPanel t={t} api={api} anchor={anchor} onClose={() => setOpen(false)} />
       ) : null}
@@ -568,6 +589,14 @@ export function createSweepApi(ctx: Context): SweepApi {
 
 /** 把扫帚按钮挂到侧栏底部动作槽位。 */
 export function installSweeper(ctx: Context): void {
+  ctx.effect(() => {
+    const style = document.createElement('style');
+    style.setAttribute('data-plugin-css', 'dsh-plugin-practical-tool-bundle: sweeper rail');
+    style.textContent = RAIL_CSS;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, 'dsh-plugin-practical-tool-bundle: sweeper rail');
+
   const api = createSweepApi(ctx);
   ctx.slots.inject('sidebar.footer.action', () =>
     ctx.slots.register(
