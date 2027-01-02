@@ -290,20 +290,35 @@ async function main(): Promise<void> {
         throw new Error('侧栏按钮不应同时携带原生 title（避免与宿主 Tooltip 重叠）');
       }
 
-      await btn.hover();
-      await page.waitForTimeout(700);
-      const tooltipText = (
-        await page
-          .locator('[role="tooltip"]')
-          .first()
-          .textContent()
-          .catch(() => '')
-      )?.trim();
-      if (tooltipText !== expandedMetrics.ariaLabel) {
-        throw new Error(
-          `侧栏按钮悬停 Tooltip 异常：expected=${expandedMetrics.ariaLabel}, actual=${String(tooltipText)}`,
-        );
-      }
+      let tooltipText = '';
+      const expectTooltip = async (
+        expectedSide: string,
+        trigger: () => Promise<void>,
+      ): Promise<void> => {
+        const started = Date.now();
+        await trigger();
+        const bubble = page.locator('[role="tooltip"]').first();
+        await bubble.waitFor({ state: 'visible', timeout: 150 });
+        const elapsed = Date.now() - started;
+        tooltipText = (await bubble.textContent())?.trim() ?? '';
+        const actualSide = await bubble.getAttribute('data-side');
+        if (elapsed > 150) throw new Error(`侧栏按钮提示出现过慢：${elapsed}ms`);
+        if (tooltipText !== expandedMetrics.ariaLabel) {
+          throw new Error(
+            `侧栏按钮悬停 Tooltip 异常：expected=${expandedMetrics.ariaLabel}, actual=${String(tooltipText)}`,
+          );
+        }
+        if (actualSide !== expectedSide) {
+          throw new Error(
+            `侧栏按钮 Tooltip 方向异常：expected=${expectedSide}, actual=${String(actualSide)}`,
+          );
+        }
+      };
+      await expectTooltip('top', () => btn.hover());
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(50);
+      await page.keyboard.press('Shift');
+      await expectTooltip('top', () => btn.focus());
       await page.screenshot({ path: path.join(shots, 'c0-sidebar-expanded.png') });
 
       // 2) 从会话页一键点击直达插件详情「设置」配置面板
@@ -361,6 +376,8 @@ async function main(): Promise<void> {
       ) {
         throw new Error(`收起窄栏态下按钮横向溢出：${JSON.stringify(railMetrics)}`);
       }
+      await expectTooltip('right', () => btn.hover());
+      await page.mouse.move(0, 0);
       await page.screenshot({ path: path.join(shots, 'c0-sidebar-rail.png') });
       await clickLabel(page, LABELS.newSession, false);
       await page.waitForTimeout(400);

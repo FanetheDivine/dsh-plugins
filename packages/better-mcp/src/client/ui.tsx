@@ -326,7 +326,7 @@ export const CLIENT_STYLES = String.raw`
 .better-mcp-sidebar-action[data-attention='true'] {
   color: var(--dsw-alias-state-warn-primary);
 }
-[data-sidebar-collapsed] [class*="footerActions"]:has(.better-mcp-entry[data-rail='rail']) {
+[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part='entry'][data-rail='rail']) {
   flex-direction: column;
   align-items: center;
   gap: 4px;

@@ -6,6 +6,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-locale/client';
 // Type-only：拉取 plugins.bundle.config 槽位声明。
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
 // Type-only：拉取 ctx.slots 服务。
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 // Type-only：拉取 sidebar.footer.action 槽位声明。
@@ -47,19 +48,21 @@ export function SidebarButton({
   needsAuth: boolean;
   onOpen: () => void;
 }): JSX.Element {
+  const label = needsAuth ? t('sidebarNeedsAuth') : t('title');
   return (
     <div className="better-mcp-entry" data-dsh-part="entry" data-rail={wide ? undefined : 'rail'}>
       <ClientStyles />
-      <button
-        type="button"
-        className="better-mcp-sidebar-action"
-        title={needsAuth ? t('sidebarNeedsAuth') : t('title')}
-        aria-label={needsAuth ? t('sidebarNeedsAuth') : t('title')}
-        data-attention={needsAuth || undefined}
-        onClick={onOpen}
-      >
-        <McpIcon />
-      </button>
+      <Tooltip portal label={label} side={wide ? 'top' : 'right'} delayMs={0} focusDelayMs={0}>
+        <button
+          type="button"
+          className="better-mcp-sidebar-action"
+          aria-label={label}
+          data-attention={needsAuth || undefined}
+          onClick={onOpen}
+        >
+          <McpIcon />
+        </button>
+      </Tooltip>
     </div>
   );
 }

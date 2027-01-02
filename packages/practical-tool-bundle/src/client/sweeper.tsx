@@ -12,8 +12,8 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 // Type-only：拉取 ctx.slots 服务。
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
-// Type-only：拉取 sidebar.footer.action 槽位声明。
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
+// Type-only：拉取 sidebar.footer.action 槽位声明与 owner props。
+import type { SidebarFooterActionOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +26,15 @@ const SWEEP_API = SWEEP_PATH.replace(/^\//, '');
 
 /** 悬停背景：与重启按钮一致的 12% 强调色混合。 */
 const HOVER_BACKGROUND = 'color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent)';
+
+/** 折叠栏把页脚动作排成纵向一列。 */
+const RAIL_CSS = [
+  '[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part="entry"][data-rail="rail"]) {',
+  '  flex-direction: column;',
+  '  align-items: center;',
+  '  gap: 4px;',
+  '}',
+].join('\n');
 
 /** 视为「打开」的持有来源：主对话区、子代理聊天、右侧会话视图。 */
 const PROTECTED_SOURCES = ['mainView', 'sidebarChat', 'sidebarView'] as const;
@@ -62,8 +71,8 @@ export interface SweepApi {
   sweep(): Promise<SweepOutcome>;
 }
 
-/** 扫帚按钮的属性；文案座由槽位绑定。 */
-export interface SweepButtonProps {
+/** 扫帚按钮的属性；文案座与侧栏宽度由槽位绑定。 */
+export interface SweepButtonProps extends SidebarFooterActionOwnerProps {
   t: TranslateNS<typeof NS>;
   api: SweepApi;
 }
@@ -216,6 +225,12 @@ export function triggerStyle(hover: boolean): CSSProperties {
 
 /** 面板与行的行内样式。 */
 const styles = {
+  entry: {
+    flex: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    minWidth: 0,
+  } as CSSProperties,
   backdrop: {
     position: 'fixed',
     inset: 0,
@@ -399,7 +414,7 @@ export function SweepPanel({ t, api, anchor, onClose }: SweepPanelProps): ReactN
 }
 
 /** 侧栏底部的扫帚按钮；打开时挂载 {@link SweepPanel}。 */
-export function SweepButton({ t, api }: SweepButtonProps): ReactNode {
+export function SweepButton({ wide, t, api }: SweepButtonProps): ReactNode {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<SweepAnchor | null>(null);
   const [hover, setHover] = useState(false);
@@ -420,22 +435,35 @@ export function SweepButton({ t, api }: SweepButtonProps): ReactNode {
 
   return (
     <>
-      <Tooltip portal label={t('action.label')} side="top" disabled={open}>
-        <Button
-          ref={buttonRef}
-          variant="ghost"
-          style={triggerStyle(hover)}
-          onClick={toggle}
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
-          aria-label={t('action.label')}
-          data-dsh-part="entry"
-          aria-haspopup="menu"
-          aria-expanded={open}
+      <div
+        className="dsptr-sweeper-entry"
+        style={styles.entry}
+        data-dsh-part="entry"
+        data-rail={wide ? undefined : 'rail'}
+      >
+        <Tooltip
+          portal
+          label={t('action.label')}
+          side={wide ? 'top' : 'right'}
+          delayMs={0}
+          focusDelayMs={0}
+          disabled={open}
         >
-          <BroomIcon />
-        </Button>
-      </Tooltip>
+          <Button
+            ref={buttonRef}
+            variant="ghost"
+            style={triggerStyle(hover)}
+            onClick={toggle}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            aria-label={t('action.label')}
+            aria-haspopup="menu"
+            aria-expanded={open}
+          >
+            <BroomIcon />
+          </Button>
+        </Tooltip>
+      </div>
       {open && anchor !== null ? (
         <SweepPanel t={t} api={api} anchor={anchor} onClose={() => setOpen(false)} />
       ) : null}
@@ -561,6 +589,14 @@ export function createSweepApi(ctx: Context): SweepApi {
 
 /** 把扫帚按钮挂到侧栏底部动作槽位。 */
 export function installSweeper(ctx: Context): void {
+  ctx.effect(() => {
+    const style = document.createElement('style');
+    style.setAttribute('data-plugin-css', 'dsh-plugin-practical-tool-bundle: sweeper rail');
+    style.textContent = RAIL_CSS;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, 'dsh-plugin-practical-tool-bundle: sweeper rail');
+
   const api = createSweepApi(ctx);
   ctx.slots.inject('sidebar.footer.action', () =>
     ctx.slots.register(

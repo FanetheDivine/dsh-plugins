@@ -42,6 +42,7 @@ interface BrowserDomElement {
   readonly innerText: string;
   readonly textContent: string | null;
   readonly lastElementChild: BrowserDomElement | null;
+  readonly firstElementChild: BrowserDomElement | null;
   readonly previousElementSibling: BrowserDomElement | null;
   readonly children: ArrayLike<BrowserDomElement>;
   readonly style: Record<string, string>;
@@ -58,6 +59,7 @@ interface BrowserDomElement {
   getBoundingClientRect(): BrowserRect;
   appendChild(child: BrowserDomElement): BrowserDomElement;
   remove(): void;
+  blur(): void;
 }
 
 type HTMLElement = BrowserDomElement;
@@ -77,6 +79,7 @@ interface BrowserStyleDeclaration {
   readonly marginTop: string;
   readonly textDecorationLine: string;
   readonly display: string;
+  readonly flexDirection: string;
   readonly borderTopWidth: string;
   readonly borderLeftWidth: string;
   readonly paddingLeft: string;
@@ -838,6 +841,25 @@ async function clickMention(row: Locator) {
 const sweepButton = page.locator('button[aria-label="清理会话"]');
 const restartButton = page.locator('button[aria-label="重启 DSH"]');
 
+/** 断言侧栏按钮提示立即出现、文案与无障碍名称一致且方向符合侧栏状态。 */
+const expectSidebarTooltip = async (
+  button: Locator,
+  side: string,
+  trigger: () => Promise<void>,
+): Promise<void> => {
+  const label = (await button.getAttribute('aria-label')) ?? '';
+  const started = Date.now();
+  await trigger();
+  const bubble = page.locator('[role="tooltip"]').first();
+  await bubble.waitFor({ state: 'visible', timeout: 150 });
+  const elapsed = Date.now() - started;
+  const count = await page.locator('[role="tooltip"]').count();
+  assert(elapsed <= 150, `侧栏提示出现过慢：${elapsed}ms`);
+  assert.equal(count, 1, `悬停时应只显示一个提示气泡：${count}`);
+  assert.equal((await bubble.textContent())?.trim(), label, '侧栏提示文案与无障碍名称不一致');
+  assert.equal(await bubble.getAttribute('data-side'), side, `侧栏提示方向不符：expected=${side}`);
+};
+
 const consoleErrors: string[] = [];
 page.on('console', (message) => {
   if (message.type() === 'error') consoleErrors.push(message.text());
@@ -911,6 +933,19 @@ try {
     await restartButton.waitFor({ state: 'visible', timeout: 30000 });
     assert.equal(await sweepButton.count(), 1, '清理会话按钮数量不为 1');
     assert.equal(await restartButton.count(), 1, '重启按钮数量不为 1');
+    for (const button of [sweepButton, restartButton]) {
+      if ((await button.getAttribute('title')) !== null) {
+        throw new Error('侧栏按钮不应携带原生 title 属性');
+      }
+      assert.equal(await button.locator('svg title').count(), 0, '侧栏图标不应包含 SVG title 元素');
+      await expectSidebarTooltip(button, 'top', () => button.hover());
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(50);
+      await page.keyboard.press('Shift');
+      await expectSidebarTooltip(button, 'top', () => button.focus());
+      await button.evaluate((el) => (el as HTMLElement).blur());
+      await page.waitForTimeout(50);
+    }
     await page.screenshot({ path: join(shots, 'c1-sidebar.png'), fullPage: true });
     return { sweeper: true, restart: true };
   });
@@ -920,7 +955,15 @@ try {
     assert(alphaOf(idle) < 0.02, `清理会话按钮静止时背景不透明：${idle}`);
 
     const hovered = async (locator: Locator): Promise<string> => {
+      const label = (await locator.getAttribute('aria-label')) ?? '';
+      const started = Date.now();
       await locator.hover();
+      const bubble = page.locator('[role="tooltip"]').first();
+      await bubble.waitFor({ state: 'visible', timeout: 150 });
+      const elapsed = Date.now() - started;
+      assert(elapsed <= 150, `侧栏提示出现过慢：${elapsed}ms`);
+      assert.equal((await bubble.textContent())?.trim(), label, '侧栏提示文案与无障碍名称不一致');
+      assert.equal(await bubble.getAttribute('data-side'), 'top', '展开侧栏提示方向应为 top');
       await page.waitForTimeout(200);
       return locator.evaluate((el) => getComputedStyle(el).backgroundColor);
     };
@@ -987,6 +1030,20 @@ try {
       );
     }
     await page.waitForTimeout(220);
+    await page.locator('.dsrr-entry[data-rail="rail"]').first().waitFor({
+      state: 'visible',
+      timeout: 10_000,
+    });
+    const railLayout = await page.evaluate(() => {
+      const actions = document.querySelector('[data-sidebar-collapsed] [class*="footerActions"]');
+      return actions ? getComputedStyle(actions).flexDirection : null;
+    });
+    assert.equal(railLayout, 'column', `窄栏底部动作区未纵向排列：${railLayout}`);
+    for (const button of [sweepButton, restartButton]) {
+      await expectSidebarTooltip(button, 'right', () => button.hover());
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(50);
+    }
     await sidebarToggle.click();
     await page.waitForTimeout(150);
     const reopenedWide = await page.evaluate(() => {
@@ -1747,6 +1804,46 @@ try {
       1,
       '关闭重启按钮不应影响清理会话按钮',
     );
+
+    const sidebarToggle = page.locator('button[data-sidebar-toggle]').first();
+    await sidebarToggle.click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-sidebar-collapsed]') !== null,
+      undefined,
+      { timeout: 10000 },
+    );
+    await page.waitForTimeout(300);
+    const sweepRail = await page.evaluate(() => {
+      const entry = document.querySelector('.dsptr-sweeper-entry[data-rail="rail"]');
+      const btn = entry?.querySelector('button');
+      const sidebarEl =
+        entry?.closest('[data-slot="sidebar"]')?.firstElementChild ??
+        entry?.closest('[class*="footArea"]');
+      const actions = entry?.closest('[class*="footerActions"]');
+      return {
+        hasEntry: entry !== null,
+        flexDirection: actions ? getComputedStyle(actions).flexDirection : null,
+        btnLeft: btn ? Math.round(btn.getBoundingClientRect().left) : -1,
+        btnRight: btn ? Math.round(btn.getBoundingClientRect().right) : -1,
+        sidebarLeft: sidebarEl ? Math.round(sidebarEl.getBoundingClientRect().left) : -1,
+        sidebarRight: sidebarEl ? Math.round(sidebarEl.getBoundingClientRect().right) : -1,
+      };
+    });
+    assert.equal(sweepRail.hasEntry, true, '窄栏下清理会话入口缺少 data-rail 标记');
+    assert.equal(
+      sweepRail.flexDirection,
+      'column',
+      `仅剩清理会话按钮时窄栏未纵向排列：${sweepRail.flexDirection}`,
+    );
+    assert(
+      sweepRail.btnLeft >= sweepRail.sidebarLeft - 1 &&
+        sweepRail.btnRight <= sweepRail.sidebarRight + 1,
+      `窄栏下清理会话按钮横向溢出：${JSON.stringify(sweepRail)}`,
+    );
+    await expectSidebarTooltip(sweepButton, 'right', () => sweepButton.hover());
+    await page.mouse.move(0, 0);
+    await sidebarToggle.click();
+    await page.waitForTimeout(300);
 
     await page.getByRole('switch', { name: '重启按钮' }).click();
     await page.getByRole('button', { name: '保存', exact: true }).click();

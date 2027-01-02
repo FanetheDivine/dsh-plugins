@@ -44,9 +44,9 @@ B2 仅提交空 id 列表；清理操作会永久删除已归档会话，仅在�
 
 | 编号 | 操作 | 断言 |
 | --- | --- | --- |
-| C1 | 打开 GUI，等待状态轮询挂载界面块 | 侧栏存在 `button[aria-label="清理会话"]` 与 `button[aria-label="重启 DSH"]` |
-| C2 | 分别悬停两个按钮 | 静止背景透明；悬停背景 alpha 均约为 0.12，差值小于 0.01 |
-| C3 | 桌面端展开/收起左右侧栏及 390×844 抽屉 | `#dsh-perf-optimization-style` 存在；`wide` `animationName === 'none'`，主框架/抽屉/遮罩/右侧停靠 `transitionDuration === '0s'` |
+| C1 | 打开 GUI，等待状态轮询挂载界面块，悬停并键盘聚焦两个侧栏按钮 | 侧栏存在 `button[aria-label="清理会话"]` 与 `button[aria-label="重启 DSH"]`，按钮无原生 `title`，图标无 SVG `<title>`，悬停与聚焦时提示在 150ms 内出现且与 `aria-label` 一致，悬停仅显示一个提示气泡且位于上方 |
+| C2 | 分别悬停两个按钮 | 静止背景透明；悬停背景 alpha 均约为 0.12，差值小于 0.01，悬停提示位于上方 |
+| C3 | 桌面端展开/收起左右侧栏及 390×844 抽屉 | `#dsh-perf-optimization-style` 存在；`wide` `animationName === 'none'`，主框架/抽屉/遮罩/右侧停靠 `transitionDuration === '0s'`；收起窄栏时底部动作区纵向排列且两个按钮提示位于右侧 |
 | C4 | 前端操作全程收集控制台 | `console.error` 与 `pageerror` 均为零 |
 | C5 | 打开文件页，比较未悬停与悬停文件行的 `::after`，移入 `@` 热区并点击 | 未悬停 `content` 为 `none`；悬停后为 `@` 且尺寸约 20px、紧邻名称、不改变布局；热区悬停变绿；点击保留选区与焦点并追加引用 |
 | C6 | 悬停 `src` 文件夹行并点击 `@` 热区 | 插入 `src/` 引用，文件树行数与 `aria-expanded` 不变，主按钮仍可展开收起 |
@@ -63,7 +63,7 @@ B2 仅提交空 id 列表；清理操作会永久删除已归档会话，仅在�
 | E3 | 打开 Agent 优化配置面板，依次关闭「精简工具 Schema」与「允许Shell并行」后恢复并保存 | 面板含 6 个开关（第 4 行为「允许Shell并行」）与路径输入；单关保持监听并释放影子、双关活跃监听减 1，恢复后还原，profile 持久化 |
 | E4 | 打开「体验优化」配置面板，关闭再开启「禁止过渡动画」并保存 | 面板含 9 个开关，依次为右栏能力增强、更宽的右栏、Shell 保持连接、禁止过渡动画、加载项目 Claude 技能、推理报错自动重试、非正常结束 Turn 允许 Fork、经典 Markdown 样式、快捷继续会话，且快捷继续会话说明仅描述空闲有消息会话显示继续按钮；关闭后 `#dsh-perf-optimization-style` 即时卸载且 `wide` 渐显恢复，同行其余开关保持开启；重新开启后恢复并截图 |
 | E5 | 读取 Plugins 明细页全部功能行顺序与图标 | 严格按 `preset-lite`、`agent-optimization`、`experience-optimization`、`widgets`、`official-features` 排列，5 行图标均加载成功且 `src` 互不重复 |
-| E6 | 打开「小工具」配置面板，关闭再开启「重启按钮」并保存 | 面板含 2 个开关；关闭后侧栏重启按钮即时消失且 `/restart/info` 返回 404，清理会话按钮保持可见；重新开启后恢复 |
+| E6 | 打开「小工具」配置面板，关闭再开启「重启按钮」并保存 | 面板含 2 个开关；关闭后侧栏重启按钮即时消失且 `/restart/info` 返回 404，清理会话按钮保持可见，收起窄栏时清理会话入口仍带 `data-rail`、底部动作区纵向排列且提示位于右侧；重新开启后恢复 |
 | E7 | 发送 `[RDT_FORCE_TURN_ERROR]` 验证 Turn 尾部 Fork 按钮，并在「体验优化」开关「非正常结束 Turn 允许 Fork」后点击分叉 | 开启时报错 Turn 的 Fork 按钮可用且不增删入口；关闭后恢复原生禁用态；重新开启后点击创建并打开继承上下文的子会话 |
 | E8 | 打开「简洁模式」配置面板切换 `subagent` 与 `web` 开关、验证持久化并在新建简洁模式会话中核对工具清单与系统提示词 | 2 个开关默认开启且支持持久化与热更新；系统提示词不含 `@path` 条目，`subagent` 条目位于 `## Using your tools` 末尾；关闭开关后新建会话同步隐藏对应工具与指引 |
 | E9 | 在标准模式与简洁模式各发送 `[RDT_TOOL_STEP]`；mock 写 `tool-step.ready` 后执行 100 轮 `stress`，再写 `tool-step.go` 放行两个模型步 | 每步批次刷新 1、错误 0、影子重建 0，耗时低于 E1 阈值；全部工具结果不含 `unknown tool`；`write`/`edit`/`glob`/`grep`/shell/`job_output` 结果正确且 `glob` 按 `path` 锚定 |
