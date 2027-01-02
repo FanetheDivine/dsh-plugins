@@ -1,5 +1,11 @@
 # dsh-plugin-lark-bridge
 
+## 0.5.0
+
+### Minor Changes
+
+- c23cc71: 为会话菜单和 /manage 命令增加接管与取消接管，并为被接管会话显示蓝色加粗标题
+
 ## 0.4.33
 
 ### Patch Changes
