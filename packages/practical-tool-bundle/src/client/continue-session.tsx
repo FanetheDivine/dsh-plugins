@@ -61,9 +61,28 @@ export interface ContinueEventSourceLike {
   subscribe(listener: () => void): () => void;
 }
 
+/** 本地提交回执最小结构。 */
+export interface ContinueSubmissionHandleLike {
+  readonly requestId: string;
+  abandon(): void;
+}
+
+/** 本地提交登记参数最小结构。 */
+export interface ContinueSubmissionInputLike {
+  readonly mode: 'queue' | 'steer';
+  readonly text: string;
+  readonly attachments: readonly unknown[];
+}
+
 /** 会话公开接口最小结构。 */
 export interface ContinueSessionLike {
-  prompt(content: readonly Record<string, unknown>[], mode: 'queue' | 'steer'): Promise<unknown>;
+  prompt(
+    content: readonly Record<string, unknown>[],
+    mode: 'queue' | 'steer',
+    signal?: AbortSignal,
+    requestId?: string,
+  ): Promise<unknown>;
+  beginSubmission?(input: ContinueSubmissionInputLike): ContinueSubmissionHandleLike;
 }
 
 /** 会话绑定最小结构。 */
@@ -190,6 +209,25 @@ export async function requestEmptyContinue(
   throw new Error(message);
 }
 
+/**
+ * 定位当前会话输入框卡片所在的对话滚动容器并滚到物理底部。
+ * @param sessionId - 目标会话 ID。
+ */
+export function scrollConversationToBottom(sessionId: string): void {
+  if (typeof document === 'undefined') return;
+  for (const card of document.querySelectorAll<HTMLElement>('[data-composer-session]')) {
+    if (card.dataset.composerSession !== sessionId) continue;
+    const scroller = card.closest<HTMLElement>('[data-conversation-scroll]');
+    if (scroller !== null) scroller.scrollTop = scroller.scrollHeight;
+    return;
+  }
+}
+
+/** 判断宿主发送结果是否明确失败。 */
+function isRejectedPromptResult(result: unknown): boolean {
+  return typeof result === 'object' && result !== null && (result as { ok?: unknown }).ok === false;
+}
+
 /** 继续动作参数。 */
 export interface PerformContinueActionParams {
   readonly sessionId: string;
@@ -198,6 +236,7 @@ export interface PerformContinueActionParams {
   readonly failureSeq: number;
   readonly synthetic: boolean;
   readonly submitEmptyContinue?: (sessionId: string) => Promise<unknown>;
+  readonly scrollConversation?: ((sessionId: string) => void) | undefined;
 }
 
 /** 继续动作结果。 */
@@ -221,12 +260,27 @@ export async function performContinueAction(
   const entries = binding.eventSource?.getSnapshot().entries ?? [];
   const analysis = analyzeContinueState(entries);
   if (!analysis.hasMessages) return 'skipped';
+  const scrollConversation = params.scrollConversation ?? scrollConversationToBottom;
 
   if (analysis.lastOutputIsText) {
     if (continueInFlight.has(sessionId)) return 'in-flight';
     continueInFlight.add(sessionId);
+    const session = binding.session;
+    let submission: ContinueSubmissionHandleLike | undefined;
     try {
-      await binding.session.prompt([{ type: 'text', text: CONTINUE_MESSAGE }], 'queue');
+      submission =
+        typeof session.beginSubmission === 'function'
+          ? session.beginSubmission({ mode: 'queue', text: CONTINUE_MESSAGE, attachments: [] })
+          : undefined;
+      const content = [{ type: 'text', text: CONTINUE_MESSAGE }];
+      const result =
+        submission === undefined
+          ? await session.prompt(content, 'queue')
+          : await session.prompt(content, 'queue', undefined, submission.requestId);
+      if (!isRejectedPromptResult(result)) scrollConversation(sessionId);
+    } catch (error) {
+      submission?.abandon();
+      throw error;
     } finally {
       continueInFlight.delete(sessionId);
     }
@@ -235,6 +289,7 @@ export async function performContinueAction(
 
   if (!synthetic && typeof retry === 'function') {
     retry(failureSeq);
+    scrollConversation(sessionId);
     return 'host-retry';
   }
 
@@ -245,6 +300,7 @@ export async function performContinueAction(
   } finally {
     continueInFlight.delete(sessionId);
   }
+  scrollConversation(sessionId);
   return 'submit-empty-continue';
 }
 

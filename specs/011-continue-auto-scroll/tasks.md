@@ -29,9 +29,9 @@ description: "Task list for continue auto scroll"
 **Goal**: 文本继续通过宿主本地提交触发滚动，非文本继续与宿主继续提交后滚动到对话底部并保持跟随
 **Independent Test**: 单测验证提交回执与滚动定位；隔离真机在可滚动会话上翻后验证三类继续路径均回到底部
 
-- [ ] T002 [US1] 在 `packages/practical-tool-bundle/src/client/continue-session.tsx` 扩展会话最小接口，文本继续调用 `beginSubmission` 并以 `requestId` 调用 `prompt`，失败时释放回执
-- [ ] T003 [US1] 在 `packages/practical-tool-bundle/src/client/continue-session.tsx` 实现注入式滚动回调与 `scrollConversationToBottom` DOM 适配，在文本、非文本空继续与宿主继续路径提交成功后滚动当前会话 `[data-conversation-scroll]` 到底部
-- [ ] T004 [US1] `[Unit: Function I/O]` 运行 `pnpm --filter dsh-plugin-practical-tool-bundle test:code`，确认 `packages/practical-tool-bundle/tests/continue-session.test.ts` 全部通过
+- [X] T002 [US1] 在 `packages/practical-tool-bundle/src/client/continue-session.tsx` 扩展会话最小接口，文本继续调用 `beginSubmission` 并以 `requestId` 调用 `prompt`，失败时释放回执
+- [X] T003 [US1] 在 `packages/practical-tool-bundle/src/client/continue-session.tsx` 实现注入式滚动回调与 `scrollConversationToBottom` DOM 适配，在文本、非文本空继续与宿主继续路径提交成功后滚动当前会话 `[data-conversation-scroll]` 到底部
+- [X] T004 [US1] `[Unit: Function I/O]` 运行 `pnpm --filter dsh-plugin-practical-tool-bundle test:code`，确认 `packages/practical-tool-bundle/tests/continue-session.test.ts` 全部通过
 
 **Checkpoint**: 运行包级 `full-check`，格式化并提交 Phase 2 产物。
 
