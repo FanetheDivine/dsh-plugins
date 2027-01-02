@@ -46,6 +46,9 @@ interface BrowserDomElement {
   readonly previousElementSibling: BrowserDomElement | null;
   readonly children: ArrayLike<BrowserDomElement>;
   readonly style: Record<string, string>;
+  scrollTop: number;
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
   readonly complete?: boolean;
   readonly naturalWidth?: number;
   getAttribute(name: string): string | null;
@@ -429,6 +432,39 @@ async function waitForLocatorCount(
     await page.waitForTimeout(150);
   }
   throw new Error(`等待元素数量达到 ${minimum} 超时`);
+}
+
+/** 读取当前对话滚动容器的位置与最大滚动偏移。 */
+async function readChatScrollMetrics(): Promise<{ top: number; floor: number } | null> {
+  return page.evaluate(() => {
+    const scroller = document.querySelector('[data-conversation-scroll]');
+    if (scroller === null) return null;
+    return {
+      top: scroller.scrollTop,
+      floor: Math.max(0, scroller.scrollHeight - scroller.clientHeight),
+    };
+  });
+}
+
+/** 将当前对话滚动容器滚到顶部并等待宿主阅读位置采样稳定。 */
+async function scrollChatToTop(): Promise<void> {
+  await page.evaluate(() => {
+    const scroller = document.querySelector('[data-conversation-scroll]');
+    if (scroller !== null) scroller.scrollTop = 0;
+  });
+  await page.waitForTimeout(900);
+}
+
+/** 轮询等待当前对话滚动容器落到最底部。 */
+async function assertChatAtBottom(label: string, timeout = 5000): Promise<void> {
+  const deadline = Date.now() + timeout;
+  let last: { top: number; floor: number } | null = null;
+  while (Date.now() < deadline) {
+    last = await readChatScrollMetrics();
+    if (last !== null && last.top >= last.floor - 2) return;
+    await page.waitForTimeout(150);
+  }
+  throw new Error(`${label} 未滚动到对话底部：${JSON.stringify(last)}`);
 }
 
 /** 从携带指定工具调用的最后一次请求读取工具结果文本与系统提示词。 */
@@ -3114,24 +3150,37 @@ try {
     const replyText = page.getByText('mock：已收到', { exact: true });
     const userRows = page.locator('[data-chat-flow-kind="user"]');
     const receipt = page.getByText('已请求继续生成', { exact: true });
+    const historyLines = Array.from({ length: 32 }, (_, index) => `历史消息占位行 ${index + 1}`);
+    const longMockReply = (headline: string) =>
+      formatMockText([headline, ...historyLines].join('\n\n'));
+    const waitLongReply = (headline: string) =>
+      page
+        .getByText(headline, { exact: true })
+        .last()
+        .waitFor({ state: 'visible', timeout: 30000 });
+    const assertScrollableAtTop = async (label: string) => {
+      await scrollChatToTop();
+      const metrics = await readChatScrollMetrics();
+      assert(metrics !== null && metrics.floor > 0, `${label}前会话应可滚动`);
+      assert(metrics.top < 10, `${label}前应处于对话顶部：${metrics.top}`);
+    };
 
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
     assert.equal(await continueButton.count(), 0, '空白会话不应显示继续三角');
     assert.equal(await sendButton.isDisabled(), true, '空白会话发送按钮应保持禁用');
 
-    await submitPrompt(formatMockText('文本回复触发继续按钮'));
-    await page
-      .getByText('文本回复触发继续按钮', { exact: true })
-      .last()
-      .waitFor({ state: 'visible', timeout: 30000 });
+    await submitPrompt(longMockReply('文本回复触发继续按钮'));
+    await waitLongReply('文本回复触发继续按钮');
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
     assert.equal(await continueButton.isDisabled(), false, '正常完成后继续按钮应可用');
     const repliesBeforeText = await replyText.count();
     const usersBeforeText = await userRows.count();
     const requestsBeforeText = countRequests();
+    await assertScrollableAtTop('文本继续');
     await continueButton.click();
     await waitForLocatorCount(userRows, usersBeforeText + 1, 15000);
+    await assertChatAtBottom('文本继续');
     const continueUserText = (await userRows.last().innerText()).split('\n')[0]?.trim();
     assert.equal(
       continueUserText,
@@ -3144,11 +3193,14 @@ try {
       await page.waitForTimeout(150);
     }
     assert(countRequests() > requestsBeforeText, '点击继续后未产生新的模型请求');
+    await assertChatAtBottom('文本继续回复后');
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
     await page.screenshot({ path: join(shots, 'e17-continue-text.png'), fullPage: true });
 
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
+    await submitPrompt(longMockReply('中止前历史回复'));
+    await waitLongReply('中止前历史回复');
     await submitPrompt(continueAbortCommand);
     const stopButton = page.getByRole('button', { name: '停止生成' }).last();
     await stopButton.waitFor({ state: 'visible', timeout: 15000 });
@@ -3157,8 +3209,10 @@ try {
     await continueButton.waitFor({ state: 'visible', timeout: 20000 });
     const requestsBeforeAbort = countRequests();
     assert.equal(await receipt.count(), 0, '中止继续点击前不应出现空继续回执');
+    await assertScrollableAtTop('中止继续');
     await continueButton.click();
     await receipt.last().waitFor({ state: 'visible', timeout: 15000 });
+    await assertChatAtBottom('中止继续');
     const deadlineAbort = Date.now() + 15000;
     while (Date.now() < deadlineAbort && countRequests() <= requestsBeforeAbort) {
       await page.waitForTimeout(150);
@@ -3168,10 +3222,13 @@ try {
       .getByText('mock：工具返回', { exact: false })
       .last()
       .waitFor({ state: 'visible', timeout: 30000 });
+    await assertChatAtBottom('中止继续回复后');
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
 
     await selectWorkspaceDraft();
     await selectPreset('标准模式');
+    await submitPrompt(longMockReply('报错前历史回复'));
+    await waitLongReply('报错前历史回复');
     await submitPrompt(
       formatMockTurn([
         { kind: 'tool-calls', calls: [{ name: 'read', args: { file_path: 'README.md' } }] },
@@ -3184,8 +3241,10 @@ try {
       .waitFor({ state: 'visible', timeout: 20000 });
     await continueButton.waitFor({ state: 'visible', timeout: 15000 });
     assert.equal(await receipt.count(), 0, '点击前不应出现空继续回执');
+    await assertScrollableAtTop('报错继续');
     await continueButton.click();
     await receipt.last().waitFor({ state: 'visible', timeout: 15000 });
+    await assertChatAtBottom('报错继续');
     await page.screenshot({ path: join(shots, 'e17-continue-empty.png'), fullPage: true });
 
     const continueRowKey = await page.evaluate(() => {

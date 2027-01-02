@@ -318,22 +318,35 @@ describe('installComposerBarPatch', () => {
   });
 });
 
-/** 造一个带事件窗口与假 prompt 的会话绑定。 */
-function makeBinding(entries: readonly ContinueEventEntryLike[]): {
+/** 造一个带事件窗口、假 prompt 与可选本地提交回执的会话绑定。 */
+function makeBinding(
+  entries: readonly ContinueEventEntryLike[],
+  options: { readonly beginSubmission?: boolean } = {},
+): {
   binding: ContinueSessionBindingLike & {
-    session: { prompt: ReturnType<typeof vi.fn> };
+    session: {
+      prompt: ReturnType<typeof vi.fn>;
+      beginSubmission?: ReturnType<typeof vi.fn>;
+    };
   };
   prompt: ReturnType<typeof vi.fn>;
+  beginSubmission: ReturnType<typeof vi.fn>;
+  abandon: ReturnType<typeof vi.fn>;
 } {
   const prompt = vi.fn(async () => ({ ok: true }));
+  const abandon = vi.fn();
+  const beginSubmission = vi.fn(() => ({ requestId: 'request-1', abandon }));
   const binding = {
     eventSource: {
       getSnapshot: () => ({ entries }),
       subscribe: () => () => undefined,
     },
-    session: { prompt },
+    session: {
+      prompt,
+      ...(options.beginSubmission === false ? {} : { beginSubmission }),
+    },
   };
-  return { binding, prompt };
+  return { binding, prompt, beginSubmission, abandon };
 }
 
 /** 造一个手动结算的 Promise。 */
@@ -348,12 +361,13 @@ function deferred<T>() {
 }
 
 describe('performContinueAction', () => {
-  it('最后模型输出为 text 时发送 continue 用户消息', async () => {
-    const { binding, prompt } = makeBinding([
+  it('最后模型输出为 text 时通过本地提交回执发送 continue 用户消息并滚动到底部', async () => {
+    const { binding, prompt, beginSubmission } = makeBinding([
       userEntry(),
       assistantEntry([{ type: 'text', text: '回答' }]),
     ]);
     const retry = vi.fn();
+    const scrollConversation = vi.fn();
 
     const outcome = await performContinueAction({
       sessionId: 'session-text',
@@ -361,12 +375,65 @@ describe('performContinueAction', () => {
       retry,
       failureSeq: 5,
       synthetic: false,
+      scrollConversation,
     });
 
     expect(CONTINUE_MESSAGE).toBe('continue');
     expect(outcome).toBe('send-continue-message');
-    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: 'continue' }], 'queue');
+    expect(beginSubmission).toHaveBeenCalledWith({
+      mode: 'queue',
+      text: 'continue',
+      attachments: [],
+    });
+    expect(prompt).toHaveBeenCalledWith(
+      [{ type: 'text', text: 'continue' }],
+      'queue',
+      undefined,
+      'request-1',
+    );
     expect(retry).not.toHaveBeenCalled();
+    expect(scrollConversation).toHaveBeenCalledWith('session-text');
+  });
+
+  it('文本继续缺少本地提交接口时直接发送并滚动到底部', async () => {
+    const { binding, prompt } = makeBinding(
+      [userEntry(), assistantEntry([{ type: 'text', text: '回答' }])],
+      { beginSubmission: false },
+    );
+    const scrollConversation = vi.fn();
+
+    await performContinueAction({
+      sessionId: 'session-text-fallback',
+      binding,
+      failureSeq: 5,
+      synthetic: false,
+      scrollConversation,
+    });
+
+    expect(prompt).toHaveBeenCalledWith([{ type: 'text', text: 'continue' }], 'queue');
+    expect(scrollConversation).toHaveBeenCalledWith('session-text-fallback');
+  });
+
+  it('文本继续发送异常时释放本地提交回执且不滚动', async () => {
+    const { binding, prompt, abandon } = makeBinding([
+      userEntry(),
+      assistantEntry([{ type: 'text', text: '回答' }]),
+    ]);
+    prompt.mockRejectedValueOnce(new Error('network'));
+    const scrollConversation = vi.fn();
+
+    await expect(
+      performContinueAction({
+        sessionId: 'session-text-error',
+        binding,
+        failureSeq: 5,
+        synthetic: false,
+        scrollConversation,
+      }),
+    ).rejects.toThrow('network');
+
+    expect(abandon).toHaveBeenCalledTimes(1);
+    expect(scrollConversation).not.toHaveBeenCalled();
   });
 
   it('最后输出非 text 且为合成判定时通过宿主路由提交空继续请求', async () => {
@@ -379,6 +446,7 @@ describe('performContinueAction', () => {
     ]);
     const retry = vi.fn();
     const submitEmptyContinue = vi.fn(async () => undefined);
+    const scrollConversation = vi.fn();
 
     const outcome = await performContinueAction({
       sessionId: 'session-empty',
@@ -387,12 +455,14 @@ describe('performContinueAction', () => {
       failureSeq: -1,
       synthetic: true,
       submitEmptyContinue,
+      scrollConversation,
     });
 
     expect(outcome).toBe('submit-empty-continue');
     expect(submitEmptyContinue).toHaveBeenCalledWith('session-empty');
     expect(prompt).not.toHaveBeenCalled();
     expect(retry).not.toHaveBeenCalled();
+    expect(scrollConversation).toHaveBeenCalledWith('session-empty');
   });
 
   it('空继续请求失败时释放防重状态并在结算后允许重试', async () => {
@@ -404,6 +474,7 @@ describe('performContinueAction', () => {
       .fn<(sessionId: string) => Promise<unknown>>()
       .mockRejectedValueOnce(new Error('route failed'))
       .mockResolvedValue({ ok: true });
+    const scrollConversation = vi.fn();
 
     await expect(
       performContinueAction({
@@ -412,8 +483,10 @@ describe('performContinueAction', () => {
         failureSeq: -1,
         synthetic: true,
         submitEmptyContinue,
+        scrollConversation,
       }),
     ).rejects.toThrow('route failed');
+    expect(scrollConversation).not.toHaveBeenCalled();
     expect(
       await performContinueAction({
         sessionId: 'session-route-retry',
@@ -421,9 +494,12 @@ describe('performContinueAction', () => {
         failureSeq: -1,
         synthetic: true,
         submitEmptyContinue,
+        scrollConversation,
       }),
     ).toBe('submit-empty-continue');
     expect(submitEmptyContinue).toHaveBeenCalledTimes(2);
+    expect(scrollConversation).toHaveBeenCalledTimes(1);
+    expect(scrollConversation).toHaveBeenCalledWith('session-route-retry');
   });
 
   it('非 text 且宿主给出真实失败序号时沿用宿主继续', async () => {
@@ -432,6 +508,7 @@ describe('performContinueAction', () => {
       eventEntry({ type: 'assistant/attempt', seq: 2, data: {} }),
     ]);
     const retry = vi.fn();
+    const scrollConversation = vi.fn();
 
     const outcome = await performContinueAction({
       sessionId: 'session-host-retry',
@@ -439,11 +516,13 @@ describe('performContinueAction', () => {
       retry,
       failureSeq: 9,
       synthetic: false,
+      scrollConversation,
     });
 
     expect(outcome).toBe('host-retry');
     expect(retry).toHaveBeenCalledWith(9);
     expect(prompt).not.toHaveBeenCalled();
+    expect(scrollConversation).toHaveBeenCalledWith('session-host-retry');
   });
 
   it('继续请求在途时拒绝重复提交并在结算后释放', async () => {
@@ -488,22 +567,27 @@ describe('performContinueAction', () => {
       assistantEntry([{ type: 'text', text: '回答' }]),
     ]);
     prompt.mockRejectedValueOnce(new Error('network'));
+    const scrollConversation = vi.fn();
     await expect(
       performContinueAction({
         sessionId: 'session-failed',
         binding,
         failureSeq: -1,
         synthetic: true,
+        scrollConversation,
       }),
     ).rejects.toThrow('network');
+    expect(scrollConversation).not.toHaveBeenCalled();
     expect(
       await performContinueAction({
         sessionId: 'session-failed',
         binding,
         failureSeq: -1,
         synthetic: true,
+        scrollConversation,
       }),
     ).toBe('send-continue-message');
+    expect(scrollConversation).toHaveBeenCalledWith('session-failed');
 
     const empty = makeBinding([]);
     expect(
@@ -512,9 +596,11 @@ describe('performContinueAction', () => {
         binding: empty.binding,
         failureSeq: -1,
         synthetic: true,
+        scrollConversation,
       }),
     ).toBe('skipped');
     expect(empty.prompt).not.toHaveBeenCalled();
+    expect(scrollConversation).toHaveBeenCalledTimes(1);
   });
 });
 

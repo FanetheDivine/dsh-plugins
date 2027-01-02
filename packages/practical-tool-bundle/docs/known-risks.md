@@ -71,6 +71,8 @@
 
 - 输入框包装依赖宿主 `conversation.composer.bar` 单条目槽位、内置条目 `module` 为 `@deepseek-ai/dsh-client-ui-conversation`，以及宿主输入框的 `useProjection('conversationContinuation')` 与 `retry` 注入契约；宿主改包名、拆分输入框或改变继续投影形状时包装跳过并恢复原生输入框。
 - 继续状态判定依赖宿主事件窗口的 `user/message`、`assistant/message`、`assistant/attempt` 与 `message.content` 块结构；宿主调整事件结构时可能误判最后输出类型。
+- 文本继续依赖宿主公开 `SessionFace.beginSubmission` 与携带 `requestId` 的 `prompt` 让聊天视图按本人输入滚动；接口缺失时退回直接 `prompt` 并仍由本包滚动容器定位回到底部。
+- 自动回到底部依赖当前会话输入框卡片 `data-composer-session` 与祖先 `[data-conversation-scroll]` 属性；宿主调整属性名或移除滚动容器时跳过滚动，继续动作本身不受影响。
 - 宿主公开 `session.prompt` 只接受可继续报错会话的空请求；其它非 text 状态由本包宿主路由调用 `sessionController.resolveAgent`、`Agent.runMaintenance` 与 `Agent.followup` 提交空 `retry` 用户消息。宿主调整这些接口或空 retry 消息投影时，继续失败并记录前端告警，不发送文本消息。
 - 继续按钮仅在宿主输入框自身允许继续的空闲条件下显示，运行中、草稿、附件、队列、阻止、无权限与子代理会话保持原生行为。
 
