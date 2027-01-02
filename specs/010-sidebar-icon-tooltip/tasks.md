@@ -47,13 +47,13 @@ description: "Task list for unified left sidebar icon tooltip behavior"
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T008 [P] [US2] `[Real-Device: DSH]` Extend `packages/better-mcp/rdt/browser-test.ts` C1 to assert the sidebar button has no `title` attribute and hovering renders exactly one visible `role="tooltip"` element.
-- [ ] T009 [P] [US2] `[Real-Device: DSH]` Extend `packages/practical-tool-bundle/rdt/browser-test.ts` C1 to assert both sidebar buttons have no `title` attribute, their icon SVGs contain no `<title>` element, and hovering renders exactly one visible `role="tooltip"` element.
+- [X] T008 [P] [US2] `[Real-Device: DSH]` Extend `packages/better-mcp/rdt/browser-test.ts` C1 to assert the sidebar button has no `title` attribute and hovering renders exactly one visible `role="tooltip"` element.
+- [X] T009 [P] [US2] `[Real-Device: DSH]` Extend `packages/practical-tool-bundle/rdt/browser-test.ts` C1 to assert both sidebar buttons have no `title` attribute, their icon SVGs contain no `<title>` element, and hovering renders exactly one visible `role="tooltip"` element.
 
 ### Implementation for User Story 2
 
-- [ ] T010 [P] [US2] Remove the native `title` attribute from the sidebar button in `packages/better-mcp/src/client/index.tsx`, keeping `aria-label` as the accessible name.
-- [ ] T011 [P] [US2] Remove the `<title>Restart</title>` element from `RestartIcon` in `packages/practical-tool-bundle/src/client/restart.tsx`, keeping the SVG `aria-hidden` and the button `aria-label`.
+- [X] T010 [P] [US2] Remove the native `title` attribute from the sidebar button in `packages/better-mcp/src/client/index.tsx`, keeping `aria-label` as the accessible name.
+- [X] T011 [P] [US2] Remove the `<title>Restart</title>` element from `RestartIcon` in `packages/practical-tool-bundle/src/client/restart.tsx`, keeping the SVG `aria-hidden` and the button `aria-label`.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-better-mcp full-check`, `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, `pnpm format`, and commit Phase 2 with `[X]` markers.
 

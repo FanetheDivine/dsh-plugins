@@ -814,7 +814,9 @@ const expectSidebarTooltip = async (
   const bubble = page.locator('[role="tooltip"]').first();
   await bubble.waitFor({ state: 'visible', timeout: 150 });
   const elapsed = Date.now() - started;
+  const count = await page.locator('[role="tooltip"]').count();
   assert(elapsed <= 150, `侧栏提示出现过慢：${elapsed}ms`);
+  assert.equal(count, 1, `悬停时应只显示一个提示气泡：${count}`);
   assert.equal((await bubble.textContent())?.trim(), label, '侧栏提示文案与无障碍名称不一致');
   assert.equal(await bubble.getAttribute('data-side'), side, `侧栏提示方向不符：expected=${side}`);
 };
@@ -893,11 +895,17 @@ try {
     assert.equal(await sweepButton.count(), 1, '清理会话按钮数量不为 1');
     assert.equal(await restartButton.count(), 1, '重启按钮数量不为 1');
     for (const button of [sweepButton, restartButton]) {
+      if ((await button.getAttribute('title')) !== null) {
+        throw new Error('侧栏按钮不应携带原生 title 属性');
+      }
+      assert.equal(await button.locator('svg title').count(), 0, '侧栏图标不应包含 SVG title 元素');
       await expectSidebarTooltip(button, 'top', () => button.hover());
       await page.mouse.move(0, 0);
       await page.waitForTimeout(50);
       await page.keyboard.press('Shift');
       await expectSidebarTooltip(button, 'top', () => button.focus());
+      await button.evaluate((el) => (el as HTMLElement).blur());
+      await page.waitForTimeout(50);
     }
     await page.screenshot({ path: join(shots, 'c1-sidebar.png'), fullPage: true });
     return { sweeper: true, restart: true };

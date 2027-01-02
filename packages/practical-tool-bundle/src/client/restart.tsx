@@ -289,7 +289,6 @@ function RestartIcon({ size = 16, spinning = false }: { size?: number; spinning?
       strokeLinejoin="round"
       aria-hidden
     >
-      <title>Restart</title>
       {spinning ? (
         <g>
           <animateTransform

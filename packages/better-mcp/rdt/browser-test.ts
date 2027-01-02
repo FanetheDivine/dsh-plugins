@@ -40,6 +40,9 @@ async function main(): Promise<void> {
       async () => {
         const sidebarBtn = page.locator('.better-mcp-sidebar-action').first();
         await sidebarBtn.waitFor({ state: 'visible', timeout: 30_000 });
+        if ((await sidebarBtn.getAttribute('title')) !== null) {
+          throw new Error('侧栏按钮不应携带原生 title 属性');
+        }
         const expandedLabel = (await sidebarBtn.getAttribute('aria-label')) ?? '';
         const expectTooltip = async (side: string, trigger: () => Promise<void>): Promise<void> => {
           const started = Date.now();
@@ -47,9 +50,11 @@ async function main(): Promise<void> {
           const bubble = page.locator('[role="tooltip"]').first();
           await bubble.waitFor({ state: 'visible', timeout: 150 });
           const elapsed = Date.now() - started;
+          const count = await page.locator('[role="tooltip"]').count();
           const text = (await bubble.textContent())?.trim();
           const actualSide = await bubble.getAttribute('data-side');
           if (elapsed > 150) throw new Error(`侧栏提示出现过慢：${elapsed}ms`);
+          if (count !== 1) throw new Error(`悬停时应只显示一个提示气泡：${count}`);
           if (text !== expandedLabel) {
             throw new Error(`侧栏提示文案异常：expected=${expandedLabel}, actual=${String(text)}`);
           }

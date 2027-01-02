@@ -56,7 +56,6 @@ export function SidebarButton({
         <button
           type="button"
           className="better-mcp-sidebar-action"
-          title={label}
           aria-label={label}
           data-attention={needsAuth || undefined}
           onClick={onOpen}
