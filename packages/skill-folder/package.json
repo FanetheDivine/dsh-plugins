@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-skill-folder",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "type": "module",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",

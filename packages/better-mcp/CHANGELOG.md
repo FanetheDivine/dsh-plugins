@@ -1,5 +1,11 @@
 # dsh-plugin-better-mcp
 
+## 0.1.16
+
+### Patch Changes
+
+- 88ea1c7: 统一侧栏图标为立即显示的宿主 Tooltip，并移除原生 title 提示
+
 ## 0.1.15
 
 ### Patch Changes

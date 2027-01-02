@@ -1,5 +1,12 @@
 # dsh-plugin-practical-tool-bundle
 
+## 2.1.1
+
+### Patch Changes
+
+- d4efefb: 继续会话后自动滚动到对话底部
+- 88ea1c7: 统一侧栏图标为立即显示的宿主 Tooltip，并移除原生 title 提示
+
 ## 2.1.0
 
 ### Minor Changes
