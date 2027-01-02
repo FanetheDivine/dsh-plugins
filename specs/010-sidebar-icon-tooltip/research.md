@@ -17,4 +17,32 @@
 
 ## Technical Decisions
 
-<!-- 待 /speckit-plan 补充 -->
+### Decision 1: 统一使用宿主 Tooltip 立即提示
+
+- **Decision**: 4 个侧栏图标入口统一包裹宿主 `Tooltip`，显式设置 `delayMs={0}`、`focusDelayMs={0}`、`portal`，方向取 `side={wide ? 'top' : 'right'}`。
+- **Rationale**: 宿主 `Tooltip` 已具备 0ms 延迟、焦点触发、门户渲染、视口适配与主题样式；显式配置让四个入口行为一致并可被真机断言。
+- **Alternatives considered**: 自定义 CSS 提示需要重做定位、主题与无障碍逻辑；保留各入口现有延迟或不一致方向无法满足统一要求。
+
+### Decision 2: 移除原生 title 与 SVG title
+
+- **Decision**: 删除 `better-mcp` 侧栏按钮的 `title` 属性与 `restart` 图标内部的 `<title>Restart</title>`，无障碍名称统一由按钮 `aria-label` 提供。
+- **Rationale**: 浏览器原生提示延迟出现且样式不受宿主控制，会与宿主 Tooltip 重叠；`aria-label` 已完整表达按钮用途。
+- **Alternatives considered**: 保留 `title` 会让悬停时同时出现两层提示；删除 `aria-label` 会丢失无障碍名称。
+
+### Decision 3: 统一入口包裹与窄栏纵向排列
+
+- **Decision**: 4 个入口根节点统一标记 `data-dsh-part="entry"` 与 `data-rail={wide ? undefined : 'rail'}`，准入包裹层承载窄栏标记；窄栏纵向排列样式由每个入口注入同一条通用选择器规则 `[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part="entry"][data-rail="rail"])`。清理会话按钮补充 `wide` 参数与入口包裹层。
+- **Rationale**: 任一插件单独启用时都能让底部动作区纵向排列，不依赖其他插件注入的样式；通用选择器避免样式与具体插件类名耦合。
+- **Alternatives considered**: 新增跨包共享包会引入发布与依赖管理成本；各插件按自身类名写规则在只启用清理会话按钮时不会生效。
+
+### Decision 4: 用隔离真机断言覆盖前端配置
+
+- **Decision**: 不新增假 DOM 或静态源码断言单测，改为扩展三个包 `rdt/browser-test.ts` 的现有侧栏用例并同步 `rdt/cases.md`。
+- **Rationale**: 遵循宪章原则 II；提示时机、方向、DOM 属性与窄栏布局只能在真实宿主与浏览器中可靠验证。
+- **Alternatives considered**: 组件 props 单测需要假 DOM 或静态 HTML 断言，违反测试原则且无法覆盖真实渲染行为。
+
+### Decision 5: 保持现有字典与依赖外置
+
+- **Decision**: 复用各包现有 `sidebar.shortcut`、`title`、`sidebarNeedsAuth`、`action.label`、`restart.label` 等 `zh` / `en` 键；不新增依赖，`better-mcp` 与 `practical-tool-bundle` 从 `@deepseek-ai/dsh-client-ui-primitives` 根入口导入 `Tooltip`，`skill-folder` 保持 `/client` 入口。
+- **Rationale**: 保持双语键集一致与现有构建平台种子匹配，避免意外内联宿主模块或修改锁文件。
+- **Alternatives considered**: 新增提示文案键会造成三包字典与测试同步扩散；为 `/client` 新增平台种子需要调整构建配置，超出需求范围。
