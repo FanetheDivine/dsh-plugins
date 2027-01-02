@@ -200,7 +200,7 @@ Figma 默认回调与显式 `oauth.redirectUri` 都使用临时回环监听；10
 | 功能 | 等待的服务 | 注册内容 |
 | --- | --- | --- |
 | 字典 | `locale` | `locale.register` 注册 `dsh-plugin-better-mcp` 命名空间的中英文字典 |
-| 侧栏动作 | `slots`、`locale`、`pluginNavigation` | `sidebar.footer.action`，id `better-mcp`、order 52，调用 `openBundle` 打开组合包页并显示待鉴权状态 |
+| 侧栏动作 | `slots`、`locale`、`pluginNavigation` | `sidebar.footer.action`，id `better-mcp`、order 52，调用 `openBundle` 打开组合包页，显示待鉴权状态与宿主 `Tooltip` 提示 |
 | 配置页 | `slots`、`locale` | `plugins.bundle.config`，键 `dsh-plugin-better-mcp`，内联渲染配置面板 |
 
 - 服务缺失时只跳过对应功能，其余功能照常加载。
@@ -208,6 +208,8 @@ Figma 默认回调与显式 `oauth.redirectUri` 都使用临时回环监听；10
 - 回调内的资源经 `ctx.effect` 或 `ctx.slots.inject` 登记，卸载时清理。
 
 配置页使用 `McpPanel` 调用插件自己的 `/api` 路由。面板与侧栏分别每 10 秒串行读取状态，卸载后停止；面板快照序号防止旧响应覆盖新状态。侧栏存在待鉴权服务器时图标显示纯警告色。
+
+侧栏按钮使用宿主 `Tooltip`，悬停与键盘聚焦立即显示与 `aria-label` 一致的提示：展开侧栏时位于图标上方，窄栏时位于图标右侧，弹层挂载到 `document.body`。入口包裹层带 `data-dsh-part="entry"` 与 `data-rail`，窄栏下页脚动作纵向居中排列。按钮与图标不携带原生 `title` 提示。
 
 ## 数据流
 

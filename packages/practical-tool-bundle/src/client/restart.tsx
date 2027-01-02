@@ -202,7 +202,7 @@ const styles = {
 
 /** 折叠栏把页脚动作排成纵向一列，手机断点把整块排到紧凑条目之前。 */
 const RAIL_CSS = [
-  '[data-sidebar-collapsed] [class*="footerActions"]:has(.dsrr-entry[data-rail="rail"]) {',
+  '[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part="entry"][data-rail="rail"]) {',
   '  flex-direction: column;',
   '  align-items: center;',
   '  gap: 4px;',
@@ -289,7 +289,6 @@ function RestartIcon({ size = 16, spinning = false }: { size?: number; spinning?
       strokeLinejoin="round"
       aria-hidden
     >
-      <title>Restart</title>
       {spinning ? (
         <g>
           <animateTransform
@@ -438,7 +437,14 @@ export function RestartButton({ wide, t }: RestartButtonProps) {
         data-dsh-part="entry"
         data-rail={wide ? undefined : 'rail'}
       >
-        <Tooltip portal label={label} side="top" disabled={showDialog || showOverlay}>
+        <Tooltip
+          portal
+          label={label}
+          side={wide ? 'top' : 'right'}
+          delayMs={0}
+          focusDelayMs={0}
+          disabled={showDialog || showOverlay}
+        >
           <Button
             ref={triggerRef}
             variant="ghost"

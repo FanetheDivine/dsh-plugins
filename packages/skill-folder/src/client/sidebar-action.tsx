@@ -39,7 +39,7 @@ export const sidebarActionStyleText = String.raw`
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
-[data-sidebar-collapsed] [class*="footerActions"]:has(.sf-sidebar-entry[data-rail='rail']) {
+[data-sidebar-collapsed] [class*="footerActions"]:has([data-dsh-part='entry'][data-rail='rail']) {
   flex-direction: column;
   align-items: center;
   gap: 4px;
@@ -52,7 +52,7 @@ export function SidebarAction({ t, wide, openConfig }: SidebarActionProps): JSX.
   return (
     <div className="sf-sidebar-entry" data-dsh-part="entry" data-rail={wide ? undefined : 'rail'}>
       <style data-skill-folder-sidebar-styles="">{sidebarActionStyleText}</style>
-      <Tooltip label={label} side={wide ? 'top' : 'right'} delayMs={500} portal>
+      <Tooltip label={label} side={wide ? 'top' : 'right'} delayMs={0} focusDelayMs={0} portal>
         <button
           type="button"
           className="sf-sidebar-action"

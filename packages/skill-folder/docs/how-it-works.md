@@ -111,7 +111,7 @@
 前端通过 `src/client/register.ts` 按服务分组注册三个浏览器能力：
 
 - `locale`：注册 `dsh-plugin-skill-folder` 命名空间的中英文字典。
-- `slots`、`locale`、`pluginNavigation`：向 `sidebar.footer.action` 注册 `id: 'skill-folder'`、`order: 53` 的快捷按钮（`src/client/sidebar-action.tsx`），采用宿主内置 `IconSkillOutlineRegular` 图标与 `Tooltip`，点击后调用 `pluginNavigation.openBundle('dsh-plugin-skill-folder')` 打开插件详情「设置」标签页。
+- `slots`、`locale`、`pluginNavigation`：向 `sidebar.footer.action` 注册 `id: 'skill-folder'`、`order: 53` 的快捷按钮（`src/client/sidebar-action.tsx`），采用宿主内置 `IconSkillOutlineRegular` 图标与 `Tooltip`，悬停与键盘聚焦立即显示与 `aria-label` 一致的提示：展开侧栏时位于图标上方，窄栏时位于图标右侧且页脚动作纵向居中排列；入口包裹层带 `data-dsh-part="entry"` 与 `data-rail`，按钮与图标不携带原生 `title` 提示。点击后调用 `pluginNavigation.openBundle('dsh-plugin-skill-folder')` 打开插件详情「设置」标签页。
 - `slots`、`locale`、`configForms`：将 `FolderPage` 注册到 `plugins.bundle.config`（键为包名 `dsh-plugin-skill-folder`），直接展示在插件详情「设置」标签页的「包含的组件」上方；表单实例随槽位生命周期创建与释放。
 
 各功能独立等待各自依赖的服务；服务缺失时只跳过对应能力，其余能力照常运行。
