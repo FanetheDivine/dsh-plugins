@@ -438,7 +438,14 @@ export function RestartButton({ wide, t }: RestartButtonProps) {
         data-dsh-part="entry"
         data-rail={wide ? undefined : 'rail'}
       >
-        <Tooltip portal label={label} side="top" disabled={showDialog || showOverlay}>
+        <Tooltip
+          portal
+          label={label}
+          side={wide ? 'top' : 'right'}
+          delayMs={0}
+          focusDelayMs={0}
+          disabled={showDialog || showOverlay}
+        >
           <Button
             ref={triggerRef}
             variant="ghost"

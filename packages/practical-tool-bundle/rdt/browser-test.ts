@@ -802,6 +802,23 @@ async function clickMention(row: Locator) {
 const sweepButton = page.locator('button[aria-label="清理会话"]');
 const restartButton = page.locator('button[aria-label="重启 DSH"]');
 
+/** 断言侧栏按钮提示立即出现、文案与无障碍名称一致且方向符合侧栏状态。 */
+const expectSidebarTooltip = async (
+  button: Locator,
+  side: string,
+  trigger: () => Promise<void>,
+): Promise<void> => {
+  const label = (await button.getAttribute('aria-label')) ?? '';
+  const started = Date.now();
+  await trigger();
+  const bubble = page.locator('[role="tooltip"]').first();
+  await bubble.waitFor({ state: 'visible', timeout: 150 });
+  const elapsed = Date.now() - started;
+  assert(elapsed <= 150, `侧栏提示出现过慢：${elapsed}ms`);
+  assert.equal((await bubble.textContent())?.trim(), label, '侧栏提示文案与无障碍名称不一致');
+  assert.equal(await bubble.getAttribute('data-side'), side, `侧栏提示方向不符：expected=${side}`);
+};
+
 const consoleErrors: string[] = [];
 page.on('console', (message) => {
   if (message.type() === 'error') consoleErrors.push(message.text());
@@ -875,6 +892,13 @@ try {
     await restartButton.waitFor({ state: 'visible', timeout: 30000 });
     assert.equal(await sweepButton.count(), 1, '清理会话按钮数量不为 1');
     assert.equal(await restartButton.count(), 1, '重启按钮数量不为 1');
+    for (const button of [sweepButton, restartButton]) {
+      await expectSidebarTooltip(button, 'top', () => button.hover());
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(50);
+      await page.keyboard.press('Shift');
+      await expectSidebarTooltip(button, 'top', () => button.focus());
+    }
     await page.screenshot({ path: join(shots, 'c1-sidebar.png'), fullPage: true });
     return { sweeper: true, restart: true };
   });
@@ -884,7 +908,15 @@ try {
     assert(alphaOf(idle) < 0.02, `清理会话按钮静止时背景不透明：${idle}`);
 
     const hovered = async (locator: Locator): Promise<string> => {
+      const label = (await locator.getAttribute('aria-label')) ?? '';
+      const started = Date.now();
       await locator.hover();
+      const bubble = page.locator('[role="tooltip"]').first();
+      await bubble.waitFor({ state: 'visible', timeout: 150 });
+      const elapsed = Date.now() - started;
+      assert(elapsed <= 150, `侧栏提示出现过慢：${elapsed}ms`);
+      assert.equal((await bubble.textContent())?.trim(), label, '侧栏提示文案与无障碍名称不一致');
+      assert.equal(await bubble.getAttribute('data-side'), 'top', '展开侧栏提示方向应为 top');
       await page.waitForTimeout(200);
       return locator.evaluate((el) => getComputedStyle(el).backgroundColor);
     };
@@ -951,6 +983,15 @@ try {
       );
     }
     await page.waitForTimeout(220);
+    await page.locator('.dsrr-entry[data-rail="rail"]').first().waitFor({
+      state: 'visible',
+      timeout: 10_000,
+    });
+    for (const button of [sweepButton, restartButton]) {
+      await expectSidebarTooltip(button, 'right', () => button.hover());
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(50);
+    }
     await sidebarToggle.click();
     await page.waitForTimeout(150);
     const reopenedWide = await page.evaluate(() => {

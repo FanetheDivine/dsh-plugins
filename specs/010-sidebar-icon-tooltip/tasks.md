@@ -23,16 +23,16 @@ description: "Task list for unified left sidebar icon tooltip behavior"
 
 > **Write tests FIRST and verify they FAIL before implementation (Constitution Principle II)**
 
-- [ ] T001 [P] [US1] `[Real-Device: DSH]` Extend `packages/better-mcp/rdt/browser-test.ts` C1 to hover and keyboard-focus the sidebar button, assert the tooltip appears within 100ms with text equal to `aria-label`, `data-side="top"` when expanded and `data-side="right"` in the collapsed rail.
-- [ ] T002 [P] [US1] `[Real-Device: DSH]` Extend `packages/skill-folder/rdt/browser-test.ts` C0 to assert the hover tooltip appears within 100ms, keyboard focus shows the tooltip immediately, and the collapsed rail tooltip uses `data-side="right"`.
-- [ ] T003 [P] [US1] `[Real-Device: DSH]` Extend `packages/practical-tool-bundle/rdt/browser-test.ts` C1, C2 and C3 to assert both sidebar buttons show an immediate tooltip with text equal to `aria-label` on hover and focus, `data-side="top"` when expanded and `data-side="right"` in the collapsed rail.
+- [X] T001 [P] [US1] `[Real-Device: DSH]` Extend `packages/better-mcp/rdt/browser-test.ts` C1 to hover and keyboard-focus the sidebar button, assert the tooltip appears within 100ms with text equal to `aria-label`, `data-side="top"` when expanded and `data-side="right"` in the collapsed rail.
+- [X] T002 [P] [US1] `[Real-Device: DSH]` Extend `packages/skill-folder/rdt/browser-test.ts` C0 to assert the hover tooltip appears within 100ms, keyboard focus shows the tooltip immediately, and the collapsed rail tooltip uses `data-side="right"`.
+- [X] T003 [P] [US1] `[Real-Device: DSH]` Extend `packages/practical-tool-bundle/rdt/browser-test.ts` C1, C2 and C3 to assert both sidebar buttons show an immediate tooltip with text equal to `aria-label` on hover and focus, `data-side="top"` when expanded and `data-side="right"` in the collapsed rail.
 
 ### Implementation for User Story 1
 
-- [ ] T004 [P] [US1] Wrap the sidebar button in `packages/better-mcp/src/client/index.tsx` with host `Tooltip` from `@deepseek-ai/dsh-client-ui-primitives`, using the same label as `aria-label`, `portal`, `side={wide ? 'top' : 'right'}`, `delayMs={0}` and `focusDelayMs={0}`.
-- [ ] T005 [P] [US1] Change the sidebar `Tooltip` in `packages/skill-folder/src/client/sidebar-action.tsx` to `delayMs={0}` and `focusDelayMs={0}`, keeping `portal` and `side={wide ? 'top' : 'right'}`.
-- [ ] T006 [P] [US1] Update the restart button `Tooltip` in `packages/practical-tool-bundle/src/client/restart.tsx` to `side={wide ? 'top' : 'right'}`, `delayMs={0}` and `focusDelayMs={0}`, keeping `portal` and existing suppression when the dialog or overlay is open.
-- [ ] T007 [US1] Extend `SweepButtonProps` and `SweepButton` in `packages/practical-tool-bundle/src/client/sweeper.tsx` with the slot `wide` flag and set its `Tooltip` to `side={wide ? 'top' : 'right'}`, `delayMs={0}` and `focusDelayMs={0}`, keeping `portal` and suppression while the panel is open.
+- [X] T004 [P] [US1] Wrap the sidebar button in `packages/better-mcp/src/client/index.tsx` with host `Tooltip` from `@deepseek-ai/dsh-client-ui-primitives`, using the same label as `aria-label`, `portal`, `side={wide ? 'top' : 'right'}`, `delayMs={0}` and `focusDelayMs={0}`.
+- [X] T005 [P] [US1] Change the sidebar `Tooltip` in `packages/skill-folder/src/client/sidebar-action.tsx` to `delayMs={0}` and `focusDelayMs={0}`, keeping `portal` and `side={wide ? 'top' : 'right'}`.
+- [X] T006 [P] [US1] Update the restart button `Tooltip` in `packages/practical-tool-bundle/src/client/restart.tsx` to `side={wide ? 'top' : 'right'}`, `delayMs={0}` and `focusDelayMs={0}`, keeping `portal` and existing suppression when the dialog or overlay is open.
+- [X] T007 [US1] Extend `SweepButtonProps` and `SweepButton` in `packages/practical-tool-bundle/src/client/sweeper.tsx` with the slot `wide` flag and set its `Tooltip` to `side={wide ? 'top' : 'right'}`, `delayMs={0}` and `focusDelayMs={0}`, keeping `portal` and suppression while the panel is open.
 
 **Checkpoint**: Run `pnpm --filter dsh-plugin-better-mcp full-check`, `pnpm --filter dsh-plugin-skill-folder full-check`, `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, `pnpm format`, and commit Phase 1 with `[X]` markers.
 

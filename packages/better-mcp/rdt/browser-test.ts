@@ -40,6 +40,28 @@ async function main(): Promise<void> {
       async () => {
         const sidebarBtn = page.locator('.better-mcp-sidebar-action').first();
         await sidebarBtn.waitFor({ state: 'visible', timeout: 30_000 });
+        const expandedLabel = (await sidebarBtn.getAttribute('aria-label')) ?? '';
+        const expectTooltip = async (side: string, trigger: () => Promise<void>): Promise<void> => {
+          const started = Date.now();
+          await trigger();
+          const bubble = page.locator('[role="tooltip"]').first();
+          await bubble.waitFor({ state: 'visible', timeout: 150 });
+          const elapsed = Date.now() - started;
+          const text = (await bubble.textContent())?.trim();
+          const actualSide = await bubble.getAttribute('data-side');
+          if (elapsed > 150) throw new Error(`侧栏提示出现过慢：${elapsed}ms`);
+          if (text !== expandedLabel) {
+            throw new Error(`侧栏提示文案异常：expected=${expandedLabel}, actual=${String(text)}`);
+          }
+          if (actualSide !== side) {
+            throw new Error(`侧栏提示方向异常：expected=${side}, actual=${String(actualSide)}`);
+          }
+        };
+        await expectTooltip('top', () => sidebarBtn.hover());
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(50);
+        await page.keyboard.press('Shift');
+        await expectTooltip('top', () => sidebarBtn.focus());
         await sidebarBtn.click();
 
         const detail = page.locator(`[data-plugin-detail="${plugin}"]`);
@@ -52,6 +74,18 @@ async function main(): Promise<void> {
         const enabled = (await toggle.first().getAttribute('aria-checked')) === 'true';
         await session.screenshot('c1-bundle-config.png');
         if (!enabled) throw new Error(`${plugin} 的启用开关为关闭状态`);
+
+        const sidebarToggle = page.locator('[data-sidebar-toggle]').first();
+        await sidebarToggle.click();
+        await page.locator('.better-mcp-entry[data-rail="rail"]').first().waitFor({
+          state: 'visible',
+          timeout: 10_000,
+        });
+        await page.waitForTimeout(300);
+        await expectTooltip('right', () => sidebarBtn.hover());
+        await page.mouse.move(0, 0);
+        await sidebarToggle.click();
+        await page.waitForTimeout(300);
         return { plugin, directBundleConfig: true, enabled };
       },
     );

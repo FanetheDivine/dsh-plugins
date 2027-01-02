@@ -12,8 +12,8 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 // Type-only：拉取 ctx.slots 服务。
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
-// Type-only：拉取 sidebar.footer.action 槽位声明。
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
+// Type-only：拉取 sidebar.footer.action 槽位声明与 owner props。
+import type { SidebarFooterActionOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -62,8 +62,8 @@ export interface SweepApi {
   sweep(): Promise<SweepOutcome>;
 }
 
-/** 扫帚按钮的属性；文案座由槽位绑定。 */
-export interface SweepButtonProps {
+/** 扫帚按钮的属性；文案座与侧栏宽度由槽位绑定。 */
+export interface SweepButtonProps extends SidebarFooterActionOwnerProps {
   t: TranslateNS<typeof NS>;
   api: SweepApi;
 }
@@ -399,7 +399,7 @@ export function SweepPanel({ t, api, anchor, onClose }: SweepPanelProps): ReactN
 }
 
 /** 侧栏底部的扫帚按钮；打开时挂载 {@link SweepPanel}。 */
-export function SweepButton({ t, api }: SweepButtonProps): ReactNode {
+export function SweepButton({ wide, t, api }: SweepButtonProps): ReactNode {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<SweepAnchor | null>(null);
   const [hover, setHover] = useState(false);
@@ -420,7 +420,14 @@ export function SweepButton({ t, api }: SweepButtonProps): ReactNode {
 
   return (
     <>
-      <Tooltip portal label={t('action.label')} side="top" disabled={open}>
+      <Tooltip
+        portal
+        label={t('action.label')}
+        side={wide ? 'top' : 'right'}
+        delayMs={0}
+        focusDelayMs={0}
+        disabled={open}
+      >
         <Button
           ref={buttonRef}
           variant="ghost"
