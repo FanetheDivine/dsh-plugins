@@ -57,8 +57,8 @@ packages/practical-tool-bundle/
 
 ## Function Boundaries & Testability
 
-- `[Unit: Function I/O]` `performContinueAction(...)`：假会话断言文本路径调用 `beginSubmission` 并携带 `requestId` 调用 `prompt`、失败时释放回执、返回结算结果；`beginSubmission` 缺失时直接调用 `prompt`。
-- `[Unit: Function I/O]` `scrollConversationToBottom(sessionId, root?)`：接收假文档或元素提供器，断言按会话卡片定位 `[data-conversation-scroll]` 并写入最底偏移，找不到容器时静默跳过。
+- `[Unit: Function I/O]` `performContinueAction(...)`：假会话断言文本路径调用 `beginSubmission` 并携带 `requestId` 调用 `prompt`、失败时释放回执、返回结算结果；`beginSubmission` 缺失时直接调用 `prompt`；注入滚动回调断言各继续路径在提交成功后触发、失败或跳过时不触发。
+- `[Unit: Function I/O]` 不编写假 DOM；DOM 滚动适配 `scrollConversationToBottom(sessionId)` 仅定位当前会话输入框卡片祖先 `[data-conversation-scroll]` 并写入最底偏移，由隔离真机验证。
 - `[Real-Device: DSH]` 隔离宿主前端：在 E17 构造可滚动会话，上翻后分别点击文本继续、空继续与报错宿主继续三角，断言滚动容器落到底部并跟随新回复。
 - 依赖归属：不新增依赖；仅使用宿主公开会话提交接口与已记录风险的对话滚动容器属性。
 
