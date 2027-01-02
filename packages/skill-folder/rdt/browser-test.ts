@@ -290,6 +290,7 @@ async function main(): Promise<void> {
         throw new Error('侧栏按钮不应同时携带原生 title（避免与宿主 Tooltip 重叠）');
       }
 
+      let tooltipText = '';
       const expectTooltip = async (
         expectedSide: string,
         trigger: () => Promise<void>,
@@ -299,7 +300,7 @@ async function main(): Promise<void> {
         const bubble = page.locator('[role="tooltip"]').first();
         await bubble.waitFor({ state: 'visible', timeout: 150 });
         const elapsed = Date.now() - started;
-        const tooltipText = (await bubble.textContent())?.trim();
+        tooltipText = (await bubble.textContent())?.trim() ?? '';
         const actualSide = await bubble.getAttribute('data-side');
         if (elapsed > 150) throw new Error(`侧栏按钮提示出现过慢：${elapsed}ms`);
         if (tooltipText !== expandedMetrics.ariaLabel) {

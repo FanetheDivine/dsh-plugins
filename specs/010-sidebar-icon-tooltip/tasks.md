@@ -85,20 +85,20 @@ description: "Task list for unified left sidebar icon tooltip behavior"
 
 **Purpose**: 同步机制文档、用户说明、真机用例清单与 changeset，完成全量门禁与隔离真机验证。
 
-- [ ] T017 [P] Update `packages/better-mcp/docs/how-it-works.md` to document the immediate host `Tooltip`, expanded top and collapsed right placement, entry wrapper markers, and removed native title for the sidebar action.
-- [ ] T018 [P] Update `packages/better-mcp/README.md` to mention the sidebar entry's immediate hover and focus tooltip.
-- [ ] T019 [P] Update `packages/skill-folder/docs/how-it-works.md` to document the immediate host `Tooltip`, expanded top and collapsed right placement, and entry wrapper markers for the sidebar shortcut.
-- [ ] T020 [P] Update `packages/skill-folder/README.md` to mention the sidebar shortcut's immediate hover and focus tooltip.
-- [ ] T021 [P] Update `packages/practical-tool-bundle/docs/how-it-works.md` to document the shared immediate host `Tooltip`, expanded top and collapsed right placement, entry wrapper markers, removal of native titles, and collapsed rail column layout for the restart and sweep buttons.
-- [ ] T022 [P] Update `packages/practical-tool-bundle/README.md` to mention the sidebar buttons' immediate hover and focus tooltip.
-- [ ] T023 [P] Update `packages/better-mcp/rdt/cases.md` C1 assertions for no native `title`, immediate tooltip, placement direction, and single tooltip.
-- [ ] T024 [P] Update `packages/skill-folder/rdt/cases.md` C0 assertions for immediate hover and focus tooltip and collapsed rail placement direction.
-- [ ] T025 [P] Update `packages/practical-tool-bundle/rdt/cases.md` C1, C2, C3 and E6 assertions for no native `title`, immediate tooltip, placement direction, single tooltip, and collapsed rail column layout.
-- [ ] T026 Add a patch changeset with `node scripts/add-changeset.ts --pkg better-mcp:patch --pkg skill-folder:patch --pkg practical-tool-bundle:patch --name sidebar-icon-tooltip --summary "统一侧栏图标提示为立即显示的宿主 Tooltip"` producing `.changeset/sidebar-icon-tooltip.md`.
-- [ ] T027 Run `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-better-mcp full-check`, `pnpm --filter dsh-plugin-skill-folder full-check`, `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, plus `pnpm changeset status`.
-- [ ] T028 [P] `[Real-Device: DSH]` Run the isolated `real-device-test` browser suite with `--pkg better-mcp` and keep the GUI running for user review.
-- [ ] T029 [P] `[Real-Device: DSH]` Run the isolated `real-device-test` browser suite with `--pkg skill-folder` and keep the GUI running for user review.
-- [ ] T030 [P] `[Real-Device: DSH]` Run the isolated `real-device-test` browser suite with `--pkg practical-tool-bundle` and keep the GUI running for user review.
+- [X] T017 [P] Update `packages/better-mcp/docs/how-it-works.md` to document the immediate host `Tooltip`, expanded top and collapsed right placement, entry wrapper markers, and removed native title for the sidebar action.
+- [X] T018 [P] Update `packages/better-mcp/README.md` to mention the sidebar entry's immediate hover and focus tooltip.
+- [X] T019 [P] Update `packages/skill-folder/docs/how-it-works.md` to document the immediate host `Tooltip`, expanded top and collapsed right placement, and entry wrapper markers for the sidebar shortcut.
+- [X] T020 [P] Update `packages/skill-folder/README.md` to mention the sidebar shortcut's immediate hover and focus tooltip.
+- [X] T021 [P] Update `packages/practical-tool-bundle/docs/how-it-works.md` to document the shared immediate host `Tooltip`, expanded top and collapsed right placement, entry wrapper markers, removal of native titles, and collapsed rail column layout for the restart and sweep buttons.
+- [X] T022 [P] Update `packages/practical-tool-bundle/README.md` to mention the sidebar buttons' immediate hover and focus tooltip.
+- [X] T023 [P] Update `packages/better-mcp/rdt/cases.md` C1 assertions for no native `title`, immediate tooltip, placement direction, and single tooltip.
+- [X] T024 [P] Update `packages/skill-folder/rdt/cases.md` C0 assertions for immediate hover and focus tooltip and collapsed rail placement direction.
+- [X] T025 [P] Update `packages/practical-tool-bundle/rdt/cases.md` C1, C2, C3 and E6 assertions for no native `title`, immediate tooltip, placement direction, single tooltip, and collapsed rail column layout.
+- [X] T026 Add a patch changeset with `node scripts/add-changeset.ts --pkg better-mcp:patch --pkg skill-folder:patch --pkg practical-tool-bundle:patch --name sidebar-icon-tooltip --summary "统一侧栏图标提示为立即显示的宿主 Tooltip"` producing `.changeset/sidebar-icon-tooltip.md`.
+- [X] T027 Run `pnpm affected -- --base origin/main` and `pnpm --filter dsh-plugin-better-mcp full-check`, `pnpm --filter dsh-plugin-skill-folder full-check`, `pnpm --filter dsh-plugin-practical-tool-bundle full-check`, plus `pnpm changeset status`.
+- [X] T028 [P] `[Real-Device: DSH]` Run the isolated `real-device-test` browser suite with `--pkg better-mcp` and keep the GUI running for user review.
+- [X] T029 [P] `[Real-Device: DSH]` Run the isolated `real-device-test` browser suite with `--pkg skill-folder` and keep the GUI running for user review.
+- [X] T030 [P] `[Real-Device: DSH]` Run the isolated `real-device-test` browser suite with `--pkg practical-tool-bundle` and keep the GUI running for user review.
 
 **Checkpoint**: Run `pnpm format`, verify all checks and real-device suites pass, and commit Phase 4 with `[X]` markers.
 

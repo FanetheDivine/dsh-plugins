@@ -42,6 +42,7 @@ interface BrowserDomElement {
   readonly innerText: string;
   readonly textContent: string | null;
   readonly lastElementChild: BrowserDomElement | null;
+  readonly firstElementChild: BrowserDomElement | null;
   readonly previousElementSibling: BrowserDomElement | null;
   readonly children: ArrayLike<BrowserDomElement>;
   readonly style: Record<string, string>;
@@ -55,6 +56,7 @@ interface BrowserDomElement {
   getBoundingClientRect(): BrowserRect;
   appendChild(child: BrowserDomElement): BrowserDomElement;
   remove(): void;
+  blur(): void;
 }
 
 type HTMLElement = BrowserDomElement;
@@ -74,6 +76,7 @@ interface BrowserStyleDeclaration {
   readonly marginTop: string;
   readonly textDecorationLine: string;
   readonly display: string;
+  readonly flexDirection: string;
   readonly borderTopWidth: string;
   readonly borderLeftWidth: string;
   readonly paddingLeft: string;
